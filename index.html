@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Under Tallow Row</title>
+<meta name="claude:search" content="Under Tallow Row is a playable third-person 3D dungeon action game. Fight goblins with a blade through a turbine hall, a viaduct sump and a dam crest, collect their items, sell them in a dusty market street, and spend the scrip on stats and gear. Dusty amber dieselpunk look with a minimal HUD. Plays with keyboard and mouse, gamepad or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body class="title">
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud" aria-hidden="true">
+  <div id="arc"><canvas id="arcc"></canvas><b id="zone">TALLOW ROW</b></div>
+  <div id="glass"><i id="dmg"></i><b id="gv">100</b><span>GLASS</span></div>
+  <svg id="lampi" viewBox="0 0 30 48" fill="none" stroke="#f3ead6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M10.5 2h9l2 13.5c4.5 3.2 7 7 7 11.300c0 5-3.200 9-7.200 11.700v2.200h-12.600v-2.200c-4-2.700-7.200-6.700-7.200-11.700c0-4.300 2.500-8.100 7-11.300z"/><path d="M7 46.500h16M9 41v5.200M21 41v5.200"/><g id="cracks" stroke-width="1.600"><path d="M14 17l-2.500 6 5 3.500-4 4.500"/><path d="M28 28l-6 1.500-2.500 5M22 29.500l-3.500-3"/><path d="M2.500 24l5 2.500 1 4.500"/><path d="M18 3l-2 6 3 4"/></g></svg>
+  <div id="gear"><b id="gn">1</b><span>GEAR</span></div>
+  <div id="big"><canvas id="ticks"></canvas><b id="sv">100</b><span id="sl">STAMINA</span></div>
+  <div id="purse"><b id="pv">0</b><span>SCRIP</span></div>
+  <div id="oil"></div>
+  <div id="toast"></div>
+  <div id="way"><b></b><i></i></div>
+  <div id="plates"></div><div id="nums"></div>
+  <div id="boss"><b></b><div class="bar"><i></i></div></div>
+  <div id="prompt"></div>
+</div>
+<div id="pads">
+  <button data-k="atk" class="big" aria-label="Attack"><svg viewBox="0 0 40 40"><path d="M9 31L29 6l3 2-20 25zM7 26l8 7M10 31l-5 5"/></svg></button>
+  <button data-k="heavy" aria-label="Heavy attack"><svg viewBox="0 0 40 40"><path d="M10 33L25 15M18 8l14 12-5 6-14-12z"/></svg></button>
+  <button data-k="roll" aria-label="Dodge"><svg viewBox="0 0 40 40"><path d="M9 24a12 12 0 1 1 6 7M9 32v-8h8"/></svg></button>
+  <button data-k="oil" aria-label="Repair glass"><svg viewBox="0 0 40 40"><path d="M16 5h8l1.500 9c4 2.500 5.500 5.500 5.500 9 0 4-2.500 7-5.500 9v3h-11v-3c-3-2-5.500-5-5.500-9 0-3.500 1.500-6.500 5.500-9zM20 18v9M15.500 22.500h9"/></svg></button>
+  <button data-k="use" id="usebtn" aria-label="Use">USE</button>
+  <button data-k="bag" class="sm" aria-label="Pack"><svg viewBox="0 0 40 40"><path d="M8 14h24v20H8zM14 14V9h12v5M8 22h24M17 20h6v5h-6z"/></svg></button>
+  <button data-k="esc" class="sm" aria-label="Pause"><svg viewBox="0 0 40 40"><path d="M14 9v22M26 9v22"/></svg></button>
+</div>
+<div id="stick"><i></i></div>
+<div id="menu"></div>
+<div id="front"><h1>UNDER TALLOW ROW</h1><p id="tag">Goblins hold the works below the market. Take what they carry, sell it on the Row, go deeper.</p><div id="load"><i></i></div><div id="go" hidden></div></div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
