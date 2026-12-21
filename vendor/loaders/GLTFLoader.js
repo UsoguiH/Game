@@ -3385,8 +3385,10 @@ class GLTFParser {
 
 			sourceURI = parser.getDependency( 'bufferView', sourceDef.bufferView ).then( function ( bufferView ) {
 
-				isObjectURL = true;
 				const blob = new Blob( [ bufferView ], { type: sourceDef.mimeType } );
+				// local change: decode directly, so no blob: URL is fetched (sandboxed pages can block that)
+				if ( loader.isImageBitmapLoader === true ) return createImageBitmap( blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' } );
+				isObjectURL = true;
 				sourceURI = URL.createObjectURL( blob );
 				return sourceURI;
 
@@ -3399,6 +3401,14 @@ class GLTFParser {
 		}
 
 		const promise = Promise.resolve( sourceURI ).then( function ( sourceURI ) {
+
+			if ( sourceURI instanceof ImageBitmap ) {
+
+				const texture = new Texture( sourceURI );
+				texture.needsUpdate = true;
+				return texture;
+
+			}
 
 			return new Promise( function ( resolve, reject ) {
 

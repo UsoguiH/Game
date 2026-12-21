@@ -40,12 +40,13 @@ Dying costs 30% of your scrip. You keep your pack.
 - `js/game.js`: player, goblins, loot, camera, main loop
 - `js/items.js`: items, prices, stats; tune the economy here
 - `js/ui.js`, `css/game.css`: HUD and menus, sized in units of one pixel of the 1156-wide reference frame
-- `tools/`: the Blender scripts that made the characters and props, and the playtest bot. Their paths point at the machine they ran on, so edit those first.
+- `tools/pack.py`: writes a copy of the game with its assets joined into a few files, for hosting
+- the rest of `tools/`: the Blender scripts that made the characters and props, and the playtest bot. Their paths point at the machine they ran on, so edit those first.
 
 ## Credits
 
 - Props and textures: Poly Haven, CC0
 - Character base meshes: MakeHuman base data, CC0
 - Animations: Quaternius Universal Animation Library, CC0
-- three.js, MIT (`vendor/three.LICENSE`)
+- three.js, MIT (`vendor/three.LICENSE`); `GLTFLoader.js` has one small local change, marked in the file
 - Fonts: Big Shoulders and Alegreya Sans, SIL Open Font License

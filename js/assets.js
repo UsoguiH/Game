@@ -12,7 +12,10 @@ const PN = 'Barrel_01 barrel_03 old_tyre wooden_crate_01 wooden_crate_02 old_mil
 export const RN = ['player', 'scrapper', 'tinker', 'brute', 'civ'];
 let done = 0, total = 1, cb = () => { };
 const tick = p => p.then(r => { done++; cb(done / total); return r; });
-const get = async (u, k) => { for (let i = 0; ; i++) try { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return await r[k](); } catch (e) { if (i > 1) throw e; } };
+// A published copy can carry its assets in a few packs (tools/pack.py writes them and sets window.PACK).
+const packs = {}, packed = async (u, k) => { const [f, o, n] = PACK.at[u], b = await (packs[f] ||= raw(f, 'arrayBuffer')), a = b.slice(o, o + n); return k === 'arrayBuffer' ? a : k === 'json' ? JSON.parse(new TextDecoder().decode(a)) : new Blob([a], { type: 'image/webp' }); }, PACK = window.PACK;
+const get = (u, k) => PACK?.at[u] ? packed(u, k) : raw(u, k);
+const raw = async (u, k) => { for (let i = 0; ; i++) try { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return await r[k](); } catch (e) { if (i > 1) throw e; } };
 async function tex(u, srgb, rep = true) {
   const b = await get(u, 'blob'); const im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const t = new THREE.Texture(im); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Q.level ? 8 : 2; t.needsUpdate = true; return t;
 }
