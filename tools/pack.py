@@ -4,10 +4,11 @@ out, ext = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'bin'
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); os.chdir(root)
 os.makedirs(out + '/assets', exist_ok=True)
 files = sorted(f for d in ('chars', 'props', 'tex') for f in glob.glob(f'assets/{d}/*') if 'wooden_barrels_01' not in f)
-at, n, buf = {}, 0, b''
+HEAD = b'TALLOWROWPACK\0\0\0'  # so a host never mistakes a pack for the first image in it
+at, n, buf = {}, 0, HEAD
 def flush():
     global n, buf
-    if buf: open(f'{out}/assets/pack{n}.{ext}', 'wb').write(buf); n += 1; buf = b''
+    if len(buf) > len(HEAD): open(f'{out}/assets/pack{n}.{ext}', 'wb').write(buf); n += 1; buf = HEAD
 for f in files:
     b = open(f, 'rb').read(); at[f] = [f'assets/pack{n}.{ext}', len(buf), len(b)]; buf += b + b'\0' * (-len(b) % 4)
     if len(buf) > 4 << 20: flush()
