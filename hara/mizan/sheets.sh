@@ -1,0 +1,3 @@
+#!/bin/bash
+# review sheets (four frames a second) for chunks: bash sheets.sh 05 06 …
+for i in "$@"; do ffmpeg -v error -y -i out/q$i.mp4 -vf "fps=4,scale=216:-1,tile=8x2" -frames:v 1 out/s$i.jpg & done; wait
