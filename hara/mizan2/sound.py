@@ -19,8 +19,9 @@ sneaky(M,G(6.15),7.5,lead=.8,counter=.4,perco=.8)
 held(M,'vtrem',[69,72],7.35,7.92,.35,.08,fade=.05);stab(7.9,(41,48,53,57),.42);arp(M,[53,57,60,65,69,72],7.9,.04,g=.3)
 sneaky(M,G(8.62),11.3,lead=1,counter=.7,perco=1,bars=2)
 held(M,'vtrem',[71,74],11.2,11.68,.35,.08,fade=.05);arp(M,[57,61,64,69,73,76,81,85,88],11.66,.035,g=.4);held(M,'vsus',[69,73,76],11.66,12.4,.55,.10,fade=.2)
-sneaky(M,G(12.25),15.6,lead=1.,comp=1.1,bottom=1.1,counter=.8,perco=1.3)
-held(M,'vsus',[72,76,81],14.62,15.7,.5,.09,fade=.3);arp(M,[60,64,69,72,76,81,84],14.70,.05,g=.32)
+sneaky(M,G(12.25),13.3,lead=1.,comp=1.1,bottom=1.1,counter=.8,perco=1.3)
+arp(M,[57,60,64,69,72,76,81,84,88],13.40,.045,g=.34);held(M,'vtrem',[76,81],13.45,15.0,.45,.10,fade=.08);held(M,'vsus',[69,72],13.45,15.0,.5,.09,fade=.1)
+stab(15.02,(45,52,57,64),.34)
 # the mother's motif: glockenspiel, harp and flute; returns at every clue and at the end
 LUL=[72,0,76,74, 72,0,69,0, 71,0,74,72, 71,0,67,0, 69,0,72,76, 74,0,72,0, 71,72,74,71, 72,0,0,0]
 LCH=[(45,52,60),(45,52,60),(43,50,59),(43,50,59),(41,48,57),(41,48,57),(43,50,59),(48,55,64)]
@@ -41,11 +42,11 @@ def wah(t):play(M,'tuba',45,R(t),.8,None,.42,.3,0);play(M,'tuba',40,R(t+.26),.8,
 # ================= the new middle and ending
 # the condition (moved with its shots: -1.29 / -1.44)
 held(M,'ctrem',[40,45],15.7,17.8,.35,.13,fade=.3);sneaky(M,G(15.7),17.1,lead=0,comp=.6,bottom=.9)
-arp(M,[57,60,64,69,72,76,81,84,88],17.98,.16,g=.26);held(M,'vsus',[64,69,72],17.86,20.2,.5,.11,fade=.4);held(M,'csus',[45,52],17.86,20.2,.5,.13,fade=.4)
+arp(M,[57,60,64,69,72,76,81,84,88],17.98,.16,g=.15);held(M,'vsus',[64,69,72],17.86,20.2,.5,.07,fade=.4);held(M,'csus',[45,52],17.86,20.2,.5,.09,fade=.4)
 # ريما, the needle, two years
 sneaky(M,G(20.35),21.0,counter=.7,perco=1.1)
 held(M,'vtrem',[69,72],21.0,22.58,.4,.09,fade=.05);held(M,'ctrem',[40,41],21.0,22.58,.4,.14,fade=.05);held(M,'vatrem',[63,64],21.4,22.58,.4,.09,fade=.05)
-stab(22.64,(38,44,50,56),.55);held(M,'vtrem',[80,81],23.2,23.68,.4,.09,fade=.1)
+stab(22.60,(38,44,50,56),.24);held(M,'vtrem',[80,81],23.2,23.68,.4,.09,fade=.1)
 # the boy at the door: three quiet notes of the tune that will turn out to be his
 held(M,'csus',[45,52],23.7,26.4,.45,.13,.4,.4);held(M,'vsus',[60,64],23.7,26.4,.4,.10,.4,.4)
 for x,m in((24.0,76),(24.75,72),(25.55,69)):play(M,'flute',m,R(x),.5,.7,.34)
@@ -98,21 +99,21 @@ f(fx('Items/Toys/sitcom_laugh.ogg',2,300,4500,z=.75,fade=.35),8.62,.10,.2,.25)
 f(whoosh(.25,3,5000),9.56,.18,-.3,.1);f(whoosh(.25,3,5000),9.86,.14,.1,.1);f(fx('Effects/pop.ogg',2),9.62,.16,0,.2)
 whip(10.36,-.4,.32);thud(10.72,.7,-3);spring_(10.73,.34);ticks(10.85,11.6,14,28,.13)
 ding(11.66,.46,4);[f(fx('Effects/pop.ogg',i%6),11.67+i*.06,.22*(1-i*.08),(-1)**i*.5,.25) for i in range(9)];f(fx('p:BellTree_Stroke1*'),11.72,.12,-.1,.5)
-whip(12.22,.4,.32);f(fx('k:switch_002.wav',4),12.70,.4,.1,.12);f(fx('k:glass_001.wav',9),12.74,.24,.1,.35)
-f(whoosh(1.1,-3,2600),13.05,.34,-.1,.25);f(fx('Effects/Vehicle/bicyclebell.ogg',1),13.24,.26,-.2,.25);f(whoosh(.3,0,4000),13.42,.2,-.6,.2);f(whoosh(.3,0,4000),13.84,.2,.6,.2)
-whip(14.42,-.4,.3);f(fx('k:switch_002.wav',-10),14.60,.5,-.3,.2);thud(14.66,.5,-1);f(whoosh(.9,-5,2600),14.72,.42,0,.4);f(fx('Effects/Vehicle/bicyclebell.ogg',3),15.36,.18,.3,.35)
+step=lambda t,g=.26,s=-5,p=0,i=0:f(fx(f'Effects/Footsteps/heelsclack{1+i%5}.ogg',s,None,2400),t,g,p,.2)
+shim=lambda t,g=.12,n=3:f(fx(f'p:BellTree_Stroke{n}*'),t,g,.2,.5)
+whip(12.22,.4,.3);f(fx('k:switch_002.wav',4),12.62,.36,.1,.12);f(fx('k:glass_001.wav',9),12.66,.20,.1,.35)
+f(fx('k:pluck_001.wav',-12),13.0,.2,-.1,.2);spring_(13.30,.30);f(whoosh(.9,-1,4200),13.42,.36,0,.35);f(whoosh(.5,-5,2600),14.45,.2,.2,.3)
+thud(15.02,.62,-3);step(15.02,.26,-5,.2);shim(15.10,.09,2)
 # ================= EFFECTS after the first act
 paper=lambda t,g=.3,s=0:f(fx('Effects/card_drag.ogg',s,None,6500,z=.4),t,g,.1,.2)
-step=lambda t,g=.26,s=-5,p=0,i=0:f(fx(f'Effects/Footsteps/heelsclack{1+i%5}.ogg',s,None,2400),t,g,p,.2)
 def walk(a,z,d,g=.24,s=-5,p=0):[step(x,g,s,p,i) for i,x in enumerate(np.arange(a,z,d))]
-shim=lambda t,g=.12,n=3:f(fx(f'p:BellTree_Stroke{n}*'),t,g,.2,.5)
 crick=lambda a,z,g=.03:[f(fx('k:tick_001.wav',14+(i%2),3500),x+j*.045,g,(-1)**i*.6,.4) for i,x in enumerate(np.arange(a,z,.62)) for j in range(3)]
 whip(15.66,.4,.24);f(fx('k:switch_002.wav',-9),15.70,.35,0,.3)
-shim(17.96,.14,2);f(whoosh(1.3,2,6000),18.06,.24,0,.5);[tick(x,.13,2) for x in np.arange(18.16,19.76,.16)];ding(19.76,.2,2)
+shim(17.96,.06,2);f(whoosh(1.3,2,6000),18.06,.10,0,.5);[tick(x,.06,2) for x in np.arange(18.16,19.76,.16)];ding(19.76,.2,2)
 whip(20.3,-.4,.3);walk(20.36,20.92,.262,.2);f(fx('Effects/pop.ogg',3),20.42,.26,0,.2)
 whip(20.95,.4,.12);thud(21.35,.42,-1);spring_(21.36,.24);ticks(21.40,21.68,22,30,.13)
 for i,x in enumerate((21.70,21.84,22.0,22.18,22.38)):tick(x,.26,-3-i)
-thud(22.64,.5,-7);ding(22.64,.16,-8);f(whoosh(.35,0,4000),23.14,.3,0,.2)
+thud(22.58,.26,-7);ding(22.58,.10,-8);f(whoosh(.35,0,4000),23.14,.3,0,.2)
 f(whoosh(1.8,-10,1400),23.8,.16,0,.5);step(24.1,.12,-7,.2)
 paper(26.45,.3);paper(26.80,.2,2)
 for x in(27.50,27.73):f(fx('k:glass_001.wav',-14,None,2500),x,.45,0,.3);thud(x,.3,3)
@@ -141,7 +142,3 @@ if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)
     v=flt(v,85);v=v/np.abs(v).max();v=np.tanh(v*1.7)/np.tanh(1.7);final(v,room(M,wet=.55),room(F,1.0,.24,.5),D,'audio/mix.wav',f_under=15.5)
 
-    # the first act is the first film's own sound, sample for sample, crossfaded under the whip at 15.6
-    o,_=sf.read('../mizan/audio/mix.wav');x,_=sf.read('audio/mix.wav');a,b=int(15.50*SR),int(15.64*SR)
-    r=lambda z:np.sqrt((z[int(1*SR):a]**2).mean());print('first act, old/new level dB %.2f'%(20*np.log10(r(o)/r(x))))
-    w=np.linspace(0,1,b-a)[:,None] if x.ndim>1 else np.linspace(0,1,b-a);x[a:b]=o[a:b]*(1-w)+x[a:b]*w;x[:a]=o[:a];sf.write('audio/mix.wav',x,SR,subtype=sf.info('../mizan/audio/mix.wav').subtype)
