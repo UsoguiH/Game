@@ -209,7 +209,7 @@ function s27(t){look('inn',V(0,0,-2),9);town(t);tea(t);const tc=two(t),st=tc*11;
 function s28(t){const h=36.12;two2(t,h,b=>rima(0,t,onPlate(-.12),{front:broLeg,back:broUp(t,{eyes:b?'wide':'happy',mouth:b?'o':'grin',look:[-.2,b?0:-1]}),look:b?[0,0]:[0,-1],eyes:b?'half':'wide',mouth:b?'flat':'grin',brow:b?-.7:0,armL:[-70,-330],armR:[78,-330],squash:b?.12*spring(t,h,20,6)+.05:0}));
  kc([[35.98,[.3,1.5,1.4],[.05,2.35,-2.6],58],[36.35,[.05,1.65,1.15],[.05,2.02,-2.7],61,eo],[36.8,[0,1.68,1.0],[.05,2.03,-2.7],61,L1]],t,-.04,t,.008,pulse(t,h,.3)*.05);}
 function s29(t){look('inn',V(0,0,-4),9);town(t);tea(t);const tc=two(t);scaleSet(t,{v:2,num:'٢',red:1});const wg=Math.sin(tc*14)*(t>37.4?22:0);saydAt(0,t,{f:-.1,look:[-.2,.35],eyes:t>38.05?'closed':'half',mouth:talk(t,'smile'),brow:-.4,head:t>37.75?Math.sin(tc*9)*.08:.04,armR:[172+wg,-520],bR:-.8,armL:[-84,-300]});
- F.dof=.6;F.foc=2.6;F.rng=1.4;kc([[36.75,[-.2,1.9,-3.0],[1.05,1.85,-6.5],42],[38.62,[.75,1.8,-3.8],[1.1,1.85,-6.5],39,L1]],t,-.03,t,.008);}
+ F.dof=.6;F.foc=2.6;F.rng=1.4;kc([[36.75,[1.75,1.9,-3.3],[1.05,1.85,-6.5],44],[38.62,[.75,1.8,-3.8],[1.1,1.85,-6.5],39,L1]],t,-.03,t,.008);}
 // nobody gives a year
 function s30(t){look('gold',V(0,0,9),13);town(t);crowd(t,{t0:9,skip:[0,1,2,4]});const tc=two(t),z=lerp(3.4,11.0,lin(38.6,40.0,t)),st=tc*17;scaleSet(t,{});
  rima(0,t,V(.35+Math.sin(t*2)*.2,.02,z),{f:.15,walk:st,y:-Math.abs(Math.sin(st))*34,lean:.05*Math.sin(st),look:[0,0],eyes:'wide',mouth:'open',brow:-.7,browLift:1,sway:Math.sin(st)*1.6,swing:Math.sin(st)*6,armL:[-110-Math.sin(st)*60,-330-Math.sin(st)*60],armR:[110-Math.sin(st)*60,-330+Math.sin(st)*60],bL:-1,bR:1,front:slipD([110-Math.sin(st)*60,-330+Math.sin(st)*60],.4,1.1)});
@@ -217,7 +217,7 @@ function s30(t){look('gold',V(0,0,9),13);town(t);crowd(t,{t0:9,skip:[0,1,2,4]});
  setCam(V(-.35+Math.sin(t*2)*.4,.85,z+4.1),V(.3,1.45,z),50,.06*Math.sin(t*4),t,.018,.012);}
 const FR=[[NOURA,.18,12.5,.80],[KS[1],.92,12.15,.84],[KS[3],1.6,12.6,.82]];
 function s31(t){look('gold',V(0,0,13),12);town(t);const tc=two(t);scaleSet(t,{});const beg=t>40.0;
- rima(0,t,V(-1.0,.02,12.9),{f:.45,look:[.8,0],eyes:'wide',mouth:talk(t,'sad'),brow:-1,browLift:1,armL:[-20,-470-(t>40.9?120:0)],armR:[165,-450],bL:.8,bR:-.6,lean:.08,squash:t>40.9?.05:0,y:Math.sin(tc*18)*4,front:c=>{if(t>40.85){c.save();c.translate(-20,-590);c.lineWidth=15;c.lineCap='round';c.strokeStyle=INK;c.beginPath();c.moveTo(0,0);c.lineTo(0,-58);c.stroke();c.restore();}}});
+ rima(0,t,V(-1.0,.02,12.9),{f:.45,look:[.8,0],eyes:'wide',mouth:talk(t,'sad'),brow:-1,browLift:1,armL:t>40.9?[-172,-560]:[-88,-420],armR:[165,-450],bL:.8,bR:-.6,lean:.08,squash:t>40.9?.05:0,y:Math.sin(tc*18)*4,front:c=>{if(t>40.85){c.save();c.translate(-172,-560);c.lineWidth=15;c.lineCap='round';c.strokeStyle=INK;c.beginPath();c.moveTo(0,0);c.lineTo(0,-58);c.stroke();c.restore();}}});
  FR.forEach(([b,x,z,s],i)=>who(i+1,V(x,.02,z),b,{s,f:-.35,look:[-.8,.1],eyes:t>41.1?'half':blink(tc,i)?'closed':'open',mouth:t>41.1?'smug':'flat',browR:i%2,head:t>41.1?.05:0,armL:i===1?[-46,-400]:[-88,-290],armR:i===1?[46,-400]:[88,-290],bL:1,bR:-1,y:Math.sin(tc*3+i)*3}));
  over.push(c=>big(c,'سنة؟',330,360,170,POP(t,40.29,.16)*(t<41.5?1:0),'#ffd23f',-.07));
  kc([[40.0,[-.7,1.35,19.4],[.28,1.8,12.4],52],[41.55,[1.1,1.5,18.9],[.3,1.8,12.4],51,L1]],t,.02,t,.012);}
@@ -253,7 +253,7 @@ function s38(t){look('eerie',V(0,0,-2),9);town(t);const a=49.6,b=50.45,k=t>a;sca
 // night
 function s39(t){look('night',V(0,0,20),14);town(t);scaleSet(t,{v:50+Math.sin(t*3)*10});const tc=two(t),st=tc*9,z=lerp(23.5,20.4,lin(51.25,52.65,t));
  rima(0,t,V(-1.1,.02,z),{f:.35,walk:st,y:-Math.abs(Math.sin(st))*12,look:[Math.sin(tc*5)>0?.9:-.9,0],eyes:'wide',mouth:'wavy',browLift:1,squash:.06,head:.04*Math.sin(st),armL:[-90,-420],armR:[104,-330],bL:.8,bR:-.7,front:hammer([104,-330],.5,1.15)});
- kc([[51.25,[1.6,.5,26.6],[-.6,1.5,22],52],[52.65,[.9,.75,23.9],[-.9,1.3,20.4],50,L1]],t,.05,t,.012);}
+ kc([[51.25,[1.0,.6,25.9],[-.95,1.5,22],55],[52.65,[.9,.75,24.1],[-1.0,1.3,20.4],51,L1]],t,.05,t,.012);}
 function s40(t){look('night',V(0,0,14),14);town(t);scaleSet(t,{});const tc=two(t),st=tc*10,z=lerp(17.5,14.0,lin(52.65,54.1,t));
  rima(0,t,V(.05,.02,z),{f:0,walk:st,y:-Math.abs(Math.sin(st))*16,look:[0,0],eyes:'open',mouth:'grit',brow:1.1,head:.03*Math.sin(st),armL:[-110-Math.sin(st)*30,-330],armR:[96,-430],bL:-.8,bR:.9,sway:Math.sin(st),front:hammer([96,-430],.62,1.3)});for(let i=0;i<6;i++)part(V(Math.sin(i*2.3)*2,.4+i*.12,z+1+Math.cos(i)*2),2.2,'#6a7ad0',.10,1,0,i+t*.1);
  setCam(V(.55,.42,z-3.5),V(.05,1.42,z),52,-.06+.05*Math.sin(t*2),t,.014,.006);cam.updateMatrixWorld();}
