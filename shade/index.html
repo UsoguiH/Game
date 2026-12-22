@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الظل أرض</title>
+<meta name="claude:search" content="A playable 3D light and shadow puzzle adventure in Arabic. Plant a lantern staff so statues throw shadows across dark water, walk on the shadows as solid ground, then call the lantern back. Five chambers with glass bridges and fixed fires. Moonlit drowned temple look, warm lantern light, cinematic camera. Keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Readex+Pro:wght@300;500&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#050a14;color:#f4ead6;font:300 17px/1.6 "Readex Pro",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2{font-family:"Aref Ruqaa",serif;font-weight:700;margin:0;line-height:1.25}
+button{font:500 16px/1.2 "Readex Pro",system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer;min-width:44px;min-height:44px}
+button:focus-visible{outline:2px solid #ffd596;outline-offset:3px}
+#fade{position:fixed;inset:0;background:#050a14;transition:opacity .7s;pointer-events:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;text-align:center;padding:24px 20px max(9vh,env(safe-area-inset-bottom));background:linear-gradient(#050a1400 35%,#050a14d9);transition:opacity .8s}
+#title h1{font-size:clamp(60px,13vw,120px);text-shadow:0 0 40px #ffab4a88}
+#title p{margin:0;max-width:440px}
+#go{border:1px solid #ffd596;border-radius:3px;padding:14px 46px;font-size:19px;margin-top:8px;background:#0a142399}
+.on #title{opacity:0;pointer-events:none}
+#name{position:fixed;left:20px;right:20px;top:16%;text-align:center;opacity:0;transition:opacity 1s;pointer-events:none;text-shadow:0 2px 16px #000}
+#name h2{font-size:clamp(36px,7vw,60px)}#name p{margin:4px auto 0;max-width:460px}
+#bar{position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;opacity:0;transition:opacity .6s;text-shadow:0 1px 8px #000}
+.on #bar,.on #act{opacity:1}
+#bar button{padding:0 10px;opacity:.85}#dots{display:flex}#dots button{width:36px;min-width:36px;padding:0;font-size:22px}#dots button[aria-current=true]{color:#ffc26b}#dots button:disabled{opacity:.28;cursor:default}
+#act{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:1.5px solid #ffd596;background:#0a1423a8;opacity:0;transition:opacity .6s,transform .1s;font-size:18px}
+#act:active{transform:scale(.93)}
+#say{position:fixed;left:20px;right:20px;bottom:max(150px,20%);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;text-shadow:0 1px 10px #000,0 0 3px #000;font-weight:500}
+#st{position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;border:1px solid #f4ead655;pointer-events:none;opacity:0}#st i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#f4ead666}
+@media(hover:hover) and (pointer:fine){#act{width:auto;height:auto;border-radius:3px;padding:12px 20px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="اللعبة"></canvas>
+<div id="fade"></div>
+<div id="name"><h2 id="nm"></h2><p id="hn"></p></div>
+<div id="bar"><div id="dots" aria-label="الغرف"></div><div><button id="un">تراجع</button><button id="re">من جديد</button></div></div>
+<div id="say" role="status"></div>
+<button id="act">اغرس</button>
+<div id="st"><i></i></div>
+<div id="title"><h1>الظل أرض</h1><p>معبد غرقان، وفانوس واحد. اغرسه، وامشِ على الظل اللي يرميه.</p><button id="go" disabled>لحظة</button></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
