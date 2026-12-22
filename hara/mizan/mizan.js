@@ -17,8 +17,8 @@ export {Kt};
 const quadUV=(w,h,x,y,z,ry,u0,v0,u1,v1,rx=0)=>{const g=new T.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,u0+(u1-u0)*u.getX(i),v0+(v1-v0)*u.getY(i));if(rx)g.rotateX(rx);if(ry)g.rotateY(ry);g.translate(x,y,z);return g;};
 export async function buildMizan(scene,mir){
  const L=new T.TextureLoader(),tx=async n=>{const t=await L.loadAsync('assets/'+n);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;};
- const[paint,road,tile,night,day,dusk,gold]=await Promise.all(['paint.jpg','road.jpg','tile.jpg','sky_night.jpg','sky_day.jpg','sky_dusk.jpg','sky_gold.jpg'].map(tx));
- const W={skies:{night,day,dusk,gold}};
+ const[paint,road,tile,night,day,dusk,gold,dawn]=await Promise.all(['paint.jpg','road.jpg','tile.jpg','sky_night.jpg','sky_day.jpg','sky_dusk.jpg','sky_gold.jpg','sky_dawn.jpg'].map(tx));
+ const W={skies:{night,day,dusk,gold,dawn}};
  {const g=new T.SphereGeometry(320,48,24,0,TAU,0,Math.PI*.55);const uv=g.attributes.uv,p=g.attributes.position;for(let i=0;i<uv.count;i++){const el=Math.asin(p.getY(i)/320)/(Math.PI/2);uv.setY(i,Math.max(.004,Math.pow(Math.max(el,0),.62)));}W.sky=new T.Mesh(g,new T.MeshBasicMaterial({map:dusk,side:T.BackSide,fog:false,depthWrite:false}));W.sky.renderOrder=-10;scene.add(W.sky);}
  const pm=W.pm=new T.MeshLambertMaterial({map:paint,vertexColors:true}),tm=new T.MeshLambertMaterial({map:tile,vertexColors:true}),gm=W.gm=new T.MeshPhongMaterial({map:paint,vertexColors:true,shininess:46,specular:'#6a4a34'});
  const glow=W.glow=cvs(128,128,c=>{const r=c.createRadialGradient(64,64,1,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.42)');r.addColorStop(.6,'rgba(255,255,255,.09)');r.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=r;c.fillRect(0,0,128,128);});
