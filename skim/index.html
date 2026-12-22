@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نطة الفانوس</title>
+<meta name="claude:search" content="A playable one-finger 3D arcade prototype in Arabic. Skip across the sea above a drowned city like a skipping stone: press exactly when two rings meet, chain perfect bounces, light lamps, buy upgrades, and light beacons that lower the sea. Sunset-to-night look with teal water and warm lantern light. A timing, momentum and incremental exploration game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#17474f;color:#fff6e2;font:16px/1.5 "Readex Pro",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,b,.j,#n{font-family:Lalezar,"Readex Pro",system-ui,sans-serif;font-weight:400}
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));text-shadow:0 1px 6px #0008;opacity:0;transition:opacity .3s}
+.play #hud{opacity:1}
+#top{display:flex;justify-content:space-between;align-items:flex-start}
+#fl{display:flex;gap:4px}#fl svg{width:24px;height:32px;fill:#ffc25a;transition:.3s}#fl svg.off{fill:#0005;transform:scale(.8)}
+#top div:last-child{text-align:left}#top b{font-size:30px;line-height:1;display:block}#top span{font-size:14px}
+#n{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:clamp(64px,17vw,120px);line-height:1;color:#ffd98a;opacity:0}
+.j{position:absolute;left:0;right:0;top:calc(15% + clamp(64px,17vw,120px));text-align:center;font-size:clamp(28px,8vw,46px);line-height:1.1;opacity:0}
+#tip{position:absolute;left:20px;right:20px;bottom:15%;text-align:center;font-size:19px;font-weight:600;opacity:0;transition:opacity .25s}
+#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 60%,#fff3c4,#ffb84a00 70%);opacity:0}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding:20px 18px max(26px,env(safe-area-inset-bottom));background:linear-gradient(#0a2b3300 25%,#0a2b33e6 78%);transition:opacity .35s}
+.play #menu{opacity:0;pointer-events:none}
+#menu h1{text-align:center;font-size:clamp(48px,14vw,84px);line-height:1;margin:0;text-shadow:0 3px 18px #0007}
+#menu p{margin:0;max-width:430px;text-align:center;font-size:17px}
+#ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:470px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff}
+#ups button{background:#0f4a52;border-radius:12px;padding:10px 6px;min-height:92px;font-size:14px;line-height:1.35}
+#ups button b{display:block;font-size:20px;line-height:1.2}#ups button:disabled{opacity:.45}
+#go{background:#ffbe55;color:#3a1d06;border-radius:14px;font-family:Lalezar,system-ui;font-size:28px;line-height:1;padding:16px 20px;width:100%;max-width:470px}
+#rs{background:none;font-size:14px;text-decoration:underline;min-height:44px;opacity:.8}
+[hidden]{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="اللعبة"></canvas>
+<div id="flash"></div>
+<div id="hud">
+  <div id="top"><div><div id="fl"></div><span id="lv"></span></div><div><b id="oil">0</b><span>زيت</span></div></div>
+  <div id="n"></div><div class="j" id="j"></div><div id="tip"></div>
+</div>
+<div id="menu">
+  <h1 id="ti">نطة الفانوس</h1>
+  <p id="tx">تنط فوق البحر مثل الحصاة. اضغط لحظة ما تنطبق الحلقتين على الموية، واسحب يمين ويسار عشان تلف.</p>
+  <div id="ups" hidden></div>
+  <button id="go" disabled>لحظة، تجهز المدينة</button>
+  <button id="rs" hidden>ابدأ من الصفر</button>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
