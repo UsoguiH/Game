@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ظلين</title>
+<meta name="claude:search" content="A playable physics puzzle platformer in Arabic. Throw two lanterns, gold and blue, so a stone idol casts two shadows; the shadows are one door, and speed carries through it. Seven levels with crates, a swinging idol, fireballs, a breakable wall and a boss. Moonlit temple look, side view. In the spirit of portal-style games. Keyboard and mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Readex+Pro:wght@300;500&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#04070f;color:#f4ead6;font:300 17px/1.6 "Readex Pro",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+h1,h2{font-family:"Aref Ruqaa",serif;font-weight:700;margin:0;line-height:1.25}
+button{font:500 16px/1.2 "Readex Pro",system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer;min-width:44px;min-height:44px;touch-action:none}
+button:focus-visible{outline:2px solid #ffd596}
+#fade{position:fixed;inset:0;background:#04070f;transition:opacity .45s;pointer-events:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:radial-gradient(#04070fb3,#04070f59);transition:opacity .6s}
+#title h1{font-size:clamp(64px,15vh,130px)}#title p{margin:0;max-width:480px}
+#go{border:1px solid #ffd596;border-radius:3px;padding:13px 46px;font-size:19px;margin-top:8px;background:#0a1423cc}
+.on #title{opacity:0;pointer-events:none}
+#name{position:fixed;left:16px;right:16px;top:max(56px,11%);text-align:center;opacity:0;transition:opacity .7s;pointer-events:none;text-shadow:0 2px 14px #000,0 0 4px #000}
+#name h2{font-size:clamp(28px,7vh,52px)}#name p{margin:0 auto;max-width:560px}
+#bar{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;opacity:0;text-shadow:0 1px 6px #000;pointer-events:none}
+.on #bar{opacity:1}#bar button{pointer-events:auto}#dots{display:flex}#dots button{width:34px;min-width:34px;padding:0;font-size:20px}#dots button[aria-current=true]{color:#ffc26b}#dots button:disabled{opacity:.28}
+.pad{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));display:none;width:76px;height:76px;border-radius:50%;border:1.5px solid #f4ead677;background:#0a142388;align-items:center;justify-content:center}
+.pad svg{width:32px;fill:none;stroke:#f4ead6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.touch.on .pad{display:flex}#L{left:max(16px,env(safe-area-inset-left))}#R{left:calc(max(16px,env(safe-area-inset-left)) + 90px)}#J{right:max(16px,env(safe-area-inset-right));width:88px;height:88px}
+#K{right:calc(max(16px,env(safe-area-inset-right)) + 104px);width:62px;height:62px;border-width:3px}#K i{width:26px;height:26px;border-radius:50%;background:#ffb45c}#K.b i{background:#62b6ff}#K.b{border-color:#62b6ff}#K{border-color:#ffb45c}
+.down{background:#f4ead644!important}
+#turn{position:fixed;left:16px;right:16px;bottom:130px;text-align:center;display:none;text-shadow:0 1px 6px #000}
+@media(orientation:portrait){.touch.on #turn{display:block}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="اللعبة"></canvas>
+<div id="fade"></div>
+<div id="name"><h2 id="nm"></h2><p id="hn"></p></div>
+<div id="bar"><div id="dots" aria-label="المراحل"></div><button id="re">من جديد</button></div>
+<div id="turn">اقلب الجوال بالعرض، أوضح بكثير</div>
+<button class="pad" id="L" aria-label="يسار"><svg viewBox="0 0 32 32"><path d="M20 6L10 16l10 10"/></svg></button>
+<button class="pad" id="R" aria-label="يمين"><svg viewBox="0 0 32 32"><path d="M12 6l10 10-10 10"/></svg></button>
+<button class="pad" id="K" aria-label="بدّل النور"><i></i></button>
+<button class="pad" id="J" aria-label="نط"><svg viewBox="0 0 32 32"><path d="M6 20L16 10l10 10"/></svg></button>
+<div id="title"><h1>ظلين</h1><p>ارمِ نورين حول التمثال، يصير له ظلين. الظلين باب واحد، والسرعة تعبر معك.</p><button id="go" disabled>لحظة</button></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
