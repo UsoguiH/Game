@@ -223,7 +223,7 @@ function g3(t){shopS(t,'shopE');const tc=two(t),p=ss(32.5,32.72,tc),h=[lerp(110,
  over.push(c=>finger(c,740+Math.sin(tc*9)*8,1120+(1-p)*500,1.12));
  kc([[32.35,[.42,1.95,1.5],[.02,1.62,-1.9],42],[34.72,[.32,1.92,1.15],[.05,1.64,-1.9],41,L1]],t,.03,t,.005);}
 // ================= 2  dinner
-function h1(t){dineS(t,'dineN',{h:20});const tc=two(t);w.chair.rim.visible=true;table(t,{rim:0,dad:{mouth:t>36?'laugh':'smile'},mom:{look:[.1,.1]},bro:{armL:[-90,-420]}});const up=ss(35.55,36.0,tc);ry2(3,V(.74,.02,2.3),{backv:1,armL:[-60,lerp(-330,-560,up)],armR:[60,lerp(-330,-560,up)],bL:1,bR:-1,back:camD(0,lerp(-360,-590,up),1.0,0,{back:1}),y:-Math.max(0,wob(t,36.0,12,4))*24*(t>36)});
+function h1(t){dineS(t,'dineN',{h:20});const tc=two(t);w.chair.rim.visible=true;table(t,{rim:0,dad:{mouth:t>36?'laugh':'smile'},mom:{look:[.1,.1]},bro:{armL:[-90,-420]}});const up=ss(35.55,36.0,tc);ry2(3,V(.14,.02,2.3),{backv:1,armL:[-60,lerp(-330,-560,up)],armR:[60,lerp(-330,-560,up)],bL:1,bR:-1,back:camD(0,lerp(-360,-590,up),1.0,0,{back:1}),y:-Math.max(0,wob(t,36.0,12,4))*24*(t>36)});
  fly([[34.7,[-1.7,3.1,8.0],[-.1,1.7,-1.2],56],[36.0,[-.7,2.5,7.4],[0,1.6,-1.2],53],[37.6,[-.3,2.35,6.8],[.0,1.5,-1.2],52]],t,.03*(1-ss(34.7,36.5,t)),t,.01);}
 const close=(t,s,x0=0)=>{F.dof=.6;F.foc=2.4;F.rng=.9;};
 function h2(t){dineS(t);const tc=two(t),l=Math.abs(Math.sin(tc*14));table(t,{rim:0,dad:{f:.1,look:[.2,0],eyes:'happy',mouth:'laugh',y:-l*12,head:-.10+l*.08,armL:[-50,-300]}});close(t);kc([[37.55,[-1.05,1.75,2.6],[-1.5,1.62,-.7],42],[38.45,[-1.15,1.75,2.2],[-1.52,1.66,-.7],41,L1]],t,.04,t,.008);}

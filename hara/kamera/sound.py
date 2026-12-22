@@ -60,7 +60,7 @@ sn(54.5,57.8,lead=.8,counter=.6,perco=1.1);st('csus',[40,41],57.6,59.5,.11,.1);r
 st('ctrem',[40,41],64.5,67.8,.14,.3);three(66.35,.17);st('vtrem',[82,83],65.2,67.5,.04,.4)
 # ---- four: the roof
 mum(68.0,71.9,g=.8,pad=.6);stab(72.68,(40,46,52,58),.40);st('ctrem',[40,41],72.7,75.0,.15,.1);st('vtrem',[71,72],73.9,77.2,.09,.05);st('vatrem',[64,65],73.9,77.2,.09,.05);run(73.9,77.1,.9);heart(75.0,77.0,.5,.4)
-stab(77.62,(40,47,52,59),.45);run(77.7,79.4,1);arp(M,[52,59,64,68,71,76],79.2,.05,g=.3)
+stab(77.62,(40,47,52,59),.45);run(77.7,79.4,.7);arp(M,[52,59,64,68,71,76],79.2,.05,g=.3)
 mum(79.6,81.9,g=.9,pad=.4)
 # ---- the second picture
 st('csus',[40,47],82.0,85.2,.11,.4);heart(83.4,86.4,.85,.36);st('vtrem',[75,76],85.6,86.65,.06,.04);stab(86.72,(40,46,52,57),.34);three(86.95);st('ctrem',[39,40],86.8,91.8,.13,.4);st('vtrem',[79,80],88.4,89.9,.05,.05);three(89.95,.17)
@@ -70,9 +70,9 @@ stab(99.88,(40,47,53,58),.42);run(100.4,101.5,1.0)
 run(101.6,104.0,.9);st('vtrem',[71,72],101.6,104.1,.07,.3);st('ctrem',[40,41],104.1,108.6,.14,.4);st('vsus',[64,65],104.3,108.6,.05,.3)
 for i,t in enumerate((105.98,106.42,106.80,107.35,107.95)):play(M,'tuba',[40,39,38,36,35][i],R(t),.8,None,.34,.4,0);play(M,'vpz',[71,70,69,67,66][i],R(t),.7,None,.3,.5,0)
 # 108.6 to 111.7: almost nothing. Its steps, and one low note under them
-st('ctrem',[28+12,29+12],109.4,113.6,.08,.3);heart(111.8,113.7,.42,.5);st('vtrem',[88,89],112.2,113.75,.05,.03)
+st('ctrem',[40,41],109.4,111.7,.08,.3);st('ctrem',[40,41],112.3,113.6,.09,.2);heart(112.35,113.7,.42,.5);st('vtrem',[88,89],112.2,113.75,.05,.03)
 # ---- the medicine, and the third picture
-arp(M,[52,56,59,64,68,71,76,80],113.9,.045,g=.36);sn(114.1,116.2,lead=.8,comp=1,perco=1.4);mum(116.4,118.7,g=.9,pad=.9)
+arp(M,[52,56,59,64,68,71,76,80],113.8,.03,g=.24);sn(114.1,116.2,lead=.55,comp=.7,perco=1);mum(116.4,118.7,g=.9,pad=.9)
 heart(118.9,122.2,.75,.38);st('csus',[40,47],119.0,122.3,.11,.3);st('vtrem',[71,74],121.2,122.3,.06,.05)
 arp(M,[52,59,64,68,71,76,80,83,88],122.35,.05,g=.36);mum(122.6,129.6,g=1.15,pad=1.2,flute=1)
 # ---- the morning
@@ -133,9 +133,9 @@ f(whoosh(1.3,-4,4600),63.42,.8,0,.3);f(whoosh(.9,-9,1800),63.8,.6,.3,.3);[f(fx('
 creak(65.4,.10,-6);click(66.32,.26,-3);f(fx('Effects/quick_exhale.ogg',2),67.1,.14,.2,.2);f(fx('Effects/quick_exhale.ogg',5),67.4,.12,.3,.2)
 # the roof
 whip(67.95,0,.3);click(68.32,.2,-4);wind(68.1,71.9,.08);paper(69.8,.14,-3);paper(70.9,.14,-1);creak(72.05,.18,-5);door(72.45,.3);thud(72.68,.9,-4);f(fx('p:BrakeDrum1_Hammer_v1*',-8,None,3500,z=.5,fade=.3),72.69,.24,0,.3);click(72.96,.5,-7);click(73.06,.4,-3);f(fx('p:Anvil_Hit1_v1*',-3,None,5000,z=.4,fade=.3),73.0,.09,.1,.3)
-wind(73.75,79.4,.30);[paper(x,.2,-6+i%3) for i,x in enumerate(np.arange(74.0,77.0,.37))];step(75.1,.3,-5);step(75.45,.3,-5);creak(75.7,.10,-2)
+wind(73.75,77.0,.30);wind(77.0,79.4,.17);[paper(x,.2,-6+i%3) for i,x in enumerate(np.arange(74.0,77.0,.37))];step(75.1,.3,-5);step(75.45,.3,-5);creak(75.7,.10,-2)
 f(fx('p:BrakeDrum1_Hammer_v2*',-5,None,5000,z=.5,fade=.3),77.28,.40,0,.3);thud(77.28,.4,1);f(fx('p:BrakeDrum1_Hammer_v3*',-7,None,5500,z=.7,fade=.4),77.62,.55,0,.35);thud(77.62,.8,-3);f(fx('p:Anvil_Hit1_v2*',2,None,6000,z=.5,fade=.35),77.98,.12,.4,.3)
-walk(78.15,79.4,.2,.28,-4);whip(79.5,-.4,.3);f(fx('Items/Toys/sitcom_laugh2.ogg',5,350,5200,z=.9,fade=.35),79.7,.10,.1,.2)
+walk(78.15,78.95,.2,.17,-4);walk(79.0,79.4,.2,.26,-4);whip(79.5,-.4,.3);f(fx('Items/Toys/sitcom_laugh2.ogg',5,350,5200,z=.9,fade=.35),79.7,.10,.1,.2)
 # the second picture
 shutter(82.62,.7);motor(82.72,.24,.5);paper(83.28,.3);ink(84.9,.10);ink(85.6,.12);thud(86.72,.3,-7);f(whoosh(1.0,-2,3200),88.4,.22,0,.3);pop(89.92,.18,-4);tick(89.95,.2,-6)
 # the night at home
@@ -147,9 +147,9 @@ walk(101.6,104.0,.185,.26,-4,0,.5);walk(104.1,105.6,.185,.24,-4,0,.6);walk(105.6
 for i,x in enumerate((105.98,106.42,106.80,107.35,107.95)):
     click(x,.6,-6+i*-1,(-1)**i*.4);f(fx('k:glass_003.wav',4-i,None,6000),x+.02,.16,(-1)**i*.4,.6);thud(x+.01,.30+.06*i,-8);f(fx('p:Ratchet1-Fast*',9,3000,None,z=.09),x-.05,.10,0,.4)
 wind(104.3,113.4,.07);walk(108.7,111.6,.36,.17,-4,.15,.6)
-for i,x in enumerate(np.arange(108.95,113.6,.64)):thud(x,.40+.055*i,-10);step(x+.03,.16+.02*i,-13,-.4,i,.8)
-f(whoosh(1.6,-10,1300),109.6,.24,-.3,.6);f(whoosh(2.0,-12,1100),111.9,.34,-.3,.6);f(fx('Effects/quick_exhale.ogg',4),112.1,.14,0,.3);f(fx('Effects/quick_exhale.ogg',5),113.05,.16,0,.3)
-whip(113.8,-.4,.36);f(fx('Effects/Vehicle/bicyclebell.ogg',-5,None,6000,z=.5,fade=.3),113.9,.2,0,.3);paper(114.1,.2,2);walk(114.65,116.2,.165,.28,-3)
+for i,x in enumerate(np.arange(108.95,113.6,.64)):q=.3 if 111.4<x<112.4 else 1;thud(x,(.40+.055*i)*q,-10);step(x+.03,(.16+.02*i)*q,-13,-.4,i,.8)
+f(whoosh(1.6,-10,1300),109.6,.24,-.3,.6);f(whoosh(1.6,-12,1100),112.3,.34,-.3,.6);f(fx('Effects/quick_exhale.ogg',4),112.4,.14,0,.3);f(fx('Effects/quick_exhale.ogg',5),113.05,.16,0,.3)
+whip(113.8,-.4,.36);f(fx('Effects/Vehicle/bicyclebell.ogg',-5,None,6000,z=.5,fade=.3),113.85,.09,0,.3);paper(114.1,.12,2);walk(114.65,115.6,.165,.17,-3);walk(115.65,116.2,.165,.26,-3)
 f(fx('Voice/Human/snore1.ogg',7,None,2600,z=1.5,fade=.4),117.0,.06,-.2,.2);paper(117.2,.1,-2)
 click(119.15,.2,-3);shutter(120.35,.8);motor(120.45,.26,.4);paper(120.95,.3);ink(122.1,.16);shim(122.5,.16,1);shim(124.0,.10,3)
 paper(125.95,.2,-4);thud(126.15,.18,2);f(fx('Effects/quick_exhale.ogg',6),127.0,.10,0,.2);f(fx('Effects/quick_exhale.ogg',7),128.2,.09,0,.2)
@@ -162,4 +162,4 @@ f(whoosh(.8,-4,3000),148.0,.12,0,.5);click(149.24,.5,-4);click(149.30,.35,-8)
 v,_=sf.read('audio/voice.wav')
 if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)
-    v=flt(v,85);v=v/np.abs(v).max();v=np.tanh(v*1.7)/np.tanh(1.7);final(v,room(M,wet=.55),room(F,1.0,.24,.5),D,'audio/mix.wav',f_under=15)
+    lift=np.ones(n);a,b=int(111.7*SR),int(112.4*SR);lift[a:b]=1.6;lift=np.convolve(lift,np.ones(2205)/2205,'same');v=v*np.maximum(lift,1);v=flt(v,85);v=v/np.abs(v).max();v=np.tanh(v*1.7)/np.tanh(1.7);final(v,room(M,wet=.55),room(F,1.0,.24,.5),D,'audio/mix.wav',f_under=15)
