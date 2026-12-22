@@ -3,6 +3,7 @@ import {buildMizan,AR} from './mizan.js';
 import {Post,Mirror} from './post.js';
 import {buildHome} from './home.js';
 import {buildKamera,sadu} from './kamera.js';
+import {buildDukkan,OFF} from './dukkan.js';
 import {man,lerp,clamp,INK,TAU,stroke2,DAD,MOM,KS,KID,UMM,MAN2,RIMA,JADD,SAYD,NOURA,BRO,FAISAL,SALEH,AKHO,ABOY,SAAD,ABLA,MOMN} from './cast.js';
 import {rnd} from './sets.js';
 const W=1080,HH=1920,V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -82,7 +83,7 @@ const indoors=()=>{w.street.visible=false;w.home.visible=true;};
 const hiD=(p,f,o)=>HI.draw(p,f,o);
 const hammer=(h,r=0,k=1)=>c=>{c.save();c.translate(h[0],h[1]);c.rotate(r);c.scale(k,k);c.lineCap='round';for(const[wd,col]of[[32,INK],[17,'#c98a4e']]){c.lineWidth=wd;c.strokeStyle=col;c.beginPath();c.moveTo(0,40);c.lineTo(0,-210);c.stroke();}stroke2(c,()=>{c.beginPath();c.roundRect(-86,-276,150,84,14);},'#8a93b0',12);stroke2(c,()=>{c.beginPath();c.moveTo(62,-270);c.lineTo(112,-250);c.lineTo(112,-218);c.lineTo(62,-198);c.closePath();},'#a8b2cc',11);c.fillStyle='rgba(255,255,255,.55)';c.fillRect(-72,-264,120,14);c.beginPath();c.arc(0,0,16,0,TAU);c.fillStyle=INK;c.fill();c.restore();};
 // ================= «الكاميرا»
-buildKamera(scene,w);scaleSet(0,{});
+buildKamera(scene,w);buildDukkan(scene,w,R);scaleSet(0,{});
 const SKY2={day:{sky:'day',yaw:.6,sun:'#fff0c8',si:5.4,sd:[-6,10,8],hs:'#cfe4ff',hg:'#d0a070',hi:2.7,fog:'#cfe4ee',fn:34,ff:190,tint:'#fffdf6',lt:[-1,'rgba(255,240,190,.28)','rgba(80,50,120,.28)'],pk:.1,inn:.7,dry:.08,pud:.42,
   p:{bloom:.17,ao:.85,sat:1.14,vig:.36,lo:new T.Color(.97,.95,1.1),hi:new T.Color(1.04,1.01,.95),expo:.98}}};
 Object.assign(LOOK,SKY2,{
@@ -160,8 +161,13 @@ PF.d2=()=>{dineS(3,'dineE',{h:20,med:1});table(3,{miss:'mom',dad:{...calm,mouth:
 PF.d4=()=>{dineS(3,'dineN',{h:20});table(3,{miss:'rim',dad:{...calm},mom:calm,bro:calm});PHC();return TBL;};
 // ================= 1  the shop, the camera, what it does
 const CT=1.135,CP=V(-.35,CT,-1.05),VP=V(.62,CT,-1.1);
-function a0(t){shopS(t);const f=flashK(t,.16,.3)+.0;w.vase.visible=true;w.vase.position.copy(VP);CAM(CP,.08+.05*spring(t,.16,30,7),.62*(1+.03*spring(t,.16,34,8)),t,{fl:f,red:.35+.3*Math.sin(t*6),pop:0});sal(0,V(.1,.02,-2.35),{f:-.15,look:[-.5,.7],eyes:'half',mouth:t>1.3?'smug':'flat',armL:[-90,-330],armR:[90,-330],bL:.7,bR:-.7,y:Math.sin(two(t)*2)*3});white(t,.16,.5,.22);
- fly([[0,[-.33,1.56,.02],[-.35,1.50,-1],40],[.3,[-.30,1.58,.16],[-.33,1.5,-1],42],[.9,[-.1,1.8,1.5],[-.22,1.62,-1.2],46],[1.5,[.35,2.1,2.9],[-.05,1.85,-1.5],48],[2.15,[.55,2.15,3.2],[-.02,1.88,-1.5],47]],t,.05*(1-ss(.2,1.2,t)),t,.008,f*.015);}
+// the two palms on the square stand aside so the name of the shop can be read
+function shiftPalms(on){for(const p of w.palms){const g=p.parent,x=g.userData.x??=g.position.x;g.position.x=x+(on?(x===7.4?-1.75:x===15?2.9:0):0);}}
+// the whole حارة from the air; something flashes in one shop; over the roofs, down, in through its door, up to the camera
+function a0(t){const in_=t>1.42;look(in_?'shop':'dusk',in_?V(11.4,0,-5):V(6,0,8),in_?8:28);w.street.visible=true;w.roofX.visible=true;w.duk.visible=true;w.cutOpen(true);w.lotShow(false);w.cars[3].visible=false;town(t);shiftPalms(1);crowd(t);{const tc=two(t);[[KS[0],8.3,9.5,1],[KS[3],14.2,7.4,-1],[UMM,6.6,14.5,-1],[KS[6],12.6,13.2,1]].forEach(([b,x,z,d],i)=>EX[i*2].draw(V(x+d*1.3*t,.02,z),c=>man(c,{...b,f:d*.5,look:[d*.4,0],eyes:'open',mouth:'smile',walk:tc*8+i,y:-Math.abs(Math.sin(tc*8+i))*8,armL:[-88-Math.sin(tc*8+i)*22,-268],armR:[88-Math.sin(tc*8+i)*22,-268]}),{}));}const S=w.sets.shop;S.visible=true;S.position.copy(OFF);w.shard.visible=false;w.vase.visible=true;w.vase.position.copy(VP);S.children.forEach(m=>{if(m.isPointLight)m.intensity=(m.userData.i??=m.intensity)*(1+.05*Math.sin(t*17+m.id)*Math.sin(t*5));});
+ const f=flashK(t,.26,.34),g=flashK(t,1.80,.3);w.dukF.visible=f>.01;w.dukF.material.color.set('#fff6dc').multiplyScalar(2.6*f);w.dukF.material.opacity=Math.min(1,f);w.dukH.visible=!in_;w.dukL.intensity=34+160*f;w.dukS.material.color.setScalar(1.5+.8*f);
+ CAM(CP.clone().add(OFF),.08,.62*(1+.03*spring(t,1.8,34,8)),t,{fl:Math.max(f,g),red:.35+.3*Math.sin(t*6),pop:0});sal(0,V(.1,.02,-2.35).add(OFF),{f:-.15,look:[-.5,.7],eyes:'half',mouth:t>1.6?'smug':'flat',armL:[-90,-330],armR:[90,-330],bL:.7,bR:-.7,y:Math.sin(two(t)*2)*3});white(t,1.80,.5,.24);
+ const o=(x,y,z)=>[x+OFF.x,y,z+OFF.z];fly([[0,[5.6,26,38],[6.3,5.4,-2],54],[.6,[6.8,22.6,31.5],[7.8,5.0,-1.5],53],[.9,[10.0,13.0,19.5],[11.0,4.4,0],52],[1.14,[11.35,5.2,9.6],[11.4,3.6,0],52],[1.38,[11.4,2.5,3.0],[11.4,2.2,-5],52],[1.6,o(-.12,1.95,2.9),o(-.25,1.7,-1.2),50],[1.82,o(-.1,1.82,1.75),o(-.22,1.62,-1.2),47],[2.15,o(-.14,1.78,1.45),o(-.24,1.61,-1.2),46]],t,.05*Math.sin(lin(.4,1.4,t)*Math.PI),t,.006,g*.015);}
 PF.v=()=>{shopS(1);w.shard.visible=true;w.shard.position.copy(VP);CAM(CP,.08,.62,1,{});setCam(V(.42,1.95,2.0),V(.36,1.40,-1.1),46,0,0,0);return{v:VP};};
 function a1(t){ph('v');shopS(t);w.vase.visible=true;w.vase.position.copy(VP);const q=eo(lin(2.3,2.95,t));CAM(CP,.10,.62*(1+.02*Math.sin(t*40)*(q<1&&t>2.3?1:0)),t,{pop:.02+q*.98,img:'v',dev:.0+.25*ss(2.9,3.3,t),red:.5});F.dof=.35;F.foc=2.4;F.rng=1;
  kc([[2.1,[-.95,1.55,1.1],[-.05,1.55,-1.1],48],[3.3,[-.72,1.6,.95],[.02,1.66,-1.1],47,L1]],t,-.04,t,.008);}
@@ -348,13 +354,13 @@ const caps=[];for(let i=0;i<D.W.length;i++){const q=D.W[i];let j=0;while(j<q.len
 caps[0][0]=0;caps.sort((a,b)=>a[0]-b[0]);window.caps=caps;
 function caption(t){let s='',t0=0;for(const[a,x]of caps)if(t>=a-.02){s=x;t0=a;}if(!s)return;X.save();const y=1376;let z=94;X.font=`900 ${z}px Cairo`;X.direction='rtl';X.textAlign='center';X.lineJoin='round';const m=X.measureText(s).width;if(m>900){z*=900/m;X.font=`900 ${z}px Cairo`;}X.shadowColor='rgba(0,0,0,.6)';X.shadowBlur=8;X.shadowOffsetX=5;X.shadowOffsetY=8;X.strokeStyle='#0d090c';X.lineWidth=25;X.strokeText(s,540,y);X.shadowColor='transparent';X.fillStyle='#fff';X.fillText(s,540,y);X.restore();}
 const STORY_END=+(new URLSearchParams(location.search).get('end')||150.1);
-const FAST=[[.35,1.2,4]];// camera flights that get true sub-frame blur
-function reset(){M.forEach(m=>m.m.visible=false);EX.forEach(m=>m.m.visible=false);HI.m.visible=false;w.slip.visible=false;w.street.visible=true;w.home.visible=false;w.parts.forEach(m=>m.visible=false);np=0;w.moonG.visible=false;w.chair.dad.visible=w.chair.mom.visible=true;w.cam3.visible=w.gcar.visible=w.shade.visible=false;for(const k in w.sets)w.sets[k].visible=false;[...M,HI].forEach(m=>m.m.material.opacity=1);w.sheets.forEach(m=>m.visible=true);w.shard.scale.set(1,1,1);poolsBack();if(w.ramp)w.ramp.visible=false;w.cars.forEach(c=>c.visible=true);restore.forEach(f=>f());restore=[];over=[];}
+const FAST=[[.62,1.7,7]];// camera flights that get true sub-frame blur
+function reset(){M.forEach(m=>m.m.visible=false);EX.forEach(m=>m.m.visible=false);HI.m.visible=false;w.slip.visible=false;w.street.visible=true;w.home.visible=false;w.parts.forEach(m=>m.visible=false);np=0;w.moonG.visible=false;w.chair.dad.visible=w.chair.mom.visible=true;w.cam3.visible=w.gcar.visible=w.shade.visible=false;w.duk.visible=false;w.cutOpen(false);w.lotShow(true);shiftPalms(0);w.sets.shop.position.set(0,0,0);for(const k in w.sets)w.sets[k].visible=false;[...M,HI].forEach(m=>m.m.material.opacity=1);w.sheets.forEach(m=>m.visible=true);w.shard.scale.set(1,1,1);poolsBack();if(w.ramp)w.ramp.visible=false;w.cars.forEach(c=>c.visible=true);restore.forEach(f=>f());restore=[];over=[];}
 const bills=()=>{for(const b of[...M,...EX,HI])if(b.m.visible)b.m.rotation.y=Math.atan2(cam.position.x-b.m.position.x,cam.position.z-b.m.position.z);};
 function gl(fn,t,a){reset();fn(t);let wx=0,wy=0;for(const[c,x,y]of WHIP){const d=t-c,L=.10;if(Math.abs(d)<L){const k=(1-Math.abs(d)/L)**2,s=d<0?1:-1;cam.rotateY(-x*k*s*.75);cam.rotateX(y*k*s*.5);wx+=x*k*.42;wy+=y*k*.42;}}cam.updateMatrixWorld();
  bills();
  const dir=V(0,0,-1).applyQuaternion(cam.quaternion).add(cam.position);R.shadowMap.needsUpdate=true;scene.background=null;mir.render(scene,cam,dir,[...w.floors,w.decal,w.motes]);post.render(scene,cam,{...F,whip:new T.Vector2(wx,wy),seed:Math.floor(t*30)%97});X.globalAlpha=a;X.drawImage(gc,0,0);X.globalAlpha=1;}
 export function frame(n){RT=n/30;const t=story(RT),i=SH.findIndex(s=>t>=s[0]-1e-6&&t<s[1]-1e-6),s=SH[i];X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;const f=FAST.find(q=>t>=q[0]-1e-6&&t<q[1]),sub=f?f[2]:1,g=GHOST.find(q=>t>=q[0]&&t<q[0]+q[1]);
- if(g&&i>0&&sub===1){gl(SH[i-1][2],t,1);gl(s[2],t,clamp((t-g[0]+.034)/g[1]));}else for(let k=0;k<sub;k++)gl(s[2],t+(sub>1?(k/sub-.33)/30*.8:0),1/(k+1));
+ if(g&&i>0&&sub===1){gl(SH[i-1][2],t,1);gl(s[2],t,clamp((t-g[0]+.034)/g[1]));}else for(let k=0;k<sub;k++)gl(s[2],t+(sub>1?(k/sub-.33)/30*.7:0),1/(k+1));
  over.forEach(f=>{X.save();f(X);X.restore();});if(t>=BLACK&&t<1000){X.fillStyle='#000';X.fillRect(0,0,W,HH);}X.save();timeCard(X,t);X.restore();caption(RT);}
 window.shot=n=>{frame(n);return cv.toDataURL('image/jpeg',.93).slice(23);};window.TOTAL=Math.round(STORY_END*30);window.ready=1;

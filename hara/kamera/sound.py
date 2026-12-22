@@ -108,7 +108,7 @@ def wind(a,z,g=.3):
     for i,x in enumerate(np.arange(a,z,.45)):
         q=.6+.4*np.sin(i*1.7);f(whoosh(1.2,-6+3*np.sin(i*1.1),2600),x,g*q,.6*np.sin(i*.9),.3)
 def ink(t,g=.12):shim(t,g*.7,2);f(whoosh(.9,3,5000),t-.1,g,0,.4)
-shutter(.14,.8);f(whoosh(.8,-4,3200),.5,.36,-.1,.4);whip(2.08,.4,.26);motor(2.16,.30,.65);paper(3.18,.3);click(3.64,.2,6)
+shutter(.26,.42);f(whoosh(1.5,-10,1600),.0,.20,-.2,.6);f(whoosh(1.0,-5,3400),.48,.50,.2,.4);f(fx('p:Sleighbells*Hit*'),1.24,.10,.1,.35);shutter(1.80,.7);whip(2.08,.34,.26);motor(2.16,.30,.65);paper(3.18,.3);click(3.64,.2,6)
 creak(4.02,.14,-3);smash(4.42,.8);paper(5.12,.32);f(fx('p:Guiro-Fast*',4,None,5000,z=.25),5.62,.12,0,.2)
 f(whoosh(1.0,2,5000),6.95,.24,0,.5);shim(7.1,.12,1);pop(7.32,.16,4,-.3);pop(7.38,.16,7,.3)
 whip(8.55,.4);shutter(9.18,.6);paper(10.5,.3);f(fx('p:Guiro-Fast*',4,None,5000,z=.25),12.1,.12,0,.2)
