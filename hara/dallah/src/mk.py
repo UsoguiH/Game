@@ -10,6 +10,6 @@ head=r(head,"buildQatawa(scene,w);","buildQatawa(scene,w);buildDallah(scene,w);"
 head=r(head,"const M=[0,1,2,3].map(()=>new Bill())","const M=[0,1,2,3,4,5,6,7,8].map(()=>new Bill())")
 head=head.replace('«صرت أفهم القطاوة»','«دلّة جدتي»')
 tail=r(tail,"get('end')||152.6","get('end')||138.4")
-tail=re.sub(r"const FAST=\[\[.*?\]\];","const FAST=[[1.3,2.3,5],[3.7,4.95,6]];",tail)
+tail=re.sub(r"const FAST=\[\[.*?\]\];","const FAST=[[3.7,4.95,6]];",tail)
 tail=r(tail,"w.silReset();","w.silReset();w.dalReset();")
 open('film.js','w').write(head+open('src/shots.js').read()+tail)
