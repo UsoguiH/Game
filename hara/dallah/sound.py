@@ -210,7 +210,7 @@ gasp=lambda t,g=.15,s=4:f(fx('Effects/quick_exhale.ogg',s),t,g,0,.3)
 def stamp(t,g=.8):thud(t,g,0);click(t,.4,-7);f(fx('Items/Toys/card_tube_bonk.ogg',-6),t,g*.4,0,.2)
 # the pot, the sky, the door
 coals(0,1.7,.11);steamy(.05,1.6,.09);f(whoosh(1.1,2,5200),1.0,.34,0,.4)
-for i,(d,p) in enumerate(((0,-.5),(.35,.5),(.8,-.1),(1.15,.6),(1.45,-.6),(1.8,.2))):rise(1.7+d,.28,.05,p);boom(1.98+d,.22,p)
+for i,(d,p) in enumerate(((0,-.5),(.3,.5),(.6,-.1),(.9,.6),(1.15,-.6),(1.4,.2))):rise(1.7+d,.28,.05,p);boom(1.98+d,.22,p)
 crowd(1.7,4.4,.08,4);laugh(2.5,.03,6,.9,.4);f(whoosh(.9,-1,4400),3.4,.32,0,.3);f(fx('Effects/paperdoor_openclose.ogg',-5,None,3800,z=.6,fade=.2),3.85,.28,.1,.3);f(whoosh(.5,4,6500),4.28,.36,0,.2)
 coals(4.6,6.8,.06);shim(5.86,.20,3);f(whoosh(.7,6,8000),5.84,.24,0,.4);pop(5.9,.2,-2)
 whip(6.92,-.4,.24);clink(7.7,.07,-9,-.2);cloth(8.45,.34);shim(8.52,.14,2);whip(9.3,.3,.24);claps(9.4,11.1,.06,22);crowd(9.4,11.1,.07,5);laugh(9.9,.06,5,1.1,.3)
