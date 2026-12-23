@@ -23,8 +23,9 @@ float fb(vec2 p,float per,int o){ float a=.5,s=0.; for(int i=0;i<o;i++){ s+=a*gn
 float rid(vec2 p,float per,int o){ float a=.5,s=0.; for(int i=0;i<o;i++){ s+=a*(1.-abs(gn(p*per,per))*2.4); per*=2.; a*=.5; } return s; }
 vec3 vor(vec2 p,float per){ vec2 i=floor(p*per),f=fract(p*per); float a=8.,b=8.,id=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),h=h2(mod(i+g,per)+per*2.1),r=g+.1+.8*h-f; float d=dot(r,r); if(d<a){ b=a; a=d; id=h.x; } else if(d<b) b=d; } return vec3(sqrt(a),sqrt(b),id); }
 `;
+const ANISO = +(new URLSearchParams(location.search).get('aniso') || 1);      // the lens always looks down at the stone, so stretched texture samples buy nothing and cost a great deal
 function buildTextures(renderer) {
-  const rt = (n) => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8 });
+  const rt = (n) => new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: ANISO });
   // R large soft shapes, G erosion pits, B cracks (1 = crack), A grain
   const heights = /* glsl */`
     vec4 H(vec2 u){

@@ -14,3 +14,13 @@ Leaps last whole beats of a synthesised song (100 BPM), so pressing on the beat 
     NM=<node_modules> node road/tools/play.cjs out 1 1280 720 low 2@.6,ride@.5,last@9   # pictures
     NM=<node_modules> node road/tools/hands.cjs keys   # real key / touch events (keys|touch [live])
     node road/tools/check-song.cjs out.wav             # song loudness and build
+
+## Speed
+
+Quality is a ladder of six steps (`01-config.js`). `audition()` picks the first step behind the curtain by timing real pictures, and `watch()` steps down at any
+point of the road if frames get slow. Steps change sizes and loop counts only, never a shader. `?q=high|medium|low|lite|tiny|least` fixes a step.
+
+    node road/tools/passes.cjs medium 640 360          # cost of each pass
+    node road/tools/cost.cjs road/index.html medium,lite   # cost of a full HD picture per step
+    node road/tools/perf.cjs                           # step cost, first key press, draws and triangles
+    node road/tools/governor.cjs                       # the ladder against made-up devices

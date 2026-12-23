@@ -10,6 +10,7 @@ const U = {
   tNoise: { value: null }, tNoiseN: { value: null }, tCaustic: { value: null }, tWave: { value: null }, tEnv: { value: null }, tShore: { value: null },
   uShoreRect: { value: new THREE.Vector4(-42, -11.6, 64, 48) },        // x0, z0, width, depth of the lagoon map
   tShadow: { value: null }, tShadowRaw: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowView: { value: new THREE.Matrix4() },
+  uQ: { value: new THREE.Vector4(8, 16, 1, 1.5) },                     // shadow samples, reflection steps, fine detail, reflection stride
   uShadowInfo: { value: new THREE.Vector4(40, 100, 4096, 0.02) },    // width m, depth range m, map size, softness
   uLPos: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, -999, 0, 1)) },
   uLCol: { value: Array.from({ length: MAX_LIGHTS }, () => V3()) },
@@ -26,7 +27,7 @@ const GLSL_COMMON = /* glsl */`
 uniform float uTime; uniform vec3 uCam;
 uniform vec3 uSunDir,uSunCol,uSkyCol,uGndCol; uniform float uEnvI,uBounce,uAoPow,uCloud;
 uniform sampler2D tNoise,tNoiseN,tCaustic,tWave,tEnv,tShore,tShadowRaw; uniform highp sampler2DShadow tShadow;
-uniform mat4 uShadowMat,uShadowView; uniform vec4 uShadowInfo,uShoreRect;
+uniform vec4 uQ; uniform mat4 uShadowMat,uShadowView; uniform vec4 uShadowInfo,uShoreRect;
 uniform vec4 uLPos[${MAX_LIGHTS}]; uniform vec3 uLCol[${MAX_LIGHTS}];
 uniform samplerCube tLantern; uniform float uLanternShadow;
 uniform vec3 uFogWarm,uFogCool; uniform vec4 uFog; uniform float uMist;
@@ -62,10 +63,6 @@ float cloudShade(vec3 P){
   float n=texture(tNoise,q*.0075+uTime*vec2(.0021,.0012)).r;
   return 1.-uCloud*smoothstep(.45,.62,n);
 }
-#ifndef TAPS
-#define TAPS 12
-#endif
-#define BTAPS (TAPS/2+3)
 float sunShadow(vec3 P,vec3 N,float farVis,float jit){
   vec3 nl=mat3(uShadowView)*N;
   float texel=uShadowInfo.x/uShadowInfo.z;
@@ -75,9 +72,10 @@ float sunShadow(vec3 P,vec3 N,float farVis,float jit){
   if(edge>=1.||q.z>1.||q.z<0.) return farVis;
   vec2 slope=clamp(nl.xy/max(nl.z,.12),-3.2,3.2)/uShadowInfo.y;   // receiver plane, so wide penumbrae never self-shadow
   float phi=jit*6.2831853, z0=q.z-.0004;
-  float R=.34, blk=0., cnt=0.;
-  for(int i=0;i<BTAPS;i++){
-    float r=sqrt((float(i)+.5)/float(BTAPS))*R, a=float(i)*2.399963+phi; vec2 o=vec2(cos(a),sin(a))*r;
+  if(uQ.x<1.5) return mix(texture(tShadow,vec3(q.xy,z0)),farVis,edge);
+  float R=.34, blk=0., cnt=0., nT=uQ.x, nB=floor(nT*.5)+2.;
+  for(int i=0;i<10;i++){ if(float(i)>=nB) break;
+    float r=sqrt((float(i)+.5)/nB)*R, a=float(i)*2.399963+phi; vec2 o=vec2(cos(a),sin(a))*r;
     float d=textureLod(tShadowRaw,q.xy+o/uShadowInfo.x,0.).r;
     float zc=z0+dot(slope,o)-.0006;
     if(d<zc){ blk+=zc-d; cnt+=1.; }
@@ -87,11 +85,11 @@ float sunShadow(vec3 P,vec3 N,float farVis,float jit){
     float gap=blk/cnt*uShadowInfo.y;
     float pr=clamp(gap*uShadowInfo.w,texel*1.3,R);
     s=0.;
-    for(int i=0;i<TAPS;i++){
-      float r=sqrt((float(i)+.5)/float(TAPS))*pr, a=float(i)*2.399963+phi; vec2 o=vec2(cos(a),sin(a))*r;
+    for(int i=0;i<16;i++){ if(float(i)>=nT) break;
+      float r=sqrt((float(i)+.5)/nT)*pr, a=float(i)*2.399963+phi; vec2 o=vec2(cos(a),sin(a))*r;
       s+=texture(tShadow,vec3(q.xy+o/uShadowInfo.x,z0+dot(slope,o)));
     }
-    s/=float(TAPS);
+    s/=nT;
   }
   return mix(s,farVis,edge);
 }

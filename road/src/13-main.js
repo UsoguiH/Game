@@ -3,13 +3,14 @@
 // =====================================================================
 const params = new URLSearchParams(location.search), canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);      // nearest first, so stone behind stone is never coloured in
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), fx = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, 4, 420);
 scene.matrixWorldAutoUpdate = true;
 const setBar = (t, msg) => { document.getElementById('prog').style.strokeDashoffset = 100 * (1 - t); if (msg) document.getElementById('loadmsg').textContent = msg; };
 const touch = matchMedia('(pointer: coarse)').matches;
 let nav, motion, rig, traces, input, hint, hint2, life, fight, D, lamp, sling, glint, halo, dust; const sound = new Sound(), chunks = [], T1 = V3(), T2 = V3(), T3 = V3();
-let quality = params.get('q') || (touch ? 'medium' : 'high'), Q = CONFIG.quality[quality], pipe, shadowRT, shadowCam, lanternCube, hero, world, ground, heroLight = V3(), paused = false, time = 0;
+let quality = params.get('q') || (touch ? 'low' : 'medium'), Q = CONFIG.quality[quality], pipe, shadowRT, shadowCam, hero, world, ground, heroLight = V3(), paused = false, time = 0;
 
 // everything that depends on the mood of the zone goes to the shaders from here
 const col3 = (u, c, k = 1) => u.value.set(c[0] * k, c[1] * k, c[2] * k);
@@ -31,29 +32,30 @@ function placeCamera(s) {
   const T = T1.set(s.x, s.y, s.z); if (window.__cam) { window.__cam(cam, motion); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); U.uCam.value.copy(cam.position); return; }
   cam.fov = c.fov; cam.position.set(T.x + Math.sin(y) * Math.cos(p) * d, T.y + Math.sin(p) * d, T.z + Math.cos(y) * Math.cos(p) * d); cam.lookAt(T); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); U.uCam.value.copy(cam.position);
 }
-const SH = { size: 40, range: 90, reach: 15, centre: V3(), off: (() => { const f = F(3.0, -.6); return [f[0] - T0.x, f[1] - T0.z]; })() };
+let shadowStill = null; const cell = { x: 1e9, y: 0, z: 0, key: '' }, SH = { size: 44, range: 90, reach: 15, centre: V3(), off: (() => { const f = F(3.0, -.6); return [f[0] - T0.x, f[1] - T0.z]; })() };
 function setupShadow() {
-  if (shadowRT) { shadowRT.depthTexture.dispose(); shadowRT.dispose(); }
-  const n = Q.shadow, dt = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter;
-  shadowRT = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: dt });
-  U.tShadow.value = dt; U.tShadowRaw.value = shadowRT.texture; U.uShadowInfo.value.set(SH.size, SH.range, n, LOOK.sun.softness);
+  const n = Q.shadow; if (shadowRT && shadowRT.width === n) return; for (const t of [shadowRT, shadowStill]) if (t) { t.depthTexture.dispose(); t.dispose(); }
+  const make = cmp => { const dt = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); if (cmp) { dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; } const t = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: dt }); renderer.initRenderTarget(t); return t; };
+  shadowRT = make(true); shadowStill = make(false); cell.key = '';
+  U.tShadow.value = shadowRT.depthTexture; U.tShadowRaw.value = shadowRT.texture; U.uShadowInfo.value.set(SH.size, SH.range, n, LOOK.sun.softness);
   shadowCam = shadowCam || new THREE.OrthographicCamera(-SH.size / 2, SH.size / 2, SH.size / 2, -SH.size / 2, 0, SH.range);
 }
 const casters = [], hidden = [];
 function withDepthMats(which, fn) { const back = casters.map(o => o.material); hidden.forEach(o => { o.userData.v = o.visible; o.visible = false; }); casters.forEach(o => { if (o.userData.ghost && which === 'depth') o.visible = world.at === o.userData.zone; o.material = o.material.userData[which]; if (which === 'dist') { o.userData.v = o.visible; o.visible = !o.userData.noLantern && !!o.userData.near; } }); fn(); casters.forEach((o, i) => { o.material = back[i]; if (which === 'dist') o.visible = o.userData.v; else if (o.userData.ghost) o.visible = false; }); hidden.forEach(o => { o.visible = o.userData.v; }); }
+// What stands still is drawn into its own shadow map only when the light's window has moved on by a few metres. Every frame starts from a copy
+// of that and adds just the things that move.
 function renderShadows() {
-  // snap the frustum to whole texels in light space so edges never shimmer
-  const s = U.uSunDir.value, texel = SH.size / Q.shadow, q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(s, V3(), V3(0, 1, 0))), iq = q.clone().invert(), c = SH.centre.clone().applyQuaternion(iq); c.x = Math.round(c.x / texel) * texel; c.y = Math.round(c.y / texel) * texel; c.applyQuaternion(q);
+  const s = U.uSunDir.value, texel = SH.size / Q.shadow, q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(s, V3(), V3(0, 1, 0))), iq = q.clone().invert(), c = SH.centre.clone().applyQuaternion(iq), G_ = Math.round(2.5 / texel) * texel, key = Q.shadow + '|' + world.at + '|' + world.seen;
+  const move = cell.key !== key || Math.abs(c.x - cell.x) > G_ || Math.abs(c.y - cell.y) > G_ || Math.abs(c.z - cell.z) > 12; if (move) { cell.x = Math.round(c.x / G_) * G_; cell.y = Math.round(c.y / G_) * G_; cell.z = c.z; cell.key = key; } c.set(cell.x, cell.y, cell.z).applyQuaternion(q);
   shadowCam.quaternion.copy(q); shadowCam.position.copy(c).addScaledVector(s, SH.range * .55); shadowCam.updateMatrixWorld(); shadowCam.updateProjectionMatrix();
   U.uShadowView.value.copy(shadowCam.matrixWorldInverse); U.uShadowMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(shadowCam.projectionMatrix).multiply(shadowCam.matrixWorldInverse); U.uShadowInfo.value.w = LOOK.sun.softness;
   U.tShadow.value = null; U.tShadowRaw.value = null;
-  // a caster whose shadow cannot fall into the picture is left out
-  const far = [], only = 'AF'; for (const o of casters) { if (o.visible && (o.name === 'sand' || o.userData.kind === 'pebble' && quality !== 'high' || o.userData.kind === 'grass' && quality === 'low' || o.userData.zone && !only.includes(o.userData.zone))) {     // flat sand has nothing to throw a shadow on
-      o.visible = false; far.push(o); continue; } const b = o.boundingSphere || (o.geometry && o.geometry.boundingSphere); if (!o.visible || !b || !o.userData.zone && !o.isInstancedMesh) continue; const v = T3.copy(b.center).sub(SH.centre), k = v.dot(s); v.addScaledVector(s, -k); if (v.length() > SH.reach + b.radius) { o.visible = false; far.push(o); } }
-  withDepthMats('depth', () => { renderer.setRenderTarget(shadowRT); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, shadowCam); }); for (const o of far) o.visible = true;
-  U.tShadow.value = shadowRT.depthTexture; U.tShadowRaw.value = shadowRT.texture;
-  if (Q.lanternShadow) { if (!lanternCube) { const rt = new THREE.WebGLCubeRenderTarget(384, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); lanternCube = new THREE.CubeCamera(.06, 9, rt); scene.add(lanternCube); }
-    lanternCube.position.copy(heroLight); U.tLantern.value = null; withDepthMats('dist', () => { renderer.setClearColor(0xffffff, 1); const ac = renderer.autoClear; renderer.autoClear = true; const g = 99; renderer.setClearColor(new THREE.Color(g, g, g), 1); lanternCube.update(renderer, scene); renderer.autoClear = ac; }); U.tLantern.value = lanternCube.renderTarget.texture; U.uLanternShadow.value = 1; } else U.uLanternShadow.value = 0;
+  const pass = (still, rt) => { const far = []; for (const o of casters) { if (!o.visible) continue; const fixed = !!o.userData.zone; let skip = fixed !== still || o.name === 'sand' || o.userData.kind === 'pebble' || o.userData.kind === 'grass' && Q.detail < 1;      // flat sand has nothing to throw a shadow on
+      if (!skip && fixed) { const b = o.boundingSphere || (o.geometry && o.geometry.boundingSphere); if (b) { const v = T3.copy(b.center).sub(c), k = v.dot(s); v.addScaledVector(s, -k); skip = v.length() > SH.size * .72 + b.radius; } } if (skip) { o.visible = false; far.push(o); } }
+    withDepthMats('depth', () => { renderer.setRenderTarget(rt); if (still) { renderer.setClearColor(0xffffff, 1); renderer.clear(); } renderer.render(scene, shadowCam); }); for (const o of far) o.visible = true; };
+  if (move) pass(true, shadowStill);
+  { const gl = renderer.getContext(), P = renderer.properties, n = Q.shadow, S_ = renderer.state; S_.bindFramebuffer(gl.READ_FRAMEBUFFER, P.get(shadowStill).__webglFramebuffer); S_.bindFramebuffer(gl.DRAW_FRAMEBUFFER, P.get(shadowRT).__webglFramebuffer); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, n, n, 0, 0, n, n, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); S_.bindFramebuffer(gl.READ_FRAMEBUFFER, null); S_.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); }
+  pass(false, shadowRT); U.tShadow.value = shadowRT.depthTexture; U.tShadowRaw.value = shadowRT.texture; U.uLanternShadow.value = 0;
 }
 
 async function boot() {
@@ -75,7 +77,7 @@ async function boot() {
         gl_FragColor=vec4(c,1.); }` }); const o = new THREE.Mesh(g, m); o.position.set(c[0], A.floorY, c[1]); scene.add(o); world.farThings.push(o); }
   const birds = makeBirds(V3(F(46, 2)[0], -13, F(46, 2)[1])); scene.add(birds); hidden.push(birds); world.farThings.push(birds);
 
-  world.gateM = A.gm; for (let on = true; on;) { await Promise.race([world.done.then(() => { on = false; }), new Promise(r => setTimeout(r, 120))]); setBar(.56 + .26 * (world.prog.F || 0), 'نرفع الطريق من البحر'); } while (world.settle()); world.gridDone = true; await paint();
+  world.gateM = A.gm; const cook = sound.cook(); for (let on = true; on;) { await Promise.race([world.done.then(() => { on = false; }), new Promise(r => setTimeout(r, 120))]); for (let n = 0; n < 6 && !cook.next().done; n++); setBar(.56 + .26 * (world.prog.F || 0), 'نرفع الطريق من البحر'); } while (world.settle()); world.gridDone = true; for (const _ of cook); await paint();
   // --- hero ---
   hero = buildHero(); scene.add(hero.root); fx.add(hero.glass); U.uHero.value.copy(HERO_POS); hero.setBake(ground.probe(HERO_POS.x, HERO_POS.y + .55, HERO_POS.z, 32));
   motion = new Motion(hero, nav, HERO_POS, 1.30); { const d = V3(0, 3.9, 1.6).applyMatrix4(A.gm); motion.poi = [{ x: d.x, y: d.y, z: d.z, r: 500, k: .10 }, { x: -5.02, y: 2.5, z: 3.05, r: 4.5, k: 1 }, { x: -1.05, y: 2.7, z: -6.55, r: 2.6, k: 1 }, { x: 7.5, y: 1.0, z: -3.0, r: 3.6, k: 1 }, { x: 3.9, y: 2.0, z: -6.1, r: 2.4, k: .8 }, { x: -3.9, y: 2.7, z: -9.2, r: 2.2, k: .9 }, { x: 2.0, y: 5.4, z: -8.7, r: 3.0, k: .7 }]; }
@@ -88,14 +90,15 @@ async function boot() {
   scene.traverse(o => { if (casters.includes(o) || hidden.includes(o)) return; if (o.userData.cast) casters.push(o); else if (o.isMesh) hidden.push(o); });
 
   setBar(.92, 'نشعل الفانوس'); await paint();
-  pipe = new Pipeline(renderer); setupShadow(); resize(); addEventListener('resize', resize);
+  pipe = new Pipeline(renderer); useQ(); setupShadow(); resize(); addEventListener('resize', resize);
   for (let i = 0; i < 160; i++) { time += 1 / 60; tick(1 / 60, true); }
   world.see(true); chunks.forEach(m => { m.material = m.userData.holed; }); frame(1); await paint(); frame(1); motion.idle = 0;
   // (both versions of every material are compiled before the curtain opens)
+  if (autoQ && !params.has('still')) audition();
   setBar(1, ' '); await paint();
   for (const k in sling.dyn) { const a = ROAD[k]; sling.dyn[k].shine(ground.probe(a.x, 2.2, a.z, 32)); } sling.whale.shine(ground.probe(sling.whale.p.x, 3.4, sling.whale.p.z, 32)); document.getElementById('load').classList.add('done'); buildDebug();
   window.__info = { bakeMs: Math.round(bakeMs), loadMs: Math.round(performance.now() - T), ...pack.stat };
-  window.__w = world; window.__visit = visit; window.__zoneAt = ZONE_AT; window.__count = () => { const n = {}; renderer.info.reset(); const R0 = renderer.render.bind(renderer); let last = 0; renderer.render = (a, b) => { R0(a, b); const c = renderer.info.render.calls, k = b.isOrthographicCamera && a === scene ? 'shadow' : a === scene ? 'main' : a === fx ? 'fx' : 'screen'; n[k] = (n[k] || 0) + c - last; last = c; }; frame(1); delete renderer.render; return n; };
+  window.__w = world; window.__visit = visit; window.__zoneAt = ZONE_AT; window.__count = () => { const n = {}; renderer.info.reset(); const own = renderer.render, R0 = own.bind(renderer); let last = 0; renderer.render = (a, b) => { R0(a, b); const c = renderer.info.render.calls, k = b.isOrthographicCamera && a === scene ? 'shadow' : a === scene ? 'main' : a === fx ? 'fx' : 'screen'; n[k] = (n[k] || 0) + c - last; last = c; }; frame(1); renderer.render = own; return n; };
   window.__sim = (n, x = 0, z = 0) => { paused = true; for (let i = 0; i < n; i++) { window.__input = { x, y: z }; time += 1 / 60; tick(1 / 60); } }; window.__m = motion; window.__foes = l => { for (const e of D.foes) scene.remove(e.mesh); D.foes.length = 0; for (const [k, x, z, yaw, sd] of l) addFoe(new (k === 'sweeper' ? Sweeper : Sentinel)(D, { x, z, yaw }, sd)); }; document.getElementById('again').addEventListener('click', () => { document.getElementById('end').classList.remove('on'); sling.reset(); }); window.__g = { sling, cam, scene, rig, traces, sound, hero, input, life, fight, D, lamp };
   window.__shot = (t, n = 10) => { paused = true; if (t !== undefined) { while (time < t) { time += 1 / 60; tick(1 / 60); } } for (let i = 0; i < n - 1; i++) frame(1); renderer.info.reset(); frame(1); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; };
   window.__gl = { renderer, pipe, U }; window.__cfg = (fn) => { fn(CONFIG); applyConfig(); }; window.__LOOK = () => LOOK; window.__C = CONFIG;
@@ -106,7 +109,7 @@ async function boot() {
 // --- one simulation step: always 1/60 s ---
 let probeN = 0;
 function tick(dt, warm = false) {
-  const m = motion, frozen = D.stop > 0; for (const k of input.presses()) if (!warm) sling.press(k); D.ev.length = 0; lamp.step(dt);
+  const m = motion, frozen = D.stop > 0; for (const k of input.presses()) if (!warm) sling.press(input.origin === undefined || !k.t ? time : clamp(input.origin + k.t / 1000, time - .12, time + .12)); D.ev.length = 0; lamp.step(dt);
   if (frozen) { D.stop--; m.begin(); m.ev.length = 0; hero.cape.hold(); D.step(dt, true); if (fight.buf) fight.buf.t = Math.max(0, fight.buf.t - dt * .5); life.step(dt, m); }      // both stand still for a few hundredths of a second while the sparks fly on
   else { m.begin(); const inp = input.read(); if (!warm) sling.step(dt, inp); m.step(dt, inp); hero.cape.floor = m.air && !m.air.stand ? m.y - 3 : m.y; hero.cape.step(dt, m.chestM, time, m.caps); if (fight.strike || (fight.act === 'swing' && fight.t < FT.swing[fight.n][0] + FT.swing[fight.n][1] + .03 && fight.t > FT.swing[fight.n][0])) D.arcs.push(fight, m.edge[0], m.edge[1], ARC); D.step(dt, false); life.step(dt, m); }
   world.step(dt, m, fight); if (!warm) { traces.step(dt, m); traces.fight(dt, D); sound.life(life, m); sound.world(world, m); places(dt, m); if (!frozen) sound.events(m, m.p.x - m.p.z > 0 ? .12 : -.08); sound.fight(D, m); revive(dt); } warm ? rig.snap(cam.aspect) : rig.step(dt, cam.aspect);
@@ -150,17 +153,29 @@ function frame(k = 1) {
 }
 let frameDt = 1 / 60; const holeAt = { x: 0, z: 0, k: 1 }; let holdMats = false; 
 document.addEventListener('visibilitychange', () => { if (sound.ctx) document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
-let lastT = 0, acc = 0, fpsT = 0, fpsN = 0, fps = 0, autoQ = !params.has('q'), warm = 0;
+let lastT = 0, acc = 0, fpsT = 0, fpsN = 0, fps = 0, autoQ = !params.has('q');
 function loop(t) {
-  requestAnimationFrame(loop); if (world.arrived) world.settle(); if (paused) { lastT = t; return; } const raw = lastT ? (t - lastT) / 1000 : 0, dt = Math.min(.1, raw); lastT = t; acc += dt; let k = 0; while (acc >= 1 / 60 && k++ < 6) { time += 1 / 60; tick(1 / 60); acc -= 1 / 60; } if (k > 6) acc = 0;
+  requestAnimationFrame(loop); if (world.arrived) world.settle(); if (paused) { lastT = t; return; } const raw = lastT ? (t - lastT) / 1000 : 0, dt = Math.min(.25, raw); lastT = t; acc += dt; input.origin = time + acc - t / 1000; let k = 0; while (acc >= 1 / 60 && k++ < 16) { time += 1 / 60; tick(1 / 60); acc -= 1 / 60; } if (k > 16) acc = 0;
   renderer.info.reset(); frameDt = raw; frame(clamp(acc * 60));  hint.update(raw, input, motion, cam, innerWidth, innerHeight); sound.ambience(sstep(2.2, .1, motion.y), raw, world.at); waiting(motion); if (document.hidden) fpsT = fpsN = 0; else { fpsT += raw; fpsN++; } if (fpsT > .75) { fps = fpsN / fpsT; fpsT = fpsN = 0; const e = document.getElementById('fps'); if (e) e.textContent = `${fps.toFixed(0)} fps, ${renderer.info.render.calls} draws, ${(renderer.info.render.triangles / 1e6).toFixed(2)}M tris`;
-    if (autoQ && ++warm > 1) { if (fps < 45 && quality === 'high') { setQuality('medium'); warm = 0; } else if (fps < 34 && quality === 'medium') { setQuality('low'); autoQ = false; } else if (warm > 4) autoQ = false; }
-    // a device with time to spare draws sharper, one careful step at a time; once a step costs too much it goes back down and stays there
-    else if (autoS && !autoQ && fps > 0) { if (fps < 47 && sharp > 1) { sharp = Math.max(1, sharp - .25); calmN = -1e9; resize(); } else if (fps > 56 && sharp < Math.min(1.75, devicePixelRatio || 1)) { if (++calmN > 3) { calmN = 0; sharp += .25; resize(); } } else if (calmN > 0) calmN = 0; } }
+  }
+  if (autoQ && !document.hidden) watch(raw);
 }
-let sharp = 1, autoS = !params.has('q') && !params.has('still'), calmN = 0;
-function setQuality(q) { sharp = 1; calmN = 0; quality = q; Q = CONFIG.quality[q]; ALL_MATS.forEach(m => { m.defines.TAPS = Q.taps; m.needsUpdate = true; }); setupShadow(); resize(); document.querySelectorAll('#dbg [data-q]').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === q)); }
-function resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, quality === 'high' ? Math.max(1.5, sharp) : sharp) * Q.scale; renderer.setPixelRatio(1); const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); renderer.setSize(W, H, false); cam.aspect = w / h; pipe.resize(W, H, Q); traces.bits.m.uniforms.uPx.value = H / (2 * Math.tan(CONFIG.camera.fov * Math.PI / 360)); }
+const LADDER = Object.keys(CONFIG.quality), level = () => LADDER.indexOf(quality), useQ = () => U.uQ.value.set(Q.taps, Q.steps, Q.detail, Q.steps > 20 ? 1 : Q.steps > 13 ? 1.5 : Q.steps > 9 ? 2 : 2.7);
+function setQuality(q) { quality = q; Q = CONFIG.quality[q]; useQ(); setupShadow(); resize(); wN = wT = 0; rest = .5; document.querySelectorAll('#dbg [data-q]').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === q)); }
+// The picture steps down as soon as it costs the player's timing, at any point of the road, and stays down.
+// Unless two steps in a row change nothing: then something else holds the frame rate (a battery saver, a slow screen) and the picture goes back.
+let wN = 0, wT = 0, bad = 0, rest = 1, was = 0, tried = [];
+function watch(raw) {
+  const jolt = raw > .25 && was < .1; was = raw; if (jolt || raw > 1.5) return; if (rest > 0) { rest -= raw; return; } wN++; wT += raw; if (wT < .4 || wN < (wT > .9 ? 2 : 5)) return; const ms = wT / wN * 1000; wN = wT = 0; if (ms < 20.5) { bad = 0; tried.length = 0; return; } if (++bad < 2 && ms < 32) return; bad = 0;
+  tried.push([quality, ms]); if (tried.length > 2 && ms > tried[tried.length - 3][1] * .9) { autoQ = false; setQuality(tried[tried.length - 3][0]); return; }
+  const L = level(), n = Math.min(LADDER.length - 1, L + (ms > 48 ? 2 : 1)); if (n !== L) setQuality(LADDER[n]); }
+window.__watch = (l, from) => { setQuality(from); autoQ = true; bad = 0; tried.length = 0; const seen = [from]; for (let i = 0; i < l.length; i++) { if (autoQ) watch(l[i](quality) / 1000); if (seen[seen.length - 1] !== quality) seen.push(quality); } return seen; };
+// Behind the curtain: draw the opening picture, wait for the graphics chip to really finish it, and choose where on the ladder to begin.
+function audition() { const gl = renderer.getContext(), px = new Uint8Array(4), cost = () => { let best = 1e9; for (let i = 0; i < 4; i++) { const t = performance.now(); cell.key = i ? cell.key : ''; frame(1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now() - t; if (i) best = Math.min(best, d); if (i && d > 90) break; } return best; };
+  const log = []; for (;;) { const ms = cost(), L = level(); log.push([quality, +ms.toFixed(1)]); if (ms < 11 || L === LADDER.length - 1) { if (L === 1 && ms < 4.5 && log.length === 1 && !touch) setQuality('high'); break; } setQuality(LADDER[Math.min(LADDER.length - 1, L + (ms > 45 ? 2 : 1))]); } window.__audition = log; }
+function resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, Q.cap, Math.sqrt(Q.px / Math.max(1, w * h))); renderer.setPixelRatio(1); const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)); renderer.setSize(W, H, false); cam.aspect = w / h; pipe.resize(W, H, Q); traces.bits.m.uniforms.uPx.value = H / (2 * Math.tan(CONFIG.camera.fov * Math.PI / 360)); }
+// if the graphics chip gives the page up, come back once with the lightest picture instead of standing frozen
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; if (!/least/.test(location.search)) { const u = new URL(location.href); u.searchParams.set('q', 'least'); setTimeout(() => location.replace(u), 300); } });
 
 const actsE = document.getElementById('acts'); let actsS = ''; function acts() { const s = input.device === 'touch' && motion.travel > 1.2 && !D.down ? (D.heat > .15 || D.near(3) ? 'on hot' : 'on') : ''; if (s !== actsS) actsE.className = actsS = s; }
 const ZPLACES = { A: [-.85, -1.58, 1.3], B: [11.4, -17.9, 2.4], C: [29.6, -13.2, 1.3], D: [44.1, -16.0, 3.14], E: null };
@@ -170,7 +185,7 @@ const MACHINES = { B: [['sweeper', 16.4, -20.6, .9, 11], ['sentinel', 20.9, -29.
 function wake(id) { for (const [k, x, z, yaw, sd] of MACHINES[id] || []) { const e = new (k === 'sweeper' ? Sweeper : Sentinel)(D, { x, z, yaw }, sd); e.zone = id; addFoe(e); } }
 function addFoe(e) { D.add(e); scene.add(e.mesh); casters.push(e.mesh); e.bake(ground.probe(e.p.x, e.y + .6, e.p.z, 24), 1); }
 function buildDebug() {
-  const d = document.getElementById('dbg'), C = CONFIG; let h = `<div id="fps">measuring</div><h2>Quality</h2><div class="row">${['high', 'medium', 'low'].map(q => `<button data-q="${q}" aria-pressed="${q === quality}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div><h2>Zones</h2><div class="row">${[['A', 'Drowned Stair'], ['B', 'Terrace'], ['C', 'Well'], ['D', 'Hall'], ['E', 'Great Gate']].map(([q, n]) => `<button data-zone="${q}">${n}</button>`).join('')}</div><h2>Beacons</h2><div class="row">${['B', 'C', 'D'].map((q, i) => `<button data-beacon="${q}" aria-pressed="false">${['Terrace', 'Well', 'Hall'][i]}</button>`).join('')}</div><h2>Places on the stair</h2><div class="row">${Object.keys(PLACES).map(q => `<button data-go="${q}">${q}</button>`).join('')}</div><h2>Combat</h2><div class="row"><button data-shake aria-pressed="${CONFIG.feel.shake > 0}">Camera shake</button><button data-foe="again">Rebuild machines</button><button data-foe="heal">Full light</button><button data-foe="three">Add a sweeper</button></div><h2>Tone mapping</h2><div class="row">${[['aces', 'ACES'], ['agx', 'AgX'], ['neutral', 'Neutral']].map(([q, n]) => `<button data-tm="${q}" aria-pressed="${q === C.grade.tonemap}">${n}</button>`).join('')}</div>`;
+  const d = document.getElementById('dbg'), C = CONFIG; let h = `<div id="fps">measuring</div><h2>Quality</h2><div class="row">${LADDER.map(q => `<button data-q="${q}" aria-pressed="${q === quality}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div><h2>Zones</h2><div class="row">${[['A', 'Drowned Stair'], ['B', 'Terrace'], ['C', 'Well'], ['D', 'Hall'], ['E', 'Great Gate']].map(([q, n]) => `<button data-zone="${q}">${n}</button>`).join('')}</div><h2>Beacons</h2><div class="row">${['B', 'C', 'D'].map((q, i) => `<button data-beacon="${q}" aria-pressed="false">${['Terrace', 'Well', 'Hall'][i]}</button>`).join('')}</div><h2>Places on the stair</h2><div class="row">${Object.keys(PLACES).map(q => `<button data-go="${q}">${q}</button>`).join('')}</div><h2>Combat</h2><div class="row"><button data-shake aria-pressed="${CONFIG.feel.shake > 0}">Camera shake</button><button data-foe="again">Rebuild machines</button><button data-foe="heal">Full light</button><button data-foe="three">Add a sweeper</button></div><h2>Tone mapping</h2><div class="row">${[['aces', 'ACES'], ['agx', 'AgX'], ['neutral', 'Neutral']].map(([q, n]) => `<button data-tm="${q}" aria-pressed="${q === C.grade.tonemap}">${n}</button>`).join('')}</div>`;
   const G_ = [['Sound', [['sound', 'volume', 0, 1]]], ['Movement', [['move', 'run', 1.5, 5], ['move', 'accel', 4, 30], ['move', 'brake', 4, 34]]], ['Sun', [['sun', 'intensity', 0, 8], ['sun', 'elevation', 12, 60], ['sun', 'azimuth', 0, 180], ['sun', 'softness', .004, .08], ['sun', 'cloud', 0, .5]]], ['Ambient', [['ambient', 'skyI', 0, 1.5], ['ambient', 'groundI', 0, 1], ['ambient', 'env', 0, 1], ['ambient', 'bounce', 0, 3], ['ambient', 'aoPower', .5, 3]]], ['Air', [['fog', 'density', 0, .04], ['fog', 'height', 6, 60], ['fog', 'mist', 0, .3], ['shafts', 'strength', 0, 6]]], ['Image', [['grade', 'exposure', .3, 2.5], ['bloom', 'strength', 0, .6], ['bloom', 'threshold', .6, 4], ['grade', 'contrast', 0, 1], ['grade', 'saturation', .5, 1.6], ['grade', 'liftI', 0, .2], ['grade', 'gainI', 0, 1], ['ao', 'strength', 0, 1.5], ['dof', 'amount', 0, 1]]], ['Water and flame', [['water', 'waves', 0, 3], ['water', 'clarity', .2, 1.6], ['water', 'foam', 0, 1.5], ['water', 'glint', 0, 3], ['lantern', 'intensity', 0, 20], ['lantern', 'radius', 2, 9], ['wind', 'strength', 0, 2]]]];
   for (const [n, l] of G_) h += `<h2>${n}</h2>` + l.map(([a, b, lo, hi]) => `<label>${b.replace(/I$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}<input type="range" id="r-${a}-${b}" min="${lo}" max="${hi}" step="${(hi - lo) / 200}" value="${C[a][b]}"><output>${+C[a][b].toFixed(3)}</output></label>`).join('');
   // a slider belongs to the place the courier stands in: it edits the value that is really in use there

@@ -91,7 +91,7 @@ const SURF = {
   Surf surface(vec3 P,vec3 N){
     Surf s; vec3 w=triW(N); float wy=P.y-uWaterY;
     float far=smoothstep(35.,75.,distance(P,uCam));
-    vec4 L=tri(tNoise,P*.043,w), M=tri(tNoise,P*.27,w), F=tri(tNoise,P*1.35,w);
+    vec4 L=tri(tNoise,P*.043,w), M=tri(tNoise,P*.27,w), F=uQ.z>.5?tri(tNoise,P*1.35,w):M.gbra;
     // sediment: irregular bands, continuous in world height
     float y=P.y+(L.r-.5)*2.6+(M.r-.5)*.35;
     #ifdef CUT
@@ -134,7 +134,7 @@ const SURF = {
     sand=max(sand,up*SANDY);
     #endif
     c=mix(c,SAND*(.86+.3*F.a),sand);
-    vec3 g=triG(P*.27,w,false)*(.85+far*.7)+triG(P*1.35,w,true)*(.85*(1.-far));
+    vec3 g=triG(P*.27,w,false)*(.85+far*.7); if(uQ.z>.5&&far<.99) g+=triG(P*1.35,w,true)*(.85*(1.-far));
     #ifdef SANDY
     { float q=dot(P.xz,vec2(.55,.84))*2.9+(L.r-.5)*9.+(M.r-.5)*2.2; g+=vec3(.55,0.,.84)*cos(q*6.283*.55)*.20*step(0.,wy); }
     #endif

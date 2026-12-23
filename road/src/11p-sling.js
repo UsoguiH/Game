@@ -32,11 +32,11 @@ class Sling {
   sow() { this.embers = []; const A = this.v[0], B = this.v[1], P = this.v[2], Q = this.v[3], o = this.v[4]; for (let i = 0; i < this.sky; i++) { const a = ROAD[i], b = ROAD[i + 1]; if (i < 1 || a.k === 'isle') continue; this.at(i, 0, A); this.at(i + 1, 0, B); if (a.k === 'spin') A.y = a.top; const dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz); this.exit(i, dx / l, dz / l, A, P); this.foot(i + 1, dx / l, dz / l, B, Q); const n = b.b === 1 ? 2 : b.b === 2 ? 4 : 11, side = b.side || 0; for (let k = 0; k < n; k++) { const u = b.b === 1 ? .38 + .24 * k : lerp(.24, .80, k / (n - 1)); this.arc(P, Q, u, b.up, side * 1.35, o); this.embers.push({ x: o.x, y: o.y + .52, z: o.z, hop: i + 1, on: 1, s: 1, ph: this.embers.length * .7, k }); } } }
   get dist0() { const a = ROAD[0]; return Math.hypot(this.m.p.x - a.x, this.m.p.z - a.z); }
   // --- the one key ---------------------------------------------------------------------------------------------------
-  press() {
+  press(at = time) {                                                            // at: the moment the finger moved, to the millisecond, whatever the frame rate
     const t = time; if (this.ended) { if (t > this.endT + 2.2) document.getElementById('again').click(); return; } if (this.st === 'walk') { if (this.dist0 < SL.reach) this.leap(0, 0); return; }
-    if (this.st === 'air') { if (this.to === this.sky) return; const d = t - this.t1 - SL.lag; if (d > -Math.min(SL.early, (this.t1 - this.ts) * .42)) this.arrive(this.to, this.grade(d)); else { this.bad = .25; } return; }
-    if (this.st === 'perch') { const d = t - this.t1 - SL.lag, g = d < SL.ok ? this.grade(d) : 0; this.arrive(this.i, g); return; }
-    if (this.st === 'ride' && this.tr > 13.4 * BEAT) { const d = t - this.t1 - SL.lag; if (d > -SL.early) this.arrive(this.isle, d < SL.ok ? this.grade(d) : 0); return; }
+    if (this.st === 'air') { if (this.to === this.sky) return; const d = at - this.t1 - SL.lag; if (d > -Math.min(SL.early, (this.t1 - this.ts) * .42)) this.arrive(this.to, this.grade(d)); else { this.bad = .25; } return; }
+    if (this.st === 'perch') { const d = at - this.t1 - SL.lag, g = d < SL.ok ? this.grade(d) : 0; this.arrive(this.i, g); return; }
+    if (this.st === 'ride' && this.tr > 13.4 * BEAT) { const d = at - this.t1 - SL.lag; if (d > -SL.early) this.arrive(this.isle, d < SL.ok ? this.grade(d) : 0); return; }
     if (this.st === 'last' && this.lastB > 14) this.finish();
   }
   grade(d) { d = Math.abs(d); return d < SL.perfect ? 3 : d < SL.good ? 2 : 1; }                 // 3 on the beat, 2 close, 1 through, 0 from standing

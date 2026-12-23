@@ -75,9 +75,14 @@ const CONFIG = {
     M: { sun: { color: '#FFA874', intensity: 4.3, cloud: .06 }, ambient: { sky: '#7C78C4', skyI: .70, ground: '#D9785A', groundI: .13, env: .32, bounce: .85 }, fog: { warm: '#F2A084', cool: '#5E5490', density: .0105, mist: .04, inscatter: .85 }, water: { shallow: '#4FB8B5', deep: '#20406C', clarity: .62, glint: 1.7 }, lantern: { intensity: 5.0, radius: 6.5 }, bloom: { strength: .22 }, grade: { lift: '#4A3C74', liftI: .06, gain: '#FFD2A8', gainI: .38, exposure: 1.06, saturation: 1.12 } },
     S: { sun: { color: '#FFB27C', intensity: 4.6, cloud: .04 }, ambient: { sky: '#6E86CC', skyI: .74, ground: '#D9805A', groundI: .13, env: .34, bounce: .85 }, fog: { warm: '#FFAE84', cool: '#54609C', density: .0082, mist: .02, inscatter: .95 }, water: { shallow: '#4FC3B5', deep: '#1C4A70', clarity: .62, glint: 1.5 }, lantern: { intensity: 5.4, radius: 7.5 }, bloom: { strength: .24 }, grade: { lift: '#3C4480', liftI: .05, gain: '#FFD9B0', gainI: .36, exposure: 1.08, saturation: 1.12 } },
   },
+  // six steps from sharpest to lightest. Only sizes and loop counts change between them, so moving along the ladder never compiles a shader.
+  // px: most pixels drawn; cap: most pixels per screen pixel; taps: shadow samples; steps: reflection march on the water; detail: fine stone layer
   quality: {
-    high:   { scale: 1.0,  msaa: 4, shadow: 4096, taps: 26, dof: true,  vol: 0.5,  volSteps: 22, ao: 0.5,  aoTaps: 14, lanternShadow: true },
-    medium: { scale: 1.0,  msaa: 2, shadow: 2048, taps: 10, dof: true,  vol: 0.33, volSteps: 16, ao: 0.5,  aoTaps: 9,  lanternShadow: false },
-    low:    { scale: 0.75, msaa: 0, shadow: 1024, taps: 7,  dof: false, vol: 0.25, volSteps: 12, ao: 0.34, aoTaps: 7,  lanternShadow: false },
+    high:   { px: 3.0e6, cap: 1.5, msaa: 2, shadow: 2048, taps: 14, steps: 26, detail: 1, dof: true,  vol: 0.33, ao: 0.5 },
+    medium: { px: 1.8e6, cap: 1.0, msaa: 0, shadow: 2048, taps: 8,  steps: 16, detail: 1, dof: true,  vol: 0.33, ao: 0.5 },
+    low:    { px: 1.1e6, cap: 1.0, msaa: 0, shadow: 1536, taps: 5,  steps: 11, detail: 1, dof: false, vol: 0.25, ao: 0.34 },
+    lite:   { px: 0.72e6, cap: 1.0, msaa: 0, shadow: 1024, taps: 3, steps: 8,  detail: 0, dof: false, vol: 0, ao: 0 },
+    tiny:   { px: 0.44e6, cap: 1.0, msaa: 0, shadow: 1024, taps: 1, steps: 5,  detail: 0, dof: false, vol: 0, ao: 0 },
+    least:  { px: 0.26e6, cap: 1.0, msaa: 0, shadow: 1024, taps: 1, steps: 0,  detail: 0, dof: false, vol: 0, ao: 0 },
   },
 };

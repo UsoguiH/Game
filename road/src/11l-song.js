@@ -16,13 +16,14 @@ const Tones = {
   // the voice of something very large, very far down
   call(T, seed) { const n = Math.round(T * SR), o = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / n, f = 74 + 58 * Math.sin(Math.PI * Math.pow(t, .7)) + 9 * Math.sin(t * 21 + seed) * t; ph += TAU * f / SR; const e = Math.pow(Math.sin(Math.PI * Math.pow(t, .6)), 1.3); o[i] = (Math.sin(ph) + .55 * Math.sin(ph * 2 + .4) * (.5 + .5 * Math.sin(t * 9)) + .30 * Math.sin(ph * 3.0) * t + .16 * Math.sin(ph * 5.02)) * e * .42; } return o; },
 };
+const SONG_SOUNDS = { s_bell: () => Tones.bell(), s_harp: () => Tones.harp(), s_kick: () => Tones.drum(120, 46, .7, .20, .15, 3), s_taiko: () => Tones.drum(150, 62, 1.1, .30, .9, 5), s_boom: () => Tones.drum(95, 33, 2.2, .75, .5, 7), s_shake: () => Tones.hiss(.16, .03, .5, 9), s_crash: () => Tones.hiss(3.2, .9, .35, 11), s_swell: () => Tones.swell(2.4, 13), s_call: () => Tones.call(4.2, 1) };
 class Song {
   constructor(snd) { this.s = snd; this.on = false; this.next = 0; this.level = 0; this.L = 0; this.name = 'hush'; this.off = null; this.beat0 = 0; this.run = 0; this.dip = 0; }
   begin() {
     const S = this.s, c = S.ctx; if (this.on || !c || !S.out) return; this.on = true; const mk = d => { const b = c.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; };
-    this.b = { bell: mk(Tones.bell()), harp: mk(Tones.harp()), kick: mk(Tones.drum(120, 46, .7, .20, .15, 3)), taiko: mk(Tones.drum(150, 62, 1.1, .30, .9, 5)), boom: mk(Tones.drum(95, 33, 2.2, .75, .5, 7)), shake: mk(Tones.hiss(.16, .03, .5, 9)), crash: mk(Tones.hiss(3.2, .9, .35, 11)), swell: mk(Tones.swell(2.4, 13)), call: mk(Tones.call(4.2, 1)) };
+    this.b = {}; for (const k in SONG_SOUNDS) this.b[k.slice(2)] = mk(S.raw(k));
     this.main = c.createGain(); this.main.gain.value = .62; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 16000; this.main.connect(this.lp).connect(S.out);
-    const cv = c.createConvolver(), ir = Synth.room(4.2), ib = c.createBuffer(ir.length, ir[0].length, SR); ir.forEach((d, i) => ib.copyToChannel(d, i)); cv.buffer = ib; this.wet = c.createGain(); this.wet.gain.value = .5; this.wet.connect(cv).connect(this.lp);
+    const cv = c.createConvolver(), ir = S.raw('room', 4.2), ib = c.createBuffer(ir.length, ir[0].length, SR); ir.forEach((d, i) => ib.copyToChannel(d, i)); cv.buffer = ib; this.wet = c.createGain(); this.wet.gain.value = .5; this.wet.connect(cv).connect(this.lp);
     this.bus = {}; for (const [k, w] of [['pad', .5], ['bass', .05], ['harp', .5], ['drum', .16], ['big', .35], ['str', .3], ['choir', .8], ['play', .55]]) { const g = this.bus[k] = c.createGain(); g.gain.value = 0; g.connect(this.main); const s = c.createGain(); s.gain.value = w; g.connect(s).connect(this.wet); } this.bus.play.gain.value = 1;
   }
   at(t) { return this.off + t; }
