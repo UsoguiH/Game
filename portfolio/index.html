@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arcade and robot portfolio</title>
+<meta name="claude:search" content="Portfolio site built around one 3D object: an old arcade cabinet, or a small robot hanging from cables. The object draws itself as a cyan blueprint, three magenta cursors paint it part by part, then it spins into place beside the text. Its parts open projects, a CV, social links and contact. White, purple, blue and yellow, with a projects gallery on a curved ribbon.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/site.css">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="card">
+  <div id="checker"></div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <main id="home" class="view"><div id="col"></div><div id="stage"></div></main>
+  <section id="page" class="view" aria-hidden="true"><div id="scroll"></div><aside id="side"><div id="prop"></div><ol id="index"></ol></aside></section>
+  <svg id="over" aria-hidden="true"></svg>
+  <div id="pop" role="dialog"></div>
+  <div id="pill" aria-hidden="true"></div>
+</div>
+<nav id="swap" aria-label="Choose the machine"><a href="#arcade">Arcade</a><a href="#robot">Robot</a></nav>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

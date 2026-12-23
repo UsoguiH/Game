@@ -43,6 +43,10 @@ Dying costs 30% of your scrip. You keep your pack.
 - `tools/pack.py`: writes a copy of the game with its assets joined into a few files, for hosting
 - the rest of `tools/`: the Blender scripts that made the characters and props, and the playtest bot. Their paths point at the machine they ran on, so edit those first.
 
+## Portfolio
+
+`portfolio/` is a separate site: an arcade cabinet or a robot that assembles itself and opens the projects. See `portfolio/README.md`.
+
 ## Credits
 
 - Props and textures: Poly Haven, CC0
