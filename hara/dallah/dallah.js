@@ -82,13 +82,13 @@ export function buildDallah(scene,W){
   S.fin();L('#ffe0b4',21,13,0,4.0,-.6);L('#ffd0a0',11,10,0,3.7,3.4);W.majG=G;}
  // ================= THE OFFICE nobody should have trusted
  {const S=mk('mkt'),{G,K,B,add,L}=S,z=-2.6;K.box(9,5.4,.2,0,2.7,z,'#2f5a58',0);K.box(9,.2,9,0,-.1,0,'#5a4a50',0);for(const s of[-1,1])K.box(.2,5.4,9,s*3.2,2.7,0,'#284c4c',0);K.box(9,1.4,.06,0,.7,z+.12,'#7a4a2c',.015);K.box(9,.1,.1,0,1.42,z+.13,'#c8925a',.01);
-  pl(G,3.3,.86,cvs(1320,344,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f6c83a');g.addColorStop(1,'#e8982a');c.fillStyle=g;c.fillRect(0,0,w,h);c.lineWidth=20;c.strokeStyle=INK;c.strokeRect(10,10,w-20,h-20);txt(c,'مكتب السلف السريع',w/2,216,140,'#7a1420');}),0,3.55,z+.16,{lit:1});
+  pl(G,3.3,.86,cvs(1320,344,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f6c83a');g.addColorStop(1,'#e8982a');c.fillStyle=g;c.fillRect(0,0,w,h);c.lineWidth=20;c.strokeStyle=INK;c.strokeRect(10,10,w-20,h-20);txt(c,'مكتب السلف السريع',w/2,212,116,'#7a1420');}),0,3.55,z+.16,{lit:1});
   for(let i=0;i<9;i++)K.box(1.35,.05,.05,-2.2,1.9+i*.17,z+.16,'#d8d2c0',.006);K.box(.05,1.7,.06,-2.88,2.55,z+.15,'#8a7a6a',.006);
   K.box(.95,2.5,.7,2.3,1.25,z+.5,'#7a8a98',.022);for(let i=0;i<4;i++){K.box(.83,.52,.05,2.3,.36+i*.6,z+.88,'#93a4b2',.014);B.box(.22,.05,.05,2.3,.42+i*.6,z+.93,'#d9a441',.008);}
   K.box(3.5,.14,1.2,0,1.12,-.9,'#a8683e',.022);K.box(3.3,1.05,.12,0,.55,-.42,'#7a4426',.02);for(const s of[-1,0,1])K.box(.9,.7,.05,s*1.05,.56,-.34,'#8e5230',.014);
   B.cyl(.17,.2,.06,-1.25,1.22,-.9,'#1f7a5a',.012);B.tube([[-1.25,1.22,-.9],[-1.3,1.7,-.9],[-1.12,1.95,-.8]],.026,'#d9a441',.008);{const g=new T.CylinderGeometry(.1,.27,.24,20);K.geo(g,-1.08,1.95,-.78,'#1f7a5a',.014);}add(2.2,2.2,glow,-1.08,1.75,-.6,'#ffd070',.5);
   for(let i=0;i<7;i++)K.box(.6,.05,.42,1.2+((i*7)%3)*.02,1.21+i*.052,-.95,['#fff6e0','#f0e2c0','#e8f0e8'][i%3],.007,(i%3)*.08);
-  W.nameP=pl(G,1.15,.3,cvs(460,120,(c,w,h)=>{c.fillStyle='#3a2018';c.fillRect(0,0,w,h);c.lineWidth=9;c.strokeStyle='#d9a441';c.strokeRect(6,6,w-12,h-12);txt(c,'المدير',w/2,86,78,'#ffe6a0');}),.1,1.35,-.28,{lit:1});
+  W.nameP=pl(G,1.15,.3,cvs(460,120,(c,w,h)=>{c.fillStyle='#3a2018';c.fillRect(0,0,w,h);c.lineWidth=9;c.strokeStyle='#d9a441';c.strokeRect(6,6,w-12,h-12);txt(c,'المدير',w/2,86,78,'#ffe6a0');}),.1,.72,-.27,{lit:1});
   S.fin();L('#ffd08a',14,6,-1.0,2.3,.2);L('#ffc890',9,10,1.6,3.6,2.4);}
  // ================= EID OVER THE STREET: cords of bulbs from roof to roof, flags, and a lit greeting
  {const g=W.eid=new T.Group();W.street.add(g);const K=new Kt(W.pm,2),cs=['#ffd070','#ff7a6a','#6ad0ff','#8af09a'],by=[[],[],[],[]],bg=new T.SphereGeometry(.13,8,6),q=rnd(9);
