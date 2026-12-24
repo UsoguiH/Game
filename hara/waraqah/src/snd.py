@@ -1,3 +1,4 @@
+import json
 # builds sound.py: the instruments and effect tools of the last film, then this film's own score and cues
 s=open('../qatawa/sound.py').read()
 a=s.index('# ================= SCORE');b=s.index('# ================= EFFECTS');c=s.index('# the morning');d=s.index("v,_=sf.read('audio/voice.wav')")
@@ -5,7 +6,7 @@ head,tools,tail=s[:a],s[b:c],s[d:]
 def r(t,x,y):
     assert x in t,x[:50];return t.replace(x,y)
 head='# «ورقة القواعد»: V1 sound. A clock, a little wind, and few notes; mother is far up the stairs, father behind the door; warm when the light is back, and the music stops dead on «أي ورقة؟»\n'+head[head.index('import studio'):]
-head=r(head,'60/116/2','60/96/2');head=r(head,"'152.6'","'145.90'")
+head=r(head,'60/116/2','60/96/2');head=r(head,"'152.6'","'%.2f'%(json.load(open('audio/tl_ref.json'))['L'][53][1]+4.6)")
 def line(t,n,new):
     i=t.index('\n'+n+'=')+1;j=t.index('\n',i);return t[:i]+new+t[j:]
 head=line(head,'HAP','HAP=[77,0,81,84, 0,82,81,0, 79,0,77,74, 0,77,79,0, 74,0,77,82, 0,81,79,0, 81,79,77,76, 0,79,77,0]')

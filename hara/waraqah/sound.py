@@ -6,7 +6,7 @@ HB=[(41,48),(38,45),(46,41),(48,41)];HC=[(60,65,69),(62,65,69),(62,65,70),(60,64
 SNK=[74,0,77,76, 0,74,70,0, 69,0,73,76, 0,74,73,0, 70,0,74,79, 0,77,74,0, 73,74,76,73, 0,70,69,0]
 NB=[(38,45),(45,40),(43,38),(45,38)];NC=[(57,62,65),(57,61,64),(58,62,67),(57,61,64)]
 from studio import *
-E8=studio.E8;END=float(os.environ.get('END','145.90'))
+E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][53][1]+4.6)))
 R,D=warp(END);M=Bus(D);F=Bus(D);G=lambda t:Real(round(R(t)/E8)*E8)
 sneaky,held,arp=[onstory(q,R) for q in(sneaky,held,arp)]
 def mode(m,b,c):studio.MEL,studio.BASS,studio.CH=m,b,c
@@ -136,9 +136,9 @@ lowm(S(37)-.1,S(38),.06);hap(A(38,1)-.1,E(38)+.15,lead=.4,comp=.6,counter=.4,per
 lowm(S(39)-.1,S(41)-.1,.09);bell((A(39,1),86),(A(39,1)+.5,85));st('vsus',[74,81],S(40)-.2,S(41)+.2,.05,.6);bell((S(40)+.1,89),(S(40)+.7,88))
 arp(M,[62,65,69,74,77,81,86,89,93],S(41)+.35,.11,g=.13);st('vsus',[69,74],S(41),E(41)+1.4,.045,.7);low(E(41)+1.0,S(42)-.3,.06,.5);hp((E(41)+1.3,53),(E(41)+1.8,57))
 # two: the light, and them
-hour(S(42)-.15,(41,48,57,60),.16);arp(M,[53,57,60,65,69,72,77,81,84,89],A(43,1)-.08,.055,g=.32)
-hap(A(43,1)+.55,S(45)-.15,lead=.8,comp=1.,counter=.8,perco=.9);lull(S(45)-.1,S(46)-.2,1.15,pad=1.2,flute=.9,slow=1.15);hap(S(46)-.1,E(47)+.05,lead=.55,comp=.9,counter=.7,perco=.6);lull(S(48)-.2,S(49)-.1,1.,pad=1.,flute=.6,slow=1.2)
-hap(S(49)-.05,S(52)+.2,lead=.6,comp=.9,counter=.7,perco=.5)# it goes on as if nothing were wrong, until she asks
+hour(S(42)-.15,(41,48,57,60),.16);arp(M,[53,57,60,65,69,72,77,81,84,89],A(43,1)-.08,.055,g=.23)
+hap(A(43,1)+.55,S(45)-.15,lead=.8,comp=1.,counter=.8,perco=.9);lull(S(45)-.1,S(46)-.2,1.15,pad=1.2,flute=.9,slow=1.15);hap(S(46)-.1,E(47)+.05,lead=.42,comp=.7,counter=.7,perco=.6);lull(S(48)-.2,S(49)-.1,1.,pad=1.,flute=.6,slow=1.2)
+hap(S(49)-.05,S(52)+.2,lead=.42,comp=.68,counter=.5,perco=.35)# it goes on as if nothing were wrong, until she asks
 # the note
 Z=E(53)+4.05
 lowm(E(53)+.55,Z+.1,.10,1.4);trm(E(53)+1.2,Z+.1,.11,(38,39),2.2);hi_(E(53)+2.0,Z+.1,.075,(74,75),1.6);bell((E(53)+.70,81),(E(53)+1.50,82),(E(53)+2.30,86));xr(E(53)+3.0,(86,85),.07,.10)
@@ -267,7 +267,7 @@ def lines(v):# mother from the top of the stairs, father through the door, and t
         a,b=[int(q*SR) for q in L[i][:2]];b=min(len(v),b+int(.05*SR));x=v[a:b].copy();m=int(tail*SR);y=np.zeros(min(len(v)-a,len(x)+m));y[:len(x)]=x;y=flt(y,lo,hi)
         ir=rng.standard_normal(n)*np.exp(-tt_/k);ir=np.concatenate([np.zeros(int(pre*SR)),ir]);ir=flt(ir,lo,hi*.8);ir/=np.sqrt((ir**2).sum());w=fftconvolve(y,ir)[:len(y)]
         o=dry*y+wet*w;o*=np.minimum(1,np.arange(len(o))[::-1]/(.25*SR));o*=np.sqrt((x**2).mean())/np.sqrt((o[:len(x)]**2).mean()+1e-9)*gain;v[a:b]=0;v[a:a+len(o)]+=o
-    room_(16,240,5200,.72,.62,.42,.74,1.0,.045)
+    room_(16,240,5200,.80,.46,.36,.78,1.0,.045)
     room_(23,120,2300,1.,.26,.12,.98,.4,.008)
     return v
 def far(a,z,x,g):pass
@@ -291,12 +291,12 @@ flameS(ZX-.4,S(2)-.1,.03);clk_(ZX+.1,S(2)-.1,.5,.10);[step(ZX+.2+i*.29,.11,-3,.1
 # the wedding
 whip(S(2)-.08,.2,.26);crick(S(2),E(2)+.2,.016);laugh(S(2)+.2,.05,3,1.2,-.1);cloth(S(2)+.3,.10);pop(A(2,6)-.05,.17,5);f(fx('Effects/paperdoor_openclose.ogg',-4,None,3800,z=.6,fade=.2),S(3)-.32,.26,.1,.2);bolt(S(3)-.05,.20)
 # eleven: the power
-clkin(4,A(4,2)-.5,.24,.14);bounce(A(4,2)-.40,.12,2);laugh(A(4,2)-.5,.05,9,.5);powerdn(A(4,2)-.04,.42);gasp(A(4,2)+.22,.14,6);night(A(4,2)+.2,S(11)-.2,.11,.075);bounce(A(4,2)+.5,.09,0);bounce(A(4,2)+.8,.05,1)
+clkin(4,A(4,2)-.36,.24,.14);bounce(A(4,2)-.25,.12,2);laugh(A(4,2)-.5,.05,9,.5);powerdn(A(4,2)-.04,.42);gasp(A(4,2)+.22,.14,6);night(A(4,2)+.2,S(11)-.2,.11,.075);bounce(A(4,2)+.5,.09,0);bounce(A(4,2)+.8,.05,1)
 matchS(S(5)-.42,.36);flameS(S(5),S(7),.026);walk(A(5,2)-.1,S(6)-.2,.33,.13);paper(S(6)+.25,.10);step(S(6)+.1,.10,-3);step(S(6)+.42,.09,-3);shim(A(6,3),.05,3);paper(S(7)-.1,.20);
 for i,t in enumerate((S(8),S(9),S(10))):paper(t-.08,.16,.1,3);thud(t+.05,.20,-2);pop(t+.06,.15,-2+i)
 f(whoosh(.35,-1,4200),A(8,1)-.12,.16,-.2,.2);thud(A(8,1)+.03,.22,2);f(whoosh(.35,-3,3200),A(9,1)-.12,.16,.2,.2);thud(A(9,6)+.02,.20,1);wind(A(9,1),E(9)+.3,.14);f(whoosh(.35,1,4200),A(10,1)-.12,.14,0,.2);snor(A(10,1)+.15,.10,5);cloth(E(10)+.5,.10)
 # twelve
-clkin(11,A(11,2)-.12);night(A(11,2)-.1,S(14)-.2,.10,.07);creak(A(11,2)-.05,.13,.4);walk(A(11,2)+.35,A(11,3)-.3,.36,.10);flameS(A(11,2),E(13),.02);snor(S(12)-.35,.13,5);pop(A(12,2)-.03,.22,4);snor(E(12)+.15,.09,5);pop(S(13)+.05,.15,2);paper(S(13)+.2,.08);cloth(A(13,3)-.05,.10)
+clkin(11,A(11,2)-.12);night(A(11,2)-.1,S(14)-.2,.10,.07);creak(A(11,2)-.05,.13,.4);walk(A(11,2)+.2,A(11,4)-.2,.36,.10);flameS(A(11,2),E(13),.02);snor(S(12)-.35,.13,5);pop(A(12,2)-.03,.22,4);snor(E(12)+.15,.09,5);pop(S(13)+.05,.15,2);paper(S(13)+.2,.08);cloth(A(13,3)-.05,.10)
 # one: her voice
 clkin(14,S(15)-.15,.32,.18);gasp(S(15)+.02,.13,6);cloth(S(15)-.02,.16);walk(A(15,3)-.05,S(16)-.35,.3,.10);wind(S(15)-.1,S(16)-.2,.12);wind(S(16)-.2,S(21)-.2,.17);clk_(S(16)-.1,E(20)-.05,.5,.05)
 step(S(17)-.02,.17,-4);creak(S(17)+.42,.20,.1,-2);step(S(17)+.40,.13,-5);thud(S(18)-.05,.22,-1);pop(S(18)+.02,.14,-1);creak(S(19)+.05,.12,-.2);[step(S(19)+.1+i*.36,.09,-4,0,i) for i in range(3)];hush(E(20),S(21)-.2,.06);creak(E(20)+1.05,.11,.3,-3)
@@ -315,7 +315,7 @@ squeak(A(37,3)-.05,.05);cloth(S(37)+.2,.10);pop(A(38,1)-.1,.16,3);whip(A(38,5)-.
 squeak(A(39,1)-.05,.04);hush(S(39)-.2,S(42)-.3,.05);[thud(S(39)+i*.69,.18,-9) for i in range(5)]
 f(whoosh(1.9,3,6500),S(41)+.35,.11,.2,.5);[shim(S(41)+.45+i*.35,.045-.01*i,2+i%2) for i in range(3)];gasp(E(41)+1.05,.13,6);cloth(E(41)+1.1,.15);snor(E(41)+1.5,.11,5)
 # two: the lights
-clkin(42,S(43)-.12,.36,.20);wind(S(43)-.1,A(43,1),.12);powerup(A(43,1)-.10,.46)
+clkin(42,S(43)-.12,.36,.20);wind(S(43)-.1,A(43,1),.12);powerup(A(43,1)-.10,.34)
 for i in range(9):click(A(43,1)-.06+.75*(i/9)**.9,.24,1+i%4,.6*(-1)**i*(i/9))
 shim(A(43,1)+.1,.12,3);chirp(A(43,1)+.6,.06,.5);crick(S(44),S(46)-.2,.014)
 f(fx('Effects/paperdoor_openclose.ogg',-3,None,4200,z=.6,fade=.2),S(44)-.02,.36,.1,.2);click(S(44)-.06,.34,-5);laugh(S(44)+.6,.15,1,1.6,-.15);laugh(S(44)+.9,.12,7,1.5,.15,'2');walk(S(44)+.45,S(44)+1.4,.27,.11);walk(S(45)-.1,A(45,2)+.05,.15,.17,1);cloth(A(45,2)+.02,.28);thud(A(45,2)+.05,.16,2);sob(A(45,2)+.75,.12,3)

@@ -66,9 +66,9 @@ lowm(S(37)-.1,S(38),.06);hap(A(38,1)-.1,E(38)+.15,lead=.4,comp=.6,counter=.4,per
 lowm(S(39)-.1,S(41)-.1,.09);bell((A(39,1),86),(A(39,1)+.5,85));st('vsus',[74,81],S(40)-.2,S(41)+.2,.05,.6);bell((S(40)+.1,89),(S(40)+.7,88))
 arp(M,[62,65,69,74,77,81,86,89,93],S(41)+.35,.11,g=.13);st('vsus',[69,74],S(41),E(41)+1.4,.045,.7);low(E(41)+1.0,S(42)-.3,.06,.5);hp((E(41)+1.3,53),(E(41)+1.8,57))
 # two: the light, and them
-hour(S(42)-.15,(41,48,57,60),.16);arp(M,[53,57,60,65,69,72,77,81,84,89],A(43,1)-.08,.055,g=.32)
-hap(A(43,1)+.55,S(45)-.15,lead=.8,comp=1.,counter=.8,perco=.9);lull(S(45)-.1,S(46)-.2,1.15,pad=1.2,flute=.9,slow=1.15);hap(S(46)-.1,E(47)+.05,lead=.55,comp=.9,counter=.7,perco=.6);lull(S(48)-.2,S(49)-.1,1.,pad=1.,flute=.6,slow=1.2)
-hap(S(49)-.05,S(52)+.2,lead=.6,comp=.9,counter=.7,perco=.5)# it goes on as if nothing were wrong, until she asks
+hour(S(42)-.15,(41,48,57,60),.16);arp(M,[53,57,60,65,69,72,77,81,84,89],A(43,1)-.08,.055,g=.23)
+hap(A(43,1)+.55,S(45)-.15,lead=.8,comp=1.,counter=.8,perco=.9);lull(S(45)-.1,S(46)-.2,1.15,pad=1.2,flute=.9,slow=1.15);hap(S(46)-.1,E(47)+.05,lead=.42,comp=.7,counter=.7,perco=.6);lull(S(48)-.2,S(49)-.1,1.,pad=1.,flute=.6,slow=1.2)
+hap(S(49)-.05,S(52)+.2,lead=.42,comp=.68,counter=.5,perco=.35)# it goes on as if nothing were wrong, until she asks
 # the note
 Z=E(53)+4.05
 lowm(E(53)+.55,Z+.1,.10,1.4);trm(E(53)+1.2,Z+.1,.11,(38,39),2.2);hi_(E(53)+2.0,Z+.1,.075,(74,75),1.6);bell((E(53)+.70,81),(E(53)+1.50,82),(E(53)+2.30,86));xr(E(53)+3.0,(86,85),.07,.10)
