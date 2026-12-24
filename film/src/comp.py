@@ -22,6 +22,7 @@ def flashes(f):
         big=nm in('finish','burst2'); s=smooth(-.01,.9,age)*k*(np.exp(-age/(6.5 if big else 5. if nm=='blow5' else 2.1)) if age>.9 else 1.); cool=V(.80,.96,1.); gold=V(1.,.74,.40); c=cool if nm.startswith('blow') else gold
         if nm=='blow5': c=cool*(1-.45*smooth(1,5,age))+gold*.45*smooth(1,5,age)
         if big: c=V(1.,.80,.50)
+        if big: s*=1+1.1*np.exp(-age/2.6)
         if s>.004: out.append((P,c,s,nm,age))
     return out
 def fbm(n,seed,oct=5,base=4):
@@ -76,7 +77,7 @@ class Comp:
         md=np.where(al>.02,np.clip(mz-(1-al),0,1)/np.maximum(al,.02),0)*20; A=np.clip(rs(al),0,1); wq=np.where(al>.05,al**2,0).astype(np.float32); md=np.clip(md,2,12).astype(np.float32); num=den=0.
         for sg,kw in ((2.,1.),(7.,1e-2),(28.,1e-4)): num=num+kw*cv2.GaussianBlur(md*wq,(0,0),sg); den=den+kw*cv2.GaussianBlur(wq,(0,0),sg)
         D=np.where(den>1e-9,num/np.maximum(den,1e-9),60.); D=np.clip(rs(D.astype(np.float32)),2.,60.).astype(np.float32)
-        rgb=np.maximum(rs(C[...,:3]),0); l=rgb.max(-1,keepdims=True); top=.85+1.2*min(1.,sum(x[2] for x in flashes(f))); rgb=rgb*np.where(l>top,(top+.5*np.tanh((l-top)/.5))/np.maximum(l,1e-6),1.)
+        rgb=np.maximum(rs(C[...,:3]),0); l=rgb.max(-1,keepdims=True); top=.30+1.1*min(1.,sum(x[2] for x in flashes(f))*.6); hot=np.clip((l-top)/2.,0,1); rgb=rgb*np.where(l>top,(top+.24*np.tanh((l-top)/2.2))/np.maximum(l,1e-6),1.)*(1-hot*(1-np.float32([.84,1.,.92])))
         Df=np.maximum(D-3.2,0)+.32; hz=np.exp(-Df*SIG*1.35); fg=rgb*hz[...,None]+fogc*1.05*((1-hz)*A)[...,None]
         # layers of dust and trails that live between the fighters
         pic=bg*(1-A[...,None])+fg; sd=np.where(A>.5,D,bd)
@@ -109,18 +110,19 @@ class Comp:
                 k=e['k'][n]*(1-u[n])**1.4*(1. if e['kind']!='ember' else .6+.4*np.sin(t*21+n)); hot=e['col'][0]*(1-u[n])+e['col'][1]*u[n]; th=max(1,int(round(e['r'][n]*FN*W/za[n]))); ln=max(1.,np.hypot(*(pb[n]-pa[n]))/ (th*5)); cv2.line(lay,(int(pa[n,0]*8),int(pa[n,1]*8)),(int(x*8),int(y*8)),tuple(float(v) for v in hot*k/ln**.55),th,cv2.LINE_AA,3)
         lay=cv2.GaussianBlur(lay,(0,0),.7); pic+=lay*1.0+cv2.GaussianBlur(lay,(0,0),5)*.35
     def trails(s,pic,f,sd):
+        """thin gold arc left by the blade tip: a smooth curve through the tip positions, tapering and cooling with age"""
+        from scipy.interpolate import CubicSpline
         for hf,(nm,P,d) in HITS.items():
-            if nm not in('cut1','cut2','cut3','finish') or not hf-4<=f<=hf+9: continue
-            lay=np.zeros((H,W),np.float32); q=track(f); t1=min(f+.25,hf+1.5); ts=np.arange(hf-4.5,t1+.01,.125)
-            if len(ts)<3: continue
-            sg=1. if (P-s.bone('reed','weapon',hf)[:3,3])@s.bone('reed','weapon',hf)[:3,1]>0 else -1.; Q=[]
-            for t in ts: M=s.bone('reed','weapon',t); Q.append([M[:3,3]+M[:3,1]*sg*1.14,M[:3,3]+M[:3,1]*sg*.78])
-            Q=np.array(Q); pp,zz=project(Q,W,H,q); 
+            if nm not in('cut1','cut2','cut3','finish') or not hf-4<=f<=hf+8: continue
+            q=track(f); w=s.bone('reed','weapon',hf); sg=1. if (P-w[:3,3])@w[:3,1]>0 else -1.; K=np.arange(hf-6,hf+4); E=np.array([[(M:=s.bone('reed','weapon',float(k)))[:3,3]+M[:3,1]*sg*1.12,M[:3,3]+M[:3,1]*sg*.86] for k in K]); C=CubicSpline(K,E)
+            t1=min(f+.25,hf+1.); ts=np.arange(hf-3.6,t1,.04)
+            if len(ts)<4: continue
+            pp,zz=project(C(ts),W,H,q); core=np.zeros((H,W),np.float32); veil=np.zeros((H,W),np.float32); k=np.exp(-(f-ts)/1.9)*smooth(hf-3.6,hf-1.2,ts)*(1-.75*smooth(hf+.2,hf+1.,ts))
             for i in range(len(ts)-1):
-                k=np.exp(-(f-ts[i])/2.6)*smooth(hf-4.5,hf-2,ts[i]); 
-                for c0,c1,g in ((0,.25,1.),(.25,.6,.45),(.6,1,.16)):
-                    a=pp[i,0]*(1-c0)+pp[i,1]*c0; b=pp[i+1,0]*(1-c0)+pp[i+1,1]*c0; c=pp[i+1,0]*(1-c1)+pp[i+1,1]*c1; e=pp[i,0]*(1-c1)+pp[i,1]*c1; one=np.array([a,b,c,e]); cv2.fillConvexPoly(lay,np.int32(one*8),float(k*g),cv2.LINE_AA,3)
-            lay=cv2.GaussianBlur(lay,(0,0),1.6)+cv2.GaussianBlur(lay,(0,0),14)*.7; z=np.median(zz); lay*=np.clip((sd-z)/.4+.8,.15,1); pic+=lay[...,None]*V(1.,.68,.26).astype(np.float32)*{'cut1':1.0,'cut2':1.2,'cut3':1.5,'finish':2.2}[nm]
+                a,b=pp[i,0],pp[i+1,0]; cv2.line(core,tuple(np.int32(a*8)),tuple(np.int32(b*8)),float(k[i]),max(1,int(round(3.2*k[i]**.5))),cv2.LINE_AA,3)
+                for c0,c1,g in ((0,.3,.30),(.3,.65,.13),(.65,1,.05)):
+                    pl=np.array([a+(pp[i,1]-a)*c0,b+(pp[i+1,1]-b)*c0,b+(pp[i+1,1]-b)*c1,a+(pp[i,1]-a)*c1]); one=np.zeros(0); cv2.fillConvexPoly(veil,np.int32(pl*8),float(k[i]*g),cv2.LINE_AA,3)
+            lay=cv2.GaussianBlur(core,(0,0),1.3)*1.5+cv2.GaussianBlur(core,(0,0),11)*1.3+cv2.GaussianBlur(veil,(0,0),5); z=float(np.median(zz)); lay=lay*np.clip((sd-z)/.5+.8,.12,1); pic+=lay[...,None]*V(1.,.70,.30).astype(np.float32)*{'cut1':.9,'cut2':1.05,'cut3':1.25,'finish':1.6}[nm]
     def dust(s,pic,sd,f,fogc,fl):
         q=track(f); warm=sum(st*c for (P,c,st,nm,age) in fl) if fl else np.zeros(3)
         for e in s.parts['dust']:
