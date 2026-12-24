@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:Cairo;src:url(assets/cairo-900.woff2);font-weight:900}body{margin:0}</style><canvas id=c width=1700 height=1560></canvas><script type=module>
+import {man,FAISAL,BRO,SELLER,DAD,MOM,UMM,KID,MAN2} from './cast.js';const c=document.getElementById('c').getContext('2d');await document.fonts.load('900 40px Cairo','٧');c.fillStyle='#7f8fae';c.fillRect(0,0,1700,1560);
+const P=(q,x,y)=>man(c,{...q,x,y});
+P(FAISAL,150,760);P({...SELLER,f:.3},430,760);P({...DAD,mouth:'open'},710,760);P({...MOM,mouth:'smile'},980,760);P({...UMM,eyes:'happy',mouth:'open',armR:[120,-560],bR:1},1250,760);P({...KID,eyes:'wide',mouth:'o'},1520,760);
+P({...FAISAL,f:.7,look:[1,0],walk:.9,armL:[-70,-300],armR:[80,-300]},170,1500);P({...BRO,eyes:'open',mouth:'sad',brow:-.8,sit:'box'},430,1500);P({...DAD,sit:'floor',eyes:'happy',mouth:'laugh'},720,1500);P({...MAN2,eyes:'wide',mouth:'o',browLift:1},1010,1500);P({...FAISAL,eyes:'wide',mouth:'o',browLift:1,sweat:.4,armL:[-90,-560],armR:[90,-560],bL:-1,bR:1},1270,1500);P({...SELLER,eyes:'happy',mouth:'laugh',armR:[60,-330]},1540,1500);
+window.ready=1;</script>
