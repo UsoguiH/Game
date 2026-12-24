@@ -56,11 +56,13 @@ class Show:
         p,z=project(np.concatenate(P),1.,804/1920,track(f)); p=p[z>.1]; m=.035; r=s.sc.render; r.use_border=True; r.use_crop_to_border=False
         r.border_min_x=max(0,p[:,0].min()-m); r.border_max_x=min(1,p[:,0].max()+m); H=804/1920; r.border_min_y=max(0,1-p[:,1].max()/H-m*2); r.border_max_y=min(1,1-p[:,1].min()/H+m*2)
 def main(p,n,th,width=1280,spp=12,frames=None):
-    os.makedirs(OUTD,exist_ok=True); S=Show(width,spp,th); print('setup',time.time()-t0,flush=True); L=list(range(NF)) if frames is None else frames
-    for f in L[p::n]:
+    os.makedirs(OUTD,exist_ok=True); S=Show(width,spp,th); print('setup',time.time()-t0,flush=True); L=sorted(range(NF),key=lambda f:-((f&-f) if f else 1<<20)) if frames is None else frames[p::n]   # coarse to fine, so faults show early; workers share the list
+    for f in L:
         out=f'{OUTD}/{f:04d}.exr'
         if os.path.exists(out): continue
-        t=time.time(); S.frame(f); S.border(f); tmp=f'{OUTD}/_{f:04d}.exr'; S.sc.render.filepath=tmp; bpy.ops.render.render(write_still=True); os.replace(tmp,out); print('frame',f,round(time.time()-t,1),flush=True)
+        try: os.close(os.open(out+'.lock',os.O_CREAT|os.O_EXCL))
+        except FileExistsError: continue
+        t=time.time(); S.frame(f); S.border(f); tmp=f'{OUTD}/_{f:04d}.exr'; S.sc.render.filepath=tmp; bpy.ops.render.render(write_still=True); os.replace(tmp,out); os.remove(out+'.lock'); print('frame',f,round(time.time()-t,1),flush=True)
 if __name__=='__main__':
     a=sys.argv; fr=None
     if len(a)>6: OUTD=a[7] if len(a)>7 else OUTD; fr=[int(x) for x in a[6].split(',')]

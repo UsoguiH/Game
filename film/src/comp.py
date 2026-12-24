@@ -31,7 +31,7 @@ def fbm(n,seed,oct=5,base=4):
     a-=a.min(); return a/a.max()
 class Comp:
     def __init__(s):
-        L=lambda n: grade.load(PL+n+'.exr'); s.fog=[L(f'fog{i}') for i in range(5)]; s.fl=dict(cool=L('flash'),gold=L('gold')); d=exr(PL+'depth.exr'); z=[v for k,v in d.items() if 'Depth' in k or k.endswith('Z')][0]; s.dep=np.minimum(z,200.).astype(np.float32); s.ph,s.pw=s.fog[0].shape[:2]
+        L=lambda n: grade.load(PL+n+'.exr'); s.fog=[L(f'fog{i}') for i in range(5)] if not os.path.exists(PL+'hi.exr') else drift(L('hi'),[L(f'lo{i}') for i in range(5)]); s.fl=dict(cool=L('flash'),gold=L('gold')); d=exr(PL+'depth.exr'); z=[v for k,v in d.items() if 'Depth' in k or k.endswith('Z')][0]; s.dep=np.minimum(z,200.).astype(np.float32); s.ph,s.pw=s.fog[0].shape[:2]
         R=base(*CAM[3:6]); s.R0=R; v,u=np.mgrid[0:s.dep.shape[0],0:s.dep.shape[1]].astype(np.float32); x=((u+.5)/s.dep.shape[1]-.5)*PW/FN; y=((v+.5)/s.dep.shape[0]-.5)*PH/FN; D=np.stack([x,y,np.ones_like(x)],-1)@R; s.wp=CAM[:3]+D*s.dep[...,None]   # Z pass is planar depth
         s.puff=[fbm(256,i,5,3) for i in range(8)]; yy,xx=np.mgrid[-1:1:256j,-1:1:256j]; r=np.hypot(xx,yy); s.puff=[(np.clip(1-r*(.82+.5*p),0,1)**1.25*np.clip(p*1.7-.35,0,1)).astype(np.float32) for p in s.puff]; s.haze=fbm(1024,77,6,3); s.rn=np.stack([fbm(1024,90+i,4,6)[:,0] for i in range(10)])
         s.an={k:np.load(DATA+f'/anim_{k}.npz',allow_pickle=True) for k in ('warden','reed')}; s.bn={k:list(a['bones']) for k,a in s.an.items()}; s.M={k:a['M'] for k,a in s.an.items()}; s.parts=particles(s)
@@ -73,7 +73,9 @@ class Comp:
         # ---- fighters
         X=exr(FR+f'/{f:04d}.exr'); C=X['ViewLayer.Combined']; mz=X['ViewLayer.Mist.Z']; al=np.clip(C[...,3],0,1); hw=C.shape[1]
         rs=lambda a: cv2.resize(a,(W,H),interpolation=cv2.INTER_CUBIC if hw<W else cv2.INTER_AREA)
-        md=np.where(al>.02,np.clip(mz-(1-al),0,1)/np.maximum(al,.02),0)*20; A=np.clip(rs(al),0,1); g_=lambda a: cv2.GaussianBlur(a,(0,0),2.2); wq=(al>.35).astype(np.float32); D=np.clip(rs(g_(md.astype(np.float32)*wq)/np.maximum(g_(wq),1e-4)),2.,12.); D=np.where(rs(g_(wq))>1e-3,D,60.).astype(np.float32)
+        md=np.where(al>.02,np.clip(mz-(1-al),0,1)/np.maximum(al,.02),0)*20; A=np.clip(rs(al),0,1); wq=np.where(al>.05,al**2,0).astype(np.float32); md=np.clip(md,2,12).astype(np.float32); num=den=0.
+        for sg,kw in ((2.,1.),(7.,1e-2),(28.,1e-4)): num=num+kw*cv2.GaussianBlur(md*wq,(0,0),sg); den=den+kw*cv2.GaussianBlur(wq,(0,0),sg)
+        D=np.where(den>1e-9,num/np.maximum(den,1e-9),60.); D=np.clip(rs(D.astype(np.float32)),2.,60.).astype(np.float32)
         rgb=np.maximum(rs(C[...,:3]),0)
         Df=np.maximum(D-3.2,0)+.32; hz=np.exp(-Df*SIG*1.35); fg=rgb*hz[...,None]+fogc*1.05*((1-hz)*A)[...,None]
         # layers of dust and trails that live between the fighters
@@ -133,14 +135,17 @@ class Comp:
         return pic
     def ash(s,pic,f,sd):
         e=s.parts['ash']; q=track(f); T=f/24; X=e['p']+e['v']*T+.05*np.sin(T*e['w']+e['ph']); lo,hi=V(-3.4,-5.7,-.1),V(3.8,6,3.6); X=lo+np.mod(X-lo,hi-lo); p,z=project(X,W,H,q); ok=(z>.22)&(p[:,0]>-30)&(p[:,0]<W+30)&(p[:,1]>-30)&(p[:,1]<H+30); coc=np.abs(1/np.maximum(z,.2)-1/4.9)*21.; r=e['r']*FN*W/np.maximum(z,.2)
-        for b0,b1,sg in ((0,1.2,.6),(1.2,3.5,2.),(3.5,8,4.5),(8,99,10.)):
+        for b0,b1,sg in ((0,1.2,1.),(1.2,3.5,2.),(3.5,8,4.5),(8,99,10.)):
             lay=np.zeros((H,W),np.float32); any_=False
             for n in np.where(ok&(coc>=b0)&(coc<b1))[0]:
                 x,y=p[n]; 
                 if 0<=x<W and 0<=y<H and sd[int(y),int(x)]<z[n]: continue
-                rr=max(r[n],.7); an=e['ph'][n,0]*57+T*e['w'][n,0]*50; ax=(int(max(rr*8,6)),int(max(rr*8*(.35+.5*abs(np.sin(T*e['w'][n,1]+n))),4))); cv2.ellipse(lay,(int(x*8),int(y*8)),ax,an,0,360,1.,-1,cv2.LINE_AA,3); any_=True
+                rr=max(r[n],.7); an=e['ph'][n,0]*57+T*e['w'][n,0]*50; ax=(int(max(rr*8,6)),int(max(rr*8*(.35+.5*abs(np.sin(T*e['w'][n,1]+n))),4))); cv2.ellipse(lay,(int(x*8),int(y*8)),ax,an,0,360,float(min(1.,(r[n]/.9)**2)),-1,cv2.LINE_AA,3); any_=True
             if any_: lay=cv2.GaussianBlur(lay,(0,0),sg); lay=np.clip(lay*(1. if sg<1 else 1.25),0,.92); pic=pic*(1-lay[...,None])+.012*lay[...,None]
         return pic
+def drift(hi,lo):
+    y=np.linspace(0,1,hi.shape[0],dtype=np.float32)[:,None,None]; l=hi.max(-1,keepdims=True); k=np.where(l>.55,(.55+.35*np.tanh((l-.55)/.35))/np.maximum(l,1e-6),1.); hi=hi*(1+(k-1)*smooth(.38,.46,y)).astype(np.float32)
+    g=[cv2.GaussianBlur(a,(0,0),9) for a in lo]; return [hi*cv2.resize(np.clip(a/np.maximum(g[0],1e-3),.6,1.7),(hi.shape[1],hi.shape[0]),interpolation=cv2.INTER_LINEAR) for a in g]
 def airlight(L,dw,P,far):
     Fv=P-L; t0=dw@Fv; h=np.sqrt(np.maximum((Fv@Fv)-t0*t0,0)+.018); at=np.arctan((far-t0)/h)+np.arctan(t0/h); return (at/h*SIG*np.exp(-np.maximum(t0,0)*SIG)).astype(np.float32)
 def particles(S):
