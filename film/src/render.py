@@ -7,7 +7,7 @@ from rig import skin
 OUTD='/tmp/fs/fr'
 def velocity(o,v):
     a=o.data.attributes.get('velocity') or o.data.attributes.new('velocity','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',np.asarray(v,np.float32).ravel())
-FLASH={'blow1':1.,'blow2':1.15,'blow3':2.3,'blow4':1.15,'blow5':1.6,'cut1':1.0,'cut2':1.2,'cut3':1.5,'finish':4.2,'burst2':3.2}
+FLASH={'blow1':1.,'blow2':1.15,'blow3':2.3,'blow4':1.15,'blow5':2.1,'cut1':1.0,'cut2':1.2,'cut3':1.5,'finish':4.2,'burst2':3.2}
 def flashes(f):
     """active bursts: (point, colour, strength 0..1, name). Blocked blows flash when the hold lets go."""
     out=[]
@@ -15,7 +15,7 @@ def flashes(f):
         if nm not in FLASH: continue
         on=hf+(3.2 if nm.startswith('blow') else -.4); age=f-on; k=FLASH[nm]
         if age<0 or age>40: continue
-        big=nm in('finish','burst2'); w=smooth(-.01,.9,age); s=w*k*(np.exp(-age/(2.1 if not big else 6.5)) if age>.9 else 1.)
+        big=nm in('finish','burst2'); w=smooth(-.01,.9,age); s=w*k*(np.exp(-age/(6.5 if big else 5. if nm=='blow5' else 2.1)) if age>.9 else 1.)
         cool=V(.80,.96,1.); gold=V(1.,.74,.40); c=cool if nm.startswith('blow') else gold
         if nm=='blow5': c=cool*(1-.45*smooth(1,5,age))+gold*.45*smooth(1,5,age)
         if big: c=V(1.,.80,.50)
