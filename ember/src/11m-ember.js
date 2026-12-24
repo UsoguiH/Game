@@ -141,7 +141,8 @@ class Ember {
     const heat = clamp(this.rally / 14), c = this.col; this.want = this.hot ? RED : T3.copy(GOLD).lerp(WHITE, Math.min(1, heat * 1.6)).lerp(BLUE, Math.max(0, heat - .6) * 1.6); c.lerp(this.want, 1 - Math.exp(-dt * 18));
   }
   // time bends in two places only: when a machine breaks, and just before contact while learning or with the seal of breath
-  bend(dt) { if (this.slowT > 0) { this.slowT -= dt; return this.slow; } const t = this.tau; if (t === null || this.D.stop > 0) return 1; if (game.teach > 0 && t > -.10 && t < .06) { if (t > -.02 && !this.cued) { this.cued = true; game.say('الحين! اضرب', 0); } return t > -.02 ? .02 : .25; } if (this.seals.breath && t > -.20 && t < .10) return .5; return 1; }
+  bend(dt) { if (this.slowT > 0) { this.slowT -= dt; return this.slow; } const t = this.tau; if (t === null || this.D.stop > 0) return 1; if (game.teach > 0 && t > -.10 && t < .06 && !input.acts.length) {   // a press always gets its step at once, however slow time is
+      if (t > -.02 && !this.cued) { this.cued = true; game.say('الحين! اضرب', 0); } return t > -.02 ? .02 : .25; } if (this.seals.breath && t > -.20 && t < .10) return .5; return 1; }
   // the head is nearly dark while its flame is away
   dim() { const L = this.lamp, d = 1 - .80 * this.out; L.k *= d; L.size *= 1 - .62 * this.out; L.halo.multiplyScalar(d); L.r *= 1 - .25 * this.out; }
   show(k) {
