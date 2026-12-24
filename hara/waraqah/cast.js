@@ -19,7 +19,7 @@ function eyes(c,p){const L=p.look||[0,0],e=p.eyes||'open';c.lineCap='round';c.li
     else{const h=e==='half'?11:18;c.save();c.beginPath();c.rect(x-30,y-6,60,40);c.clip();c.beginPath();c.ellipse(x+L[0]*8,y-3+L[1]*3,12.5,h,0,0,TAU);c.fill();c.restore();c.beginPath();c.moveTo(x-19,y-6);c.lineTo(x+19,y-6);c.lineWidth=7.5;c.stroke();c.beginPath();c.arc(x+L[0]*8+4,y+1,2.6,0,TAU);c.fillStyle='#fff';c.fill();}
     const b=p.brow||0,l=(p.browLift||0)*13+(p.browR&&s>0?13:0),yb=y-37-l;if(p.brow!==null){c.beginPath();c.moveTo(x-s*20,yb+b*11);c.quadraticCurveTo(x,yb-6,x+s*22,yb-b*7);c.lineWidth=9.5;c.strokeStyle=p.hair||INK;c.stroke();}}}
 function mouth(c,p){const m=p.mouth||'flat',y=-520;c.strokeStyle=INK;c.lineWidth=7.5;c.lineCap='round';c.lineJoin='round';c.beginPath();
-  if(typeof m==='number'){c.moveTo(-21,y-6*m);c.quadraticCurveTo(0,y+15*m,23,y-7*m);c.stroke();return;}
+  if(typeof m==='number'){const mw=p.mw||1;c.moveTo(-21*mw,y-6*m);c.quadraticCurveTo(0,y+15*m,23*mw,y-7*m);c.stroke();return;}
   if(m==='flat'){c.moveTo(-14,y);c.lineTo(15,y-2);c.stroke();}
   else if(m==='smile'){c.moveTo(-22,y-6);c.quadraticCurveTo(0,y+15,24,y-7);c.stroke();}
   else if(m==='smug'){c.moveTo(-14,y+2);c.quadraticCurveTo(10,y+8,24,y-9);c.stroke();}
