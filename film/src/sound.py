@@ -9,6 +9,7 @@ def lp(x,a,o=2): return sosfilt(butter(o,a/(SR/2),output='sos'),x,axis=0)
 def hp(x,a,o=2): return sosfilt(butter(o,a/(SR/2),'high',output='sos'),x,axis=0)
 def noise(n): return g.normal(size=n)
 def put(x,f,gain=1.,pan=0.,rev=.25,b='dry'):
+    if '-v' in sys.argv and b=='dry': q=x if x.ndim==1 else x[:,0]; a_=max(0,int((360-f)/24*SR)); q=q[a_:a_+SR]*gain; r_=20*np.log10(np.sqrt((q**2).mean())+1e-9) if len(q)>200 else -99; r_>-45 and print('  late sound: start',round(float(f),1),'len',round(len(x)/SR,1),'level',round(float(r_),1))
     i=int(round(f/24*SR)); 
     if x.ndim==1: x=np.stack([x*np.cos((pan+1)*np.pi/4),x*np.sin((pan+1)*np.pi/4)],1)*1.2
     if i<0: x=x[-i:]; i=0
@@ -48,7 +49,7 @@ for f,(nm,P,d) in sorted(H.items()):
     elif nm.startswith('cut'):
         n=int(nm[3]); t=T(.4); put(bp(noise(len(t)),2600+500*n,9000)*np.exp(-t*20)*np.minimum(1,t/.002),f,.62+.09*n,pan,.3); put(modes(820*1.19**(n-1),(1,1.37,2.11,2.9),14,.9),f,1.25+.15*n,pan,.4); put(thump(190,70,18,.4),f,.95,pan); put(crunch(400,.4),f,.70,pan); put(debris(1.1,30+14*n),f+1,.26,pan)
     elif nm=='finish':
-        put(thump(92,27,.95,5.5),f,1.15,0,.35); put(lp(noise(SR*5)*np.exp(-T(5)*.95),150,3),f,2.3,0,.6); put(clash(214,.6,2.4),f,.75,pan,.6); put(click(200,7000,9,1.2),f,.55,0,.6); put(debris(3.2,170,1.5),f+3,.30,pan,.5)
+        put(thump(95,33,1.55,5.),f,1.25,0,.35); put(lp(noise(SR*5)*np.exp(-T(5)*1.35),170,3),f,2.3,0,.6); put(clash(214,.6,2.4),f,.75,pan,.6); put(click(200,7000,9,1.2),f,.55,0,.6); put(debris(3.2,170,1.5),f+3,.30,pan,.5)
     elif nm=='burst2': put(thump(80,30,2.,3.),f,.70,0,.4); put(hp(lp(noise(SR*3)*np.exp(-T(3)*2),3200),90),f,.42,0,.7); put(debris(3.5,140,1.6),f+4,.24,-.1,.5)
 # ---- motion: air pushed by the weapons, cloth and mail, boots
 A={k:np.load(DATA+f'/anim_{k}.npz',allow_pickle=True) for k in ('warden','reed')}; tt=np.arange(N)/SR*24
@@ -69,7 +70,7 @@ for k,L,lo,hi,kk in (('warden',1.45,140,900,.95),('reed',1.05,320,1900,.62)):
 put(thump(110,44,10,.8),342,.55,-.15,.4); put(modes(310,INH[:5],10,1.),342,.30,-.15,.5); put(crunch(200,.6),342.5,.30,-.15,.4); put(crunch(200,.5),334,.16,-.1,.3)
 # ---- place: wind, stone, creaks
 def wind(seed,a,b,sp): r=np.random.default_rng(seed); x=bp(r.normal(size=N),a,b); m=np.interp(np.arange(N)/SR,np.arange(0,40)*sp,r.uniform(.35,1,40)); return x*m
-W=np.stack([wind(1,90,420,.9)+.35*wind(3,500,1400,.6),wind(2,90,420,.9)+.35*wind(4,500,1400,.6)],1); W*=(.55+.45*np.interp(tt,[0,300,330,388],[.6,.5,.42,.20]))[:,None]; bus['amb'][:N]+=W*.26
+W=np.stack([wind(1,90,420,.9)+.35*wind(3,500,1400,.6),wind(2,90,420,.9)+.35*wind(4,500,1400,.6)],1); W*=(.55+.45*np.interp(tt,[0,300,330,388],[.6,.5,.38,.16]))[:,None]; bus['amb'][:N]+=W*.26
 for f,p in ((8,92),(118,78),(176,105),(262,84),(352,88)):
     t=T(1.5); fr=p*(1+.16*np.sin(2*np.pi*.9*t)+.07*t); saw=np.sign(np.sin(2*np.pi*np.cumsum(fr)/SR))*(g.random(len(t))<.5); put(bp(saw,240,900)*np.sin(np.pi*t/1.5)**2,f,.10,g.uniform(-.7,.7),.9,'amb')
 # ---- drone and drums
@@ -89,7 +90,7 @@ while f<296:
 t=T(1.3); put(hp(noise(len(t)),900)*(t/1.3)**3*.5,296.8-1.3*24,.20,0,.4,'music')  # pull towards the silence
 # ---- one breath, falling dust
 t=T(1.5); br=(bp(noise(len(t)),480,1100)+.6*bp(noise(len(t)),1900,3300))*(np.exp(-((t-.32)/.17)**2)*.55+np.exp(-((t-1.)/.27)**2)); put(br,350,.11,.22,.25)
-put(debris(3.,46,2.),322,.10,-.3,.5); put(bp(noise(int(2.6*SR)),2500,7000)*np.sin(np.pi*np.linspace(0,1,int(2.6*SR)))**2,316,.018,.1,.3)
+put(debris(3.,46,2.),322,.07,-.3,.5); put(bp(noise(int(2.6*SR)),2500,7000)*np.sin(np.pi*np.linspace(0,1,int(2.6*SR)))**2,316,.018,.1,.3)
 # ---- room, silence before the finisher, master
 tr=T(4.2); IR=np.stack([lp(np.random.default_rng(s).normal(size=len(tr)),3800)*np.exp(-tr*1.75)*np.minimum(1,tr/.012) for s in (7,8)],1); IR/=np.sqrt((IR**2).sum(0)); R=np.stack([fftconvolve(wet[:,c],IR[:,c])[:len(wet)] for c in (0,1)],1); R=hp(R,70)
 ff=[f for f,v in H.items() if v[0]=='finish'][0]; tl=np.arange(len(wet))/SR*24; gate=np.interp(tl,[ff-8.2,ff-7.2,ff-.15,ff-.05],[1,.015,.015,1])[:,None]
@@ -101,3 +102,5 @@ db=lambda a: round(float(20*np.log10(a+1e-9)),1); rms=lambda a,b: db(np.sqrt((x[
 for f,(nm,*_) in sorted(H.items()):   # onset against the contact frame
     a=int((f-3)/24*SR); b=int((f+3)/24*SR); e=np.abs(x[a:b]).max(1); e=maximum_filter1d(e,96); d=e[480:]-e[:-480]; print(nm,'onset off by ms',round((a+240+int(d.argmax())-f/24*SR)/SR*1000,1),end=' | ')
 print()
+if '-v' in sys.argv:   # level of every bus through the film
+    for nm,b in list(bus.items())+[('room',R*.85),('mix',mix)]: print(nm.ljust(6),[db(np.sqrt((b[int(q/24*SR):int((q+24)/24*SR)]**2).mean())) for q in range(0,384,24)])

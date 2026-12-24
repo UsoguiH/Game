@@ -86,9 +86,18 @@ RK={1:{},8:dict(h=(273,177,-1.36)),14:dict(h=(272,180,-1.36)),15:dict(h=(268,178
 166:dict(A=(404,40),B=(388,352),p=(280,282,-1.38),h=(290,164,-1.33),yaw=20,hL=(224,226,-1.1),gR=.12),170:dict(A=(398,40),B=(392,352),hL=(222,262,-1.15),h=(288,162,-1.34),p=(276,276,-1.38)),176:dict(yaw=16,h=(286,158,-1.35),p=(276,268,-1.4),hL=(224,272,-1.2)),186:dict(h=(286,157,-1.35)),195:dict(h=(286,158,-1.35))}
 BL=1.62; GH=1.15; SC=1.0
 def expand(K,base):
-    cur=dict(base); out=[]
-    for i in sorted(K): cur={**cur,**K[i]}; out.append((i,cur))
+    """each key inherits what it does not set. Picture positions are inherited as places in the hall, not as spots on the screen: the camera moves, the feet do not"""
+    cur=dict(base); src={k:1 for k in cur}; out=[]
+    for i in sorted(K):
+        cur={**cur,**K[i]}; src.update({k:i for k in K[i]}); k_=dict(cur)
+        for n in ('p','h','g','t','s','R','L','Rf','Lf','A','B','hL','hR'):
+            v=k_.get(n)
+            if v and any(v) and src[n]!=i: k_[n]=carry(v[0],v[1],F(src[n]),F(i))+tuple(v[2:])
+        out.append((i,k_))
     return out
+def carry(u,v,f0,f1):
+    """the same direction in the hall, seen by the camera of another frame"""
+    _,d=ray(u,v,f0); _,R,fl_=view(track(f1)); c=R@d; return ((c[0]/c[2]*fl_*1600+800-382.5)/1.992,(c[1]/c[2]*fl_*1600+368.5)/1.992)
 def warden_key(i,k):
     f=F(i); q={}; pel=at(*k['p'],f); hd=at(*k['h'],f); y=k['yaw']; pi,ro=lean(pel,hd,y); q.update(px=pel[0],py=pel[1],pz=pel[2],yaw=y*.7,cyaw=y*.3+0.,pitch=pi*.45,roll=ro*.45,cpitch=pi*.75,croll=ro*.75,hy=k['hd'][0],hp=k['hd'][1])
     for S in 'RL':
@@ -114,7 +123,7 @@ def closest(p,u,q,v,a,b):
     """closest points on p+su (s in a) and q+tv (t in b)"""
     s=np.linspace(*a,240)[:,None]; t=np.linspace(*b,240)[:,None]; P=p+s*u; Q=q+t*v; D=np.linalg.norm(P[:,None]-Q[None],axis=2); i,j=np.unravel_index(D.argmin(),D.shape); return P[i],Q[j],s[i,0],t[j,0]
 BLOWS={17:18.4,35:36.4,50:51,65:66,118:119}
-def plant(K,tol=.20):
+def plant(K,tol=.30):
     """feet stay where they were put: small reading differences are not steps"""
     for S in 'RL':
         a=None
@@ -141,7 +150,13 @@ def keys():
     # her cuts: the blade reaches his plate
     for i,nm,z in ((132,'cut1',1.30),(139,'cut2',1.28),(146,'cut3',1.12),(153,'finish',1.18)):
         w=wk[i]; r=rk[i]['Wm']; T=V(w['px'],w['py']-.21,min(z,w['pz']+.33)); A=r[:3,3]; d=r[:3,1]; s=np.clip((T-A)@d,.72,1.05) ; mv=T-(A+d*s); rk[i]['Wm'][:3,3]+=mv*(1. if nm!='cut1' else .9); HITS[int(F(i))]=(nm,T,d)
-    HITS[int(F(158))]=('burst2',V(wk[158]['px'],wk[158]['py'],1.2),V(0,1,0)); plant(wk); plant(rk); return wk,rk
+    HITS[int(F(158))]=('burst2',V(wk[158]['px'],wk[158]['py'],1.2),V(0,1,0)); 
+    # the ending is still: sword point on the stone, both of them where they stopped; only breath and weight move
+    import copy
+    W=wk[172]['Wm']; W[:3,3]+=V(0,0,.0-(W[2,3]+W[2,1]*BL)-.03)
+    for i,dz,hp in ((176,-.02,4),(184,.0,1),(195,-.03,8)): wk[i]=copy.deepcopy(wk[172]); wk[i]['pz']+=dz; wk[i]['hp']+=hp; wk[i]['cpitch']+=hp*.4
+    for i,dz,hp in ((176,.012,-2),(186,-.004,0),(195,.012,-2)): rk[i]=copy.deepcopy(rk[170]); rk[i]['pz']+=dz; rk[i]['hp']+=hp
+    plant(wk); plant(rk); return wk,rk
 def ease(f,t,Y):
     j=min(max(int(np.searchsorted(t,f,'right'))-1,0),len(t)-2); return float(Y[j]+(Y[j+1]-Y[j])*smooth(.14,.86,(f-t[j])/(t[j+1]-t[j])))
 class Track:
@@ -199,6 +214,7 @@ def refine(rigs,wk,rk,n=5):
             for S in 'LR':
                 pass
         HITS[int(F(i))]=(nm,P,r[:3,1].copy())
+    HITS[261]=('cut1',V(-.04,-.17,1.34),HITS.pop(262)[2])   # the first cut meets the breastplate on the way down, a frame before its lowest reading
     return wk,rk
 def load(actors):
     import pickle,os
