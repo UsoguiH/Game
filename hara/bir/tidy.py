@@ -2,6 +2,7 @@
 import json,glob,os,numpy as np,soundfile as sf,subprocess,speech as sp
 SR=44100;P=sp.P;KEEP=float(os.environ.get('KEEP',.24))
 for i,(who,_) in enumerate(sp.L):
+    if os.environ.get('WHO',who)!=who:continue
     f=f'voice/{i:02d}.wav';x,_s=sf.read(f);w=json.load(open(f[:-3]+'json'));e=sp.rms(x);q=e<max(.007,np.percentile(e,95)*.05);o=[];mp=[(0,0)];n=0;k=0
     while k<len(q):
         j=k

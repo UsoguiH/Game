@@ -63,60 +63,55 @@ def snor(t,g=.16,s=0):# in through the nose, out through the lips
     d=.85;x=T(d);w=flt(rng.standard_normal(len(x)),110,1500)*np.maximum(0,np.sin(TA*(27+5*x)*x))**1.5*np.sin(np.pi*x/d)**.7;f(nz(w),t,g,-.1,.15);x=T(.55);f(nz(flt(rng.standard_normal(len(x)),700,3800)*np.sin(np.pi*x/.55)),t+1.0,g*.28,-.1,.2)
 knock=lambda t,g=.5:(f(fx('Items/Toys/card_tube_bonk.ogg',-4,None,3000),t,g,.1,.25),thud(t,g*.5,5))
 smack=lambda t,g=.25:(pop(t,g,7),squeak(t-.10,g*.18))
-# ---- the box
-def mon(x):return np.tanh(nz(flt(flt(x,430),None,2900))*1.8)/np.tanh(1.8)
-def crk(a,z,g=.05):# a bad line: thin hiss, small ticks, now and then a longer scratch
-    x=T(float(R(z))-float(R(a)));y=flt(rng.standard_normal(len(x)),1500,5200)*(.7+.3*np.sin(TA*.9*x))*np.minimum(1,x/.03)*np.minimum(1,(x[-1]-x)/.03);f(nz(y),a,g*.42,.1,.05);t=a
-    while t<z-.05:f(grain(.012 if rng.random()<.8 else .05,900,5200,.002 if rng.random()<.8 else .012),t,g*(.5+1.5*rng.random()**2),.1,.05);t+=.02+.16*rng.random()
-def burstc(t,g=.4):# it comes on by itself
-    click(t,g,3);[f(grain(.05,900,5200,.010),t+d,g*q,.1,.1) for d,q in((.0,.5),(.05,.7),(.09,.35),(.17,.5),(.24,.25))]
-def loadv(i):x,_=sf.read(f'voice/{i:02d}.wav');x=x if x.ndim==1 else x.mean(1);return nz(x)
-WOM,MAN=loadv(6),loadv(40)
-def loop(x,a,z,ph,g,box=1,fi=.05,fo=.05,rev=.15,per=4.3):# the song going round, from the moment ph on
-    ra,rz,rp=float(R(a)),float(R(z)),float(R(ph));per=4.78 if x is MAN else per;n=int((rz-ra)*SR);P_=int(per*SR);c=np.zeros(P_);m=min(P_,len(x));c[:m]=x[:m];k=(np.arange(n)+int((ra-rp)*SR))%P_;y=c[k]
-    if box:y=mon(y)
-    t=np.arange(n)/SR;y=y*np.minimum(1,t/fi)*np.minimum(1,(t[-1]-t)/fo+1e-4);f(y,a,g,.08,rev)
-def lines(v):# the spoken lines that come out of the box, and the aunt in the room
-    import json;L=json.load(open('audio/tl.json'))['L'];v=v.copy()
-    for i in(6,12,40,44):
-        a,b=[int(q*SR) for q in L[i]];b=min(b+int(.1*SR),len(v));x=v[a:b];y=mon(x)*np.abs(x).max();y*=np.sqrt((x**2).mean()/((y**2).mean()+1e-9));v[a:b]=y*(1.12 if i!=12 else 1.3)
-    ir=rng.standard_normal(int(.9*SR))*np.exp(-np.arange(int(.9*SR))/SR/.17);ir=flt(ir,350,4200);ir/=np.sqrt((ir**2).sum())
-    for i in(25,26):
-        a,b=[int(q*SR) for q in L[i]];x=np.zeros(min(len(v)-a,b-a+int(.6*SR)));x[:b-a]=v[a:b];w=fftconvolve(x,ir)[:len(x)];e=np.minimum(1,np.arange(len(x))[::-1]/(.25*SR));v[a:a+len(x)]+=w*.30*e
-    return v
 def creak(t,g=.12,p=-.2,s=0):# old wood taking weight
     d=.42;x=T(d);f0=(58+34*np.sin(np.pi*x/d))*2**(s/12);ph=np.cumsum(f0)/SR%1;y=np.exp(-ph*9)*(1+.4*rng.standard_normal(len(x)));y=flt(y-y.mean(),380,2300)*np.sin(np.pi*x/d)**.8;f(nz(y),t,g,p,.25)
-def rockS(a,z,ph,g=.12,p=-.2):
-    k=int(np.ceil((a-ph)/1.083))
-    while ph+k*1.083<z:t=ph+k*1.083;creak(t,g*(1 if k%2 else .75),p,2 if k%2 else -1);f(fx('Items/Toys/card_tube_bonk.ogg',-12,None,900),t+.40,g*.5,p,.2);k+=1
-# the whole street at three
-hush(0,6.2,.05);crick(0,2.3,.03);loop(WOM,0,4.75,-1.2,.17,1,.05,.3,.4);loop(WOM,4.6,6.05,-1.2,.08,1,.2,.4,.4);crk(2.35,6.1,.04);f(whoosh(1.7,-3,4200),.55,.30,0,.3);f(whoosh(.6,3,6000),2.05,.26,0,.2);cloth(2.45,.14);shim(2.32,.08,3);tt(3.0,6.0,.5,.06)
-# my brother
-whip(6.06,.2,.30);chirp(6.4,.05,.5);laugh(6.3,.09,9,1.2,0);[bounce(t,.12,2) for t in(6.6,7.3,8.0)];pop(7.36,.18,5);shim(7.4,.09,3);cloth(8.45,.12);crick(8.4,11.8,.02);cloth(10.5,.20);squeak(10.6,.04);sob(10.9,.06,8);creak(10.55,.08,.3)
-f(whoosh(.5,-2,4200),11.75,.18,0,.2);step(12.0,.12);click(12.55,.35,2);shim(12.8,.12,3);cloth(12.2,.10);pop(14.5,.10,4);click(16.36,.30,3);crk(16.4,18.6,.03);pop(17.5,.18,5);[sob(t,.16,8+i%2) for i,t in enumerate((17.55,17.95,18.3))]
-# every night: the clock, then the box
-for a,on in((18.7,21.54),(36.3,37.88),(49.75,50.88),(61.41,62.29)):
-    f(whoosh(.45,-4,3000),a-.10,.20,0,.2);bong(a+.02,.34);tt(a+.3,on,.5,.12);crick(a,on,.018);burstc(on,.42);rise(on-.35,.4,.03)
-crk(21.6,29.9,.035);loop(WOM,21.54,25.3,21.54,.17,1,.02,.3);gasp(22.7,.10,6);cloth(22.9,.10);loop(WOM,29.7,30.6,29.7,.08,1,.02,.7);cloth(29.75,.26);walk(29.95,31.6,.135,.20,1);gasp(30.3,.10,5);gasp(31.1,.10,4)
-click(31.72,.22,-4);[snor(t,.17) for t in(31.95,33.0)];crick(31.7,33.8,.015);cloth(33.85,.24);creak(34.0,.08,.2);loop(WOM,33.8,35.45,33.5,.15,1,.05,.25);crk(33.8,35.45,.04);click(35.46,.40,-3);f(grain(.09,900,4200,.02),35.46,.16,0,.1);hush(35.4,36.3,.03);gasp(35.6,.08,5)
-loop(WOM,37.88,38.9,37.88,.20,1,.02,.3);loop(WOM,38.7,40.6,37.88,.08,1,.2,.1);loop(WOM,40.55,41.97,37.88,.11,1,.1,.012);crk(37.9,44.4,.04);cloth(39.4,.24);sob(39.9,.05,7);click(41.98,.22,-6);hush(41.9,46.8,.035);rise(43.2,1.1,.03)
-crk(44.35,46.6,.07);gasp(44.9,.08,6);cloth(46.95,.20);thud(47.3,.16,0);[f(CL[i%5],t,.025,.1,.1) for i,t in enumerate(np.arange(47.4,48.1,.07))];crick(48.1,48.8,.02);[chirp(t,.07,.5) for t in(48.8,49.1,49.45)]
-loop(WOM,50.88,52.3,50.88,.14,1,.02,.2);crk(50.9,52.3,.04);cloth(51.9,.24);whip(52.28,-.3,.32);walk(52.3,53.35,.125,.15,1);click(53.4,.42,-4);f(fx('Effects/paperdoor_openclose.ogg',-5,None,3800,z=.6,fade=.2),53.42,.36,.2,.25);thud(53.72,.28,0);gasp(53.75,.14,6)
-hush(53.4,61.4,.035);crick(53.6,61.4,.012);shim(56.2,.05,3);rockS(57.0,61.3,57.0,.21,-.1);gasp(57.5,.10,6);sob(60.0,.04,7)
-cloth(63.1,.16);creak(63.3,.13,.4);creak(64.0,.11,.4,3);click(64.45,.26,-5);f(whoosh(.4,-5,2400),64.8,.12,0,.2);hush(64.8,71,.04);loop(WOM,66.51,67.55,62.29,.17,1,.03,.05);crk(66.5,67.5,.05);tt(66.6,67.5,.5,.10)
-loop(WOM,67.6,70.9,62.29,.11,0,.8,.3,.6);rockS(67.65,70.95,67.65,.20,-.2);[thud(t,.10,-6) for t in(69.85,69.98,70.45,70.58)];gasp(70.1,.13,6)
-# my aunt
-shim(71.55,.15,2);rise(70.5,.5,.03);loop(WOM,70.9,72.1,62.29,.08,0,.1,.3,.6);rockS(71.1,72.1,67.65,.10);f(whoosh(.7,1,5000),72.0,.16,0,.3);tt(72.3,73.9,.5,.04);loop(WOM,74.0,78.1,62.29,.21,0,.3,.5,.6);rockS(74.0,79.0,67.65,.12);[cloth(t,.05) for t in(74.8,76.3,77.8)]
-creak(78.6,.14);cloth(78.5,.12);sob(81.15,.05,4);creak(82.4,.14,.5);walk(82.4,83.0,.3,.10);cloth(83.9,.08);sob(87.5,.07,5);pop(85.95,.14,1);crick(78,89.4,.012)
-# the secret
-whip(89.45,.2,.24);thud(90.42,.42,-3);f(fx('k:glass_001.wav',-4,None,7000),90.42,.16,0,.5);clk_(91.7,96.8,.6,.09);f(whoosh(.9,1,5200),92.2,.16,.2,.3);shim(92.9,.08,2);cloth(93.2,.08);sob(94.0,.05,4);cloth(95.1,.16);click(95.55,.14,-4)
-chirp(97.0,.06,.5);chirp(98.2,.05,.4);[sob(t,.10,4) for t in(99.95,100.45,100.9)]
-f(fx('Effects/paperdoor_openclose.ogg',-5,None,3800,z=.6,fade=.2),101.3,.28,.2,.2);click(101.28,.3,-5);[step(t,.10,-3,.2,i) for i,t in enumerate((101.9,102.3,102.7,103.1))];cloth(103.6,.20);crick(101.2,116.1,.014);sob(105.6,.07,4);sob(106.45,.08,4);sob(107.95,.06,4)
-# once, over and back
-creak(109.58,.26,0,-1);f(fx('Items/Toys/card_tube_bonk.ogg',-12,None,900),109.95,.12,0,.2);creak(110.42,.22,0,2);f(fx('Items/Toys/card_tube_bonk.ogg',-12,None,900),111.0,.10,0,.2);gasp(109.8,.10,4);hush(108,112,.035)
-f(whoosh(1.5,-1,4200),111.9,.18,0,.4);[shim(t,.06,2+i%2) for i,t in enumerate((112.6,113.4,114.2))];f(whoosh(1.1,2,6000),114.4,.20,0,.4)
-crowd(116.2,118.1,.03,4);laugh(116.3,.12,8,1.4,-.2);laugh(117.2,.10,9,1.2,.2);laugh(116.8,.07,3,1.1,.1,'2');f(whoosh(.7,0,5200),118.0,.16,0,.3);[shim(118.38+i*.22,.07,2+i%2) for i in range(3)]
-# a week later
-f(whoosh(.45,-4,3000),119.48,.22,0,.2);bong(119.62,.30);tt(119.9,123.5,.5,.12);crick(119.6,123.4,.018)
-burstc(123.50,.62);crk(123.55,124.35,.15);[f(grain(.05,900,5200,.010),t,.26,.1,.1) for t in(123.72,123.80,123.95,124.02,124.2)];crk(124.35,139.9,.04);cloth(125.8,.10)
-loop(MAN,130.2,135.05,130.2,.19,1,.05,.25);gasp(129.0,.09,5);cloth(128.9,.08);pop(131.72,.16,-3);thud(131.76,.18,-4);gasp(132.95,.16,6);cloth(133.0,.16);whip(133.36,.3,.30);[snor(t,.20) for t in(133.55,)];gasp(135.12,.18,6)
+def drip(t,g=.12,s=0):x=T(.16);f(np.sin(TA*np.cumsum((700+900*(x/.16)**2)*2**(s/12))/SR)*np.exp(-x*26),t,g,0,.8)
+def plunge(t,g=.4,rv=.7):# a coin going into deep water, a long echo in stone
+    x=T(.5);y=flt(rng.standard_normal(len(x)),300,3800)*np.exp(-x*11)*np.minimum(1,x/.004);f(nz(y),t,g*.8,0,rv);y=np.sin(TA*np.cumsum(260+500*np.exp(-x*20)+300*x)/SR)*np.exp(-x*13);f(nz(y),t+.03,g*.6,0,rv);[drip(t+d,g*q,k) for d,q,k in((.22,.30,3),(.36,.2,7),(.62,.13,1),(.95,.08,5))]
+ting=lambda t,g=.12,s=0,p=0:(coin(t,g,s,p),f(fx('k:glass_001.wav',12+s,None,12000),t,g*.35,p,.6))
+def wellair(a,z,g=.05):x=T(z-a);y=flt(rng.standard_normal(len(x)),60,420)*(.7+.3*np.sin(TA*.4*x))*np.minimum(1,x/.25)*np.minimum(1,(x[-1]-x)/.12);f(nz(y),a,g,0,.6)
+def door(t,g=.3):f(fx('Effects/paperdoor_openclose.ogg',-4,None,3800,z=.6,fade=.2),t,g,.1,.2);click(t-.02,g*.7,-5)
+bellb=lambda t,g=.12:[f(fx('k:glass_001.wav',5,1200,9000),t+i*.09,g*(1-.12*i),.2,.3) for i in range(4)]
+# the fall: wind, the mouth of the well, then only stone and one coin
+f(whoosh(1.25,1,6000),-.05,.40,0,.2);chirp(.12,.05,.5);ting(.02,.15,3);f(whoosh(.5,-4,2600),.80,.34,0,.6);wellair(.9,2.9,.10);[ting(t,.11,s,p) for t,s,p in((1.22,2,-.3),(1.78,5,.3),(2.32,0,-.2))];[shim(t,.05,2) for t in(1.4,2.2)]
+plunge(2.90,.52);shim(2.96,.20,3);wellair(2.95,4.6,.05);rise(3.0,1.3,.05);[pop(3.50+d*.62,.15,3+2*i,.4*(-1)**i) for i,d in enumerate((.05,.30,.55,.78,1.02))]
+f(whoosh(1.5,2,6000),4.72,.24,.2,.3);[shim(t,.06,2) for t in(4.8,5.5)];crick(4.6,8.4,.014);f(whoosh(.7,0,5200),6.35,.26,0,.2);thud(6.98,.34,-3);shim(7.0,.09,2);tt(7.0,8.35,.22,.13);gasp(7.35,.08,-3)
+# full marks
+[chirp(t,.05,.5) for t in(8.6,9.5)];cloth(9.62,.10);ting(9.74,.15,4,.2);f(whoosh(.5,3,6000),9.78,.12,0,.2);plunge(10.12,.16,.5);f(whoosh(.5,2,6000),10.26,.26,0,.2);paper(10.62,.24);[pop(t,.09,6+i) for i,t in enumerate((11.2,11.3,11.4))];shim(11.22,.10,3);claps(12.3,14.1,.07,30);laugh(12.35,.13,8,1.4)
+whip(14.2,.2,.24);[step(t,.10,2,.3,i) for i,t in enumerate(np.arange(14.3,15.9,.2))];chirp(15.1,.05,-.4);chirp(16.6,.05,.4);sip(17.05,.13,-4);crowd(18.3,20.9,.045,2)
+f(fx('Items/Toys/card_tube_bonk.ogg',2),18.46,.18,0,.1);gasp(18.50,.16,-2);thud(18.72,.62,-4);cloth(18.74,.30);[bounce(18.82+i*.13,.13*(1-.08*i),2+i%3,(-1)**i*.4) for i in range(8)];gasp(19.0,.12,5);walk(19.4,20.3,.21,.12);[bounce(t,.05,4,.3) for t in(19.7,19.95)]
+# a new bicycle
+wellair(20.95,22.05,.06);ting(21.36,.17,4);f(whoosh(.6,-2,4200),21.45,.22,0,.5);[ting(t,.07,6) for t in(21.6,21.8)];plunge(22.02,.16,.8);pop(22.10,.18,4);chirp(22.6,.05,.4)
+door(23.20,.34);shim(23.86,.20,3);bellb(23.95,.15);gasp(23.75,.10,7);laugh(24.1,.13,9,1.2);[thud(t,.09,3) for t in(24.36,24.9)]
+whip(25.4,-.2,.24);crowd(25.45,27.1,.05,5);horn(25.75,.30,.10,.6);horn(26.15,.42,.10,.6);bellb(26.6,.10)
+wellair(27.15,29.0,.045);x=T(1.7);f(np.sin(TA*3100*x)*np.minimum(1,x/.3)*np.minimum(1,(1.7-x)/.5),27.25,.018,0,.1);pop(28.0,.14,-2);cloth(26.95,.12)
+# the rain
+rain(29.0,32.5,.17);boom(29.35,.13,.4);cloth(29.95,.08);ting(30.04,.15,4);plunge(30.50,.16,.6);boom(31.6,.10,-.4)
+shim(32.44,.24,3);f(whoosh(.7,3,6500),32.36,.24,0,.3);[chirp(t,.10,p) for t,p in((32.75,.4),(33.2,-.4),(33.7,.3))];laugh(32.8,.13,9,1.2);claps(32.9,34.1,.05,16);[drip(t,.08,i*2) for i,t in enumerate((32.9,33.4,33.9))]
+for i,t in enumerate(np.arange(34.40,37.9,.61)):tock(t,.24,.1);step(t+.12,.13,-5,0,i);step(t+.42,.10,-6,0,i);drip(t+.14,.05,i%4)
+gasp(35.7,.09,-4);gasp(37.1,.09,-5)
+# I began to suspect
+[(pop(t,.17,1+2*i),ting(t+.08,.08,-2)) for i,t in enumerate((38.30,38.62,38.94))];gasp(38.62,.06,5)
+walk(40.6,41.35,.2,.15,0);cloth(41.5,.16);creak(41.72,.12);[chirp(t,.05,.5) for t in(42.2,43.0,44.9,47.1)];gasp(45.8,.08,-3)
+cloth(48.15,.16);f(whoosh(.4,0,4200),48.6,.12,0,.2);cloth(49.15,.22);coinsS(49.2,50.2,16,.13);[ting(t,.10,-3) for t in(49.35,49.6)];rise(49.95,.6,.05);shim(50.45,.14,2);ting(50.6,.10,-5);coinsS(51.35,51.8,4,.06)
+# thirty years ago
+rew(52.10,52.44,.26);x=T(4.5);f(nz(flt(rng.standard_normal(len(x)),900,5200)*(.6+.4*np.sin(TA*1.3*x))),52.45,.020,0,.1);laugh(52.7,.09,9,1.3,.2);[bounce(t,.10,3) for t in(53.3,53.75,54.12)];f(whoosh(.5,2,5200),54.08,.14,0,.2);[step(t,.10,3,.2,i) for i,t in enumerate(np.arange(54.25,54.95,.13))]
+plunge(55.04,.42,.95);wellair(55.0,57.0,.11);[drip(t,.09,i*2) for i,t in enumerate((55.9,56.35,56.75))]
+crick(57.0,59.6,.02);sob(57.3,.07,-4);sob(58.3,.06,-4);ting(59.07,.14,-4);plunge(59.62,.13,.8);coinsS(59.7,61.6,26,.12);wellair(59.65,61.75,.05);[plunge(t,.06,.9) for t in(60.3,60.9,61.4)]
+rise(62.0,1.0,.04);shim(62.1,.10,2);[shim(t,.04,2+i%2) for i,t in enumerate((62.6,63.2))]
+laugh(63.95,.11,9,1.4,-.2);laugh(65.2,.09,8,1.4,.2);[step(t,.08,3,.3*np.sin(i),i) for i,t in enumerate(np.arange(64.0,67.4,.17))];chirp(64.8,.06,.4);chirp(66.5,.06,-.4)
+# doors
+whip(67.5,.2,.26);walk(67.55,69.9,.15,.17,1);gasp(68.4,.08,6);gasp(69.4,.08,6)
+for a in(70.10,70.70,71.20,71.66):knock(a,.42);knock(a+.11,.34);door(a+.16,.20)
+crowd(72.5,74.5,.022,-2);gasp(74.35,.10,2);hush(74.6,78.5,.05);tt(75.0,78.4,1.0,.05);gasp(76.9,.08,-2);chirp(77.9,.03,.5)
+# the night without a wish
+crick(78.5,84.4,.022);cloth(80.0,.12);[ting(80.27+i*.05,.09,i%5,.5*np.sin(i)) for i in range(9)];coinsS(80.5,82.0,30,.11);[plunge(t,.09,.9) for t in(80.95,81.2,81.5,81.8)];wellair(80.75,81.92,.05);shim(82.0,.09,2);cloth(82.3,.08)
+walk(84.5,86.0,.2,.12);clink(85.7,.10,2);clink(85.95,.08,5);steamy(85.2,86.9,.04);laugh(86.0,.09,1,1.3,-.2);pour(86.2,86.9,.09);laugh(86.95,.15,9,1.4,-.3);laugh(87.7,.13,8,1.4,.3);laugh(88.6,.12,9,1.1,0);claps(87.2,89.6,.04,24)
+for i,t in enumerate((89.7,90.93,92.17)):f(whoosh(.9,1+i,6000),t,.15,.4*(-1)**i,.3);shim(t+.45,.07,2+i%2);chirp(t+.2,.07,.4)
+[chirp(t,.17,.4) for t in(93.45,93.72,94.0,94.32,94.55)];gasp(94.0,.09,-2);f(whoosh(.35,3,6500),94.95,.36,.2,.2);[f(whoosh(.18,5,6500),95.1+i*.16,.14*(1-.12*i),.3,.2) for i in range(5)];tock(95.98,.30,.5);[bounce(96.08+i*.13,.09*(1-.25*i),5,.5) for i in range(3)];laugh(95.2,.10,1,1.3);walk(95.4,97.0,.225,.13)
+# and yours?
+crick(97.1,111.8,.013);[chirp(t,.04,.5) for t in(97.6,98.9,101.2,103.4)];cloth(97.3,.08);gasp(106.6,.07,-4);hush(106.3,111.84,.04);f(whoosh(1.2,-3,3000),108.2,.12,0,.3)
+# (nothing between "your mother" and the kitchen)
+steamy(115.6,134.0,.030);walk(115.55,117.1,.39,.09,0);[f(fx('k:glass_001.wav',-3+i%2*2,None,5000),t,.045,-.2,.2) for i,t in enumerate((116.0,116.5,117.0,117.5,118.0,118.5,119.0))];f(fx('k:glass_003.wav',-5,None,4000),117.75,.05,-.2,.2);x=T(6.);f(nz(flt(rng.standard_normal(len(x)),160,1100)*np.minimum(1,x/.4)*np.minimum(1,(6-x)/.8)),115.6,.018,-.2,.1)
+gasp(119.35,.13,2);cloth(119.8,.08);click(121.9,.12,-6);cloth(122.5,.12);shim(123.3,.05,2);sob(128.6,.05,6)
+cloth(130.95,.14);coin(131.05,.13,-4);shim(131.35,.13,3);ting(131.55,.07,-3)
