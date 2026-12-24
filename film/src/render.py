@@ -42,7 +42,7 @@ class Show:
             pn,ob=s.C[k]
             for p,o,x in zip(pn,ob,s.an[k]['c']):
                 i=int(f); a_,b_=x[max(i-1,0)],x[min(i+1,len(x)-1)]; P=p.mesh(3,x[i])[0]; o.data.vertices.foreach_set('co',P.astype(np.float32).ravel()); velocity(o,(p.mesh(3,b_)[0]-p.mesh(3,a_)[0])*12.); o.data.update()
-        setcam(s.sc,track(f)); fl=flashes(f)[-2:]
+        setcam(s.sc,shot(f)); fl=flashes(f)[-2:]
         for i,o in enumerate(s.fl):
             if i<len(fl): P,c,k,nm,age=fl[i]; o.location=P+V(0,(-.10 if nm.startswith('blow') else .22),.05); o.data.color=c; o.data.energy=105*k*(1.6 if nm in('finish','burst2') else 1)
             else: o.data.energy=0
@@ -53,7 +53,7 @@ class Show:
         for k,a in s.A.items():
             for o,(r,_) in zip(a.obs,a.parts): X=np.empty(len(r['P'])*3,np.float32); o.data.vertices.foreach_get('co',X); P.append(X.reshape(-1,3)[::17])
             for o in s.C[k][1]: X=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',X); P.append(X.reshape(-1,3)[::7])
-        p,z=project(np.concatenate(P),1.,804/1920,track(f)); p=p[z>.1]; m=.035; r=s.sc.render; r.use_border=True; r.use_crop_to_border=False
+        p,z=project(np.concatenate(P),1.,804/1920,shot(f)); p=p[z>.1]; m=.035; r=s.sc.render; r.use_border=True; r.use_crop_to_border=False
         r.border_min_x=max(0,p[:,0].min()-m); r.border_max_x=min(1,p[:,0].max()+m); H=804/1920; r.border_min_y=max(0,1-p[:,1].max()/H-m*2); r.border_max_y=min(1,1-p[:,1].min()/H+m*2)
 def main(p,n,th,width=1280,spp=12,frames=None):
     os.makedirs(OUTD,exist_ok=True); S=Show(width,spp,th); print('setup',time.time()-t0,flush=True); L=sorted(range(NF),key=lambda f:-((f&-f) if f else 1<<20)) if frames is None else frames[p::n]   # coarse to fine, so faults show early; workers share the list

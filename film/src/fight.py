@@ -182,6 +182,39 @@ class Track:
         for k,p in s.v.items(): q[k]=p(f)
         for k,(p,r) in s.m.items(): M=np.eye(4); M[:3,:3]=Ro.from_quat(nrm(r(f))).as_matrix(); M[:3,3]=p(f); q[k]=M
         return q
+class Flow:
+    """the readings are 12 a second and a little rough: away from the contacts the body runs through them in one movement, and is never quite still"""
+    H=.5
+    def __init__(s,T,kind):
+        s.T=T; s.kind=kind; s.t=np.arange(0,NF+4,s.H); Q=[T(f) for f in s.t]; hold=sorted([(F(a),F(b)) for a,b in BLOWS.items()]+[(h,h+(1.6 if n[0] in('kick','charge') else 0)) for h,n in HITS.items() if not n[0].startswith('blow')])
+        d=np.min([np.maximum(np.maximum(a-s.t,s.t-b),0) for a,b in hold],0); w=smooth(.2,3.2,d); s.q={}
+        r=np.arange(-10,11)*s.H; pad=lambda a: np.concatenate([np.repeat(a[:1],10,0),a,np.repeat(a[-1:],10,0)])
+        def flow(a,sg):   # gaussian whose width closes to nothing at a contact
+            a=np.asarray(a,float).reshape(len(s.t),-1); p=pad(a); o=np.empty_like(a)
+            for i in range(len(a)): k=np.exp(-r**2/(2*max(sg*w[i],.02)**2)); o[i]=(k/k.sum())@p[i:i+21]
+            return o
+        T_=s.t/24; ph=.0 if kind=='warden' else 1.9; calm=smooth(2.,9.,d); br=np.sin(2*np.pi*.36*T_+ph); sw=np.sin(2*np.pi*.17*T_+ph*1.7); s2=np.sin(2*np.pi*.27*T_+ph+1.)
+        sg=dict(px=2.6,py=2.6,pz=2.4,yaw=2.5,cyaw=2.3,pitch=2.5,roll=2.5,cpitch=2.3,croll=2.3,hy=2.2,hp=2.2)
+        for k in Q[0]:
+            if k in('Wm','Sm','_wd'): continue
+            a=np.array([q[k] for q in Q],float); s.q[k]=flow(a,sg[k])[:,0] if k in sg else flow(a,2.) if k in('hL','hR') else a
+        late=np.clip(s.t-1.1*w,0,None)   # the head follows the chest
+        for k in('hy','hp'): s.q[k]=np.interp(late,s.t,s.q[k])
+        u=.85 if kind=='warden' else 1.; s.q['pz']+=calm*(.007*br)*u; s.q['px']+=calm*(.013*sw)*u; s.q['py']+=calm*(.010*s2)*u; s.q['cpitch']+=calm*(-1.1*br+.5*s2); s.q['croll']+=calm*.9*sw; s.q['cyaw']+=calm*1.2*s2; s.q['hp']+=calm*.9*np.sin(2*np.pi*.36*T_+ph-.7); s.q['hy']+=calm*1.4*sw
+        s.m={}
+        for n,k in enumerate(k for k in('Wm','Sm') if k in Q[0]):
+            P=np.array([q[k][:3,3] for q in Q]); R=Ro.from_matrix(np.array([q[k][:3,:3] for q in Q])).as_quat()
+            for i in range(1,len(R)):
+                if R[i]@R[i-1]<0: R[i]*=-1
+            P=flow(P,2.1); R=nrm(flow(R,2.0)); c=calm*(1-smooth(326,340,s.t)) if kind=='warden' else calm*(1-.7*smooth(320,336,s.t))
+            P=P+c[:,None]*np.stack([.012*sw,.008*s2,.010*np.sin(2*np.pi*.36*T_+ph-.5+n)],1); e=c[:,None]*np.radians(np.stack([1.3*np.sin(2*np.pi*.29*T_+ph+n),1.0*sw,.9*s2],1)); R=(Ro.from_rotvec(e)*Ro.from_quat(R)).as_quat()
+            for i in range(1,len(R)):
+                if R[i]@R[i-1]<0: R[i]*=-1
+            s.m[k]=(P,R)
+    def __call__(s,f):
+        x=np.clip(f,0,s.t[-1])/s.H; i=min(int(x),len(s.t)-2); u=x-i; L=lambda a: a[i]*(1-u)+a[i+1]*u; q={k:(float(L(a)) if a.ndim==1 else L(a)) for k,a in s.q.items()}
+        for k,(P,R) in s.m.items(): M=np.eye(4); M[:3,:3]=Ro.from_quat(nrm(L(R))).as_matrix(); M[:3,3]=L(P); q[k]=M
+        return q
 def solve(rig,q,kind,fix=12):
     """bring what is out of reach within reach: hips to feet, weapon to hands"""
     dp=np.zeros(3); q=dict(q)
@@ -221,4 +254,4 @@ def load(actors):
     p=DATA+'/keys.pkl'
     if os.path.exists(p) and os.path.getmtime(p)>max(os.path.getmtime(__file__),os.path.getmtime(DATA+'/basecam.npy')): wk,rk,h=pickle.load(open(p,'rb')); HITS.clear(); HITS.update(h)
     else: wk,rk=refine({k:a.rig for k,a in actors.items()},*keys()); pickle.dump((wk,rk,dict(HITS)),open(p,'wb'))
-    return {'warden':Track(wk),'reed':Track(rk)}
+    return {'warden':Flow(Track(wk),'warden'),'reed':Flow(Track(rk),'reed')}

@@ -37,7 +37,7 @@ class Comp:
         s.puff=[fbm(256,i,5,3) for i in range(8)]; yy,xx=np.mgrid[-1:1:256j,-1:1:256j]; r=np.hypot(xx,yy); s.puff=[(np.clip(1-r*(.82+.5*p),0,1)**1.25*np.clip(p*1.7-.35,0,1)).astype(np.float32) for p in s.puff]; s.haze=fbm(1024,77,6,3); s.rn=np.stack([fbm(1024,90+i,4,6)[:,0] for i in range(10)])
         s.an={k:np.load(DATA+f'/anim_{k}.npz',allow_pickle=True) for k in ('warden','reed')}; s.bn={k:list(a['bones']) for k,a in s.an.items()}; s.M={k:a['M'] for k,a in s.an.items()}; s.parts=particles(s)
     def rays(s,f):
-        _,R,fn=view(track(f)); v,u=np.mgrid[0:H,0:W].astype(np.float32); d=np.stack([((u+.5)/W-.5)/fn,((v+.5)-H/2)/W/fn,np.ones_like(u)],-1); return d,R
+        _,R,fn=view(shot(f)); v,u=np.mgrid[0:H,0:W].astype(np.float32); d=np.stack([((u+.5)/W-.5)/fn,((v+.5)-H/2)/W/fn,np.ones_like(u)],-1); return d,R
     def bone(s,k,b,f): M=s.M[k]; f=np.clip(f,0,len(M)-1); i=int(f); j=min(i+1,len(M)-1); return M[i,s.bn[k].index(b)]*(1-f+i)+M[j,s.bn[k].index(b)]*(f-i)
     def caps(s,f):
         c=[]; B=lambda k,b:s.bone(k,b,f)[:3,3]
@@ -84,7 +84,7 @@ class Comp:
         occ=lambda z,soft=.25: np.clip((sd-z)/soft+.5,0,1)
         pic=s.dust(pic,sd,f,fogc,fl); 
         for (P,c,st,nm,age) in fl:
-            big=nm in('finish','burst2'); a=air(P,np.minimum(D,bd))*A+air(P,bd)*(1-A); pic=pic+a[...,None]*c*(1.25*st); p,z=project(P,W,H,track(f)); pic=pic+s.beams(p,z,A,D,f,nm,age)[...,None]*c*(st*.40)
+            big=nm in('finish','burst2'); a=air(P,np.minimum(D,bd))*A+air(P,bd)*(1-A); pic=pic+a[...,None]*c*(1.25*st); p,z=project(P,W,H,shot(f)); pic=pic+s.beams(p,z,A,D,f,nm,age)[...,None]*c*(st*.40)
         s.trails(pic,f,sd); s.sparks(pic,f,sd); pic=s.ash(pic,f,sd)
         # drifting haze close to the floor and light wrap from the window
         hzn=cv2.remap(s.haze,np.mod(np.mgrid[0:H,0:W][1]*.42+T*21+f*0,1023).astype(np.float32),np.mod(np.mgrid[0:H,0:W][0]*.9+T*4,1023).astype(np.float32),cv2.INTER_LINEAR); vv=np.linspace(0,1,H,dtype=np.float32)[:,None]; pic=pic*(1-.10*hzn*smooth(.35,.8,vv))[...,None]+fogc*(.16*np.clip(hzn-.35,0,1)*smooth(.30,.85,vv))[...,None]
@@ -99,7 +99,7 @@ class Comp:
         for _ in range(11): a,wd,k=g.uniform(0,2*np.pi),g.uniform(.018,.085),g.uniform(.4,1.); q=(th-a+np.pi)%(2*np.pi)-np.pi; st+=k*np.exp(-(q/wd)**2)
         st=.22+st; ray=cum*st[:,None]*np.exp(-r*3.1)*(1/(r*7+.55)); ray=cv2.GaussianBlur(ray,(0,0),2.2); o=cv2.warpPolar(ray,(W//2,H//2),(float(p[0]/2),float(p[1]/2)),mr/2*1.6,cv2.WARP_POLAR_LINEAR|cv2.WARP_FILL_OUTLIERS|cv2.WARP_INVERSE_MAP); return cv2.resize(o,(W,H))
     def sparks(s,pic,f,sd):
-        lay=np.zeros_like(pic); q=track(f)
+        lay=np.zeros_like(pic); q=shot(f)
         for e in s.parts['spark']:
             t=(f-e['f'])/24; 
             if t<-.02 or t>e['life'].max(): continue
@@ -114,7 +114,7 @@ class Comp:
         from scipy.interpolate import CubicSpline
         for hf,(nm,P,d) in HITS.items():
             if nm not in('cut1','cut2','cut3','finish') or not hf-4<=f<=hf+8: continue
-            q=track(f); w=s.bone('reed','weapon',hf); sg=1. if (P-w[:3,3])@w[:3,1]>0 else -1.; K=np.arange(hf-6,hf+4); E=np.array([[(M:=s.bone('reed','weapon',float(k)))[:3,3]+M[:3,1]*sg*1.12,M[:3,3]+M[:3,1]*sg*.86] for k in K]); C=CubicSpline(K,E)
+            q=shot(f); w=s.bone('reed','weapon',hf); sg=1. if (P-w[:3,3])@w[:3,1]>0 else -1.; K=np.arange(hf-6,hf+4); E=np.array([[(M:=s.bone('reed','weapon',float(k)))[:3,3]+M[:3,1]*sg*1.12,M[:3,3]+M[:3,1]*sg*.86] for k in K]); C=CubicSpline(K,E)
             t1=min(f+.25,hf+1.); ts=np.arange(hf-3.6,t1,.04)
             if len(ts)<4: continue
             pp,zz=project(C(ts),W,H,q); core=np.zeros((H,W),np.float32); veil=np.zeros((H,W),np.float32); k=np.exp(-(f-ts)/1.9)*smooth(hf-3.6,hf-1.2,ts)*(1-.75*smooth(hf+.2,hf+1.,ts))
@@ -124,7 +124,7 @@ class Comp:
                     pl=np.array([a+(pp[i,1]-a)*c0,b+(pp[i+1,1]-b)*c0,b+(pp[i+1,1]-b)*c1,a+(pp[i,1]-a)*c1]); one=np.zeros(0); cv2.fillConvexPoly(veil,np.int32(pl*8),float(k[i]*g),cv2.LINE_AA,3)
             lay=cv2.GaussianBlur(core,(0,0),1.3)*1.5+cv2.GaussianBlur(core,(0,0),11)*1.3+cv2.GaussianBlur(veil,(0,0),5); z=float(np.median(zz)); lay=lay*np.clip((sd-z)/.5+.8,.12,1); pic+=lay[...,None]*V(1.,.70,.30).astype(np.float32)*{'cut1':.9,'cut2':1.05,'cut3':1.25,'finish':1.6}[nm]
     def dust(s,pic,sd,f,fogc,fl):
-        q=track(f); warm=sum(st*c for (P,c,st,nm,age) in fl) if fl else np.zeros(3)
+        q=shot(f); warm=sum(st*c for (P,c,st,nm,age) in fl) if fl else np.zeros(3)
         for e in s.parts['dust']:
             t=(f-e['f'])/24
             if t<0 or t>e['life']: continue
@@ -136,7 +136,7 @@ class Comp:
             col=fogc[cy0:cy1,cx0:cx1]*e['b']+np.float32(warm)*.12; pic[cy0:cy1,cx0:cx1]=pic[cy0:cy1,cx0:cx1]*(1-a)+col*a
         return pic
     def ash(s,pic,f,sd):
-        e=s.parts['ash']; q=track(f); T=f/24; X=e['p']+e['v']*T+.05*np.sin(T*e['w']+e['ph']); lo,hi=V(-3.4,-5.7,-.1),V(3.8,6,3.6); X=lo+np.mod(X-lo,hi-lo); p,z=project(X,W,H,q); ok=(z>.22)&(p[:,0]>-30)&(p[:,0]<W+30)&(p[:,1]>-30)&(p[:,1]<H+30); coc=np.abs(1/np.maximum(z,.2)-1/4.9)*21.; r=e['r']*FN*W/np.maximum(z,.2)
+        e=s.parts['ash']; q=shot(f); T=f/24; X=e['p']+e['v']*T+.05*np.sin(T*e['w']+e['ph']); lo,hi=V(-3.4,-5.7,-.1),V(3.8,6,3.6); X=lo+np.mod(X-lo,hi-lo); p,z=project(X,W,H,q); ok=(z>.22)&(p[:,0]>-30)&(p[:,0]<W+30)&(p[:,1]>-30)&(p[:,1]<H+30); coc=np.abs(1/np.maximum(z,.2)-1/4.9)*21.; r=e['r']*FN*W/np.maximum(z,.2)
         for b0,b1,sg in ((0,1.2,1.),(1.2,3.5,2.),(3.5,8,4.5),(8,99,10.)):
             lay=np.zeros((H,W),np.float32); any_=False
             for n in np.where(ok&(coc>=b0)&(coc<b1))[0]:

@@ -8,7 +8,7 @@ def main(p,n,W=960,H=402,out='/tmp/fs/ani'):
         for k,a in A.items():
             M,_=solve(a.rig,T[k](f),k); S=a.rig.skinmats(M)
             for j,(r,b) in enumerate(a.parts): it.append((skin(r,S),r['F'],((205,212,200),(150,150,140),(150,160,150))[j] if k=='warden' else ((74,84,78),(70,160,190))[j]))
-        im,_=rast.draw(it,W,H,track(f)); P,z=project(np.c_[gx,0*gx[:,0]],W,H,track(f))
+        im,_=rast.draw(it,W,H,shot(f)); P,z=project(np.c_[gx,0*gx[:,0]],W,H,shot(f))
         for q,d in zip(P,z):
             if d>.2 and 0<=q[0]<W and 0<=q[1]<H and (im[int(q[1]),int(q[0])]==(46,52,46)).all(): cv2.circle(im,(int(q[0]),int(q[1])),1,(96,112,96),-1)
         cv2.imwrite(f'{out}/{f:04d}.png',im)
