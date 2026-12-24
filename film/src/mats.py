@@ -59,6 +59,7 @@ def noise(nt,p,scale,detail=2.,rough=.5,dist=0.,color=False):
 def attr(nt,name,vecq=True,typ='GEOMETRY'):
     n=nt.nodes.new('ShaderNodeAttribute'); n.attribute_name=name; n.attribute_type=typ; return Vv(nt,n.outputs['Vector']) if vecq else S(nt,n.outputs['Fac'])
 _img={}
+FOG=True   # off for the fighters' own pass: their fog is added in compositing from the depth
 def image(nt,name,uv,nc=True,color=False):
     n=nt.nodes.new('ShaderNodeTexImage'); 
     if name not in _img: _img[name]=bpy.data.images.load(TEX+name+'.jpg')
@@ -103,7 +104,8 @@ def fog_group():
 def new(name): 
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); return m,nt
 def finish(nt,sh,alpha=None):
-    f=nt.nodes.new('ShaderNodeGroup'); f.node_tree=bpy.data.node_groups['Fog']; nt.links.new(sh,f.inputs[0]); o=nt.nodes.new('ShaderNodeOutputMaterial'); r=f.outputs[0]
+    o=nt.nodes.new('ShaderNodeOutputMaterial'); r=sh
+    if FOG: f=nt.nodes.new('ShaderNodeGroup'); f.node_tree=bpy.data.node_groups['Fog']; nt.links.new(sh,f.inputs[0]); r=f.outputs[0]
     if alpha is not None: t=nt.nodes.new('ShaderNodeBsdfTransparent'); x=nt.nodes.new('ShaderNodeMixShader'); lk(nt,alpha,x.inputs[0]); nt.links.new(t.outputs[0],x.inputs[1]); nt.links.new(r,x.inputs[2]); r=x.outputs[0]
     nt.links.new(r,o.inputs[0])
 def pbr(nt,col,rough,metal=0.,bump=None,bd=.002,spec=.5,sheen=0.,emis=None,alpha=None,sub=None,coat=0.):
@@ -157,13 +159,13 @@ def build_all():
             t1=image(nt,'dirty_concrete_diff',uv*.62); d1=image(nt,'rock_boulder_dry_disp',uv*.8); cr=image(nt,'cracked_concrete_disp',uv*.5); deb=image(nt,'concrete_debris_disp',uv*1.25); dc=image(nt,'concrete_debris_diff',uv*1.25)
             wet=(A[0]+(n2-.5)*.7-A[1]*.2).sstep(.42,.62); dust=(n1*1.2+(n2-.5)*.7+A[1]*.35).sstep(.52,.80)*(1.-wet)
             v=(t1*.55+.10)*lerp(const(nt,.72),const(nt,1.15),A[2]); col=mixc(nt,dust,mixc(nt,v.sat(),(.030,.031,.028),(.34,.34,.30)),mixc(nt,dc.sat(),(.05,.05,.042),(.42,.41,.36))); col=mixc(nt,A[1]*.85,col,(.008,.008,.007)); col=mixc(nt,wet*.72,col,(.010,.012,.011))
-            h=lerp(d1*.8+cr*.8+n2*.25,deb*1.6,dust)*(1.-wet*.93); pbr(nt,col,lerp(.72-t1*.18,const(nt,.07)+n2*.10,wet),0.,h,.011,spec=.5)
+            grit=noise(nt,P,1.7,6.,.68); col=mixc(nt,(grit*1.5-.32+(n1-.5)*.9).sat(),mixc(nt,.88,col,(.012,.013,.012)),mixc(nt,.60,col,(.030,.032,.029))); h=lerp(d1*.8+cr*.8+n2*.25,deb*1.6,dust)*(1.-wet*.93); pbr(nt,col,lerp(.72-t1*.18,const(nt,.07)+n2*.10,wet),0.,h,.011,spec=.5)
         else:
             q=.45 if not rub else .9; t1=image(nt,'quarry_wall_diff' if not rub else 'rock_boulder_dry_diff',uv*q); d1=image(nt,'quarry_wall_disp' if not rub else 'rock_boulder_dry_disp',uv*q); d2=image(nt,'rock_boulder_dry_disp',uv*.33)
             v=t1*.8+(n1-.5)*.35+(A[2]-.5)*.16; col=mixc(nt,v.sat(),(.026,.027,.024),(.40,.40,.355)); col=mixc(nt,A[1]*.6,col,(.012,.012,.011)); em=None
             if name=='pillar':   # ember cracks deep in a few piers
                 vo=nt.nodes.new('ShaderNodeTexVoronoi'); vo.feature='DISTANCE_TO_EDGE'; w3=noise(nt,P,1.3,3.,.6,color=True); lk(nt,P+(w3*(.9)),vo.inputs['Vector']); vo.inputs['Scale'].default_value=1.25; ck=S(nt,vo.outputs[0]).sstep(.028,.004)
-                patch=noise(nt,P*(1.,1.,.55),.33,2.,.5).sstep(.60,.70); px,py,pz=P.xyz(); em=vec(nt,'ember',(1.5,.16,.07))*(ck*patch*pz.sstep(.6,2.)*pz.sstep(13.,8.)*py.sstep(30.,27.))
+                patch=noise(nt,P*(1.,1.,.55),.33,2.,.5).sstep(.60,.70); px,py,pz=P.xyz(); em=vec(nt,'ember',(.95,.10,.045))*(ck*patch*pz.sstep(.6,2.)*pz.sstep(13.,8.)*py.sstep(30.,27.))
             pbr(nt,col,.80-t1*.15,0.,d1+d2*1.5+n2*.3,.03 if not rub else .02,emis=em)
         return m
     def flat(name,col,ro,metal=0.): m,nt=new(name); pbr(nt,col,ro,metal); return m
@@ -173,7 +175,7 @@ def build_all():
     R['mail']=mail(); R['black']=flat('black',(.002,.002,.002),.9); 
     m,nt=new('skin'); w,c,rn,uv,r=common(nt); n1=noise(nt,r,30.,4.,.6); pbr(nt,mixc(nt,n1,(.150,.105,.080),(.235,.165,.125)),.52,0.,noise(nt,r,420.,2.,.6),.0004); R['skin']=m
     m,nt=new('wood'); w,c,rn,uv,r=common(nt); u=uv.xyz(); g=image(nt,'dark_wood_diff',comb(nt,u[1]*.9,u[0]*4.,0.)); pbr(nt,mixc(nt,g*1.6,(.012,.008,.005),(.075,.045,.026)),.40+g*.3,0.,g,.001); R['wood']=m
-    m,nt=new('eye'); w,c,rn,uv,r=common(nt); u=uv.xyz()[0]; col=mixc(nt,u.sstep(.42,.50),mixc(nt,u.sstep(.17,.21),(.002,.002,.002),(.055,.040,.026)),(.36,.34,.31)); pbr(nt,col,.06,0.); R['eye']=m
+    m,nt=new('eye'); pbr(nt,(.80,.83,.80),.10,0.,emis=(.55,.66,.60)); R['eye']=m
     R['floor']=stone('floor',True); R['pillar']=stone('pillar'); R['rubble']=stone('rubble',rub=True)
     m,nt=new('dome'); h=nt.nodes.new('ShaderNodeEmission'); h.inputs[1].default_value=0; finish(nt,h.outputs[0]); R['dome']=m
     # effects

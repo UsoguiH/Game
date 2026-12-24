@@ -19,7 +19,9 @@ def newmesh(name,P,F,A,UV,rest=None,M=None,mlist=None,B=None,smooth_angle=40):
     ob=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(ob); return ob
 class Actor:
     def __init__(s,kind,R):
-        mod=warden if kind=='warden' else reed; s.kind=kind; s.b,m=mod.build(); extra=[(warden.sword(),'weapon'),(warden.shield(),'shield')] if kind=='warden' else [(reed.glaive(),'weapon')]; s.mesh=m.done(); s.rig=Rig(s.b,kind); s.parts=[(s.mesh,None)]+[(e.done(),b) for e,b in extra]; s.R=R; s.obs=[]; s.M=None
+        mod=warden if kind=='warden' else reed; s.kind=kind; s.b,m=mod.build(); extra=[(warden.sword(),'weapon'),(warden.shield(),'shield')] if kind=='warden' else [(reed.glaive(),'weapon')]; s.mesh=m.done(); s.rig=Rig(s.b,kind); s.parts=[(s.mesh,None)]+[(e.done(),b) for e,b in extra]; kind=='warden' and s.big(); s.R=R; s.obs=[]; s.M=None
+    def big(s):   # greatsword: longer and broader blade, same grip
+        P=s.parts[1][0]['P']; k=P[:,1]>.10; P[k,1]=.10+(P[k,1]-.10)*1.20; P[k,0]*=1.55; P[:,2]*=1.25
     def objects(s):
         for i,(r,b) in enumerate(s.parts): s.obs.append(newmesh(f'{s.kind}{i}',r['P'],r['F'],r['A'],r['UV'],M=r['M'],mlist=[s.R[n] for n in geo.MATS],B=r['B']))
     def pose(s,q): s.M=s.rig.solve(q); s.S=s.rig.skinmats(s.M); s.X=[skin(r,s.S) for r,_ in s.parts]; return s

@@ -43,15 +43,15 @@ class Rig:
         pn=pc+Rc@o('neck','chest'); put('neck',Rn,pn); put('head',Rh,pn+Rn@o('head','neck'))
         ov={}
         # weapon
-        W=wmat(V(q['wx'],q['wy'],q['wz']),q['waz'],q['wel'],G('wroll',0.)); M['weapon']=W; wd=W[:3,1]
+        W=q['Wm'] if 'Wm' in q else wmat(V(q['wx'],q['wy'],q['wz']),q['waz'],q['wel'],G('wroll',0.)); M['weapon']=W; wd=W[:3,1]
         tg={}
         if s.k=='reed': 
             tg['R']=(W[:3,3]+wd*G('gR',-.26),wd*G('tR',1.)); tg['L']=(W[:3,3]+wd*G('gL',.26),-wd*G('tL',1.)); M['shield']=np.eye(4)
         else:
-            tg['R']=(W[:3,3],wd); Sh=smat(V(q['sx'],q['sy'],q['sz']),q['saz'],G('sel',0.),G('sroll',0.)); M['shield']=Sh; tg['L']=(Sh[:3,3]-Sh[:3,2]*.052-Sh[:3,0]*.0+Sh[:3,1]*.0,Sh[:3,1])
+            tg['R']=(W[:3,3],wd); Sh=q['Sm'] if 'Sm' in q else smat(V(q['sx'],q['sy'],q['sz']),q['saz'],G('sel',0.),G('sroll',0.)); M['shield']=Sh; tg['L']=(Sh[:3,3]-Sh[:3,2]*.052-Sh[:3,0]*.0+Sh[:3,1]*.0,Sh[:3,1])
         s.tg=tg
-        if G('freeR'): # hand let go of the weapon: explicit target
-            tg['R']=(V(q['hrx'],q['hry'],q['hrz']),nrm(V(.2,-1,.2)))
+        for S_,k_ in (('R','frR'),('L','frL')):   # a hand that has let go of the shaft
+            if G(k_,0.)>0: a_,b_=tg[S_]; tg[S_]=(a_*(1-q[k_])+V(*q['h'+S_])*q[k_],b_)
         for S,sg in (('L',1),('R',-1)):
             sh0=pc+Rc@o('clav.'+S,'chest'); d0=Rc@o('shoulder.'+S,'clav.'+S); grip,ax=tg[S]
             t=nrm(grip-(sh0+d0)); up=Rc[:,2]; rise=np.clip(t@up+.15,0,1.1)*24; fw=np.clip(t@(-Rc[:,1]),-1,1)*13-2; Rk=rot(up,-sg*fw)@rot(-Rc[:,1],-sg*rise)

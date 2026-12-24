@@ -19,7 +19,7 @@ def build():
     body_patch(m,b,'cloth',.002,(dom(['belly','chest','pelvis','clav.L','clav.R','neck']+[f'{a}.{s}' for a in('uarm','thigh') for s in 'LR'])>.4))
     body_patch(m,b,'cloth',.005,(dom([f'{a}.{s}' for a in('farm','farm2') for s in 'LR'])>.4)); body_patch(m,b,'cloth',.004,dom(['shin.L','shin.R'])>.4)
     body_patch(m,b,'glove',.003,(dom(['hand.L','hand.R'])>.3)); pass
-    body_patch(m,b,'skin',.0,(dom(['head','neck'])>.5)&(b.v[:,2]>1.54)); hz=(dom(['head','neck'])>.5); body_patch(m,b,'hood',.010,hz&((b.v[:,2]>1.632)|(b.v[:,1]>.01)|(b.v[:,2]<1.52)))
+    body_patch(m,b,'skin',.0,(dom(['head','neck'])>.5)&(b.v[:,2]>1.54)); hz=(dom(['head','neck'])>.5); body_patch(m,b,'hood',.010,hz&((b.v[:,2]>1.632)|(b.v[:,1]>.01)|(b.v[:,2]<1.575)))
     # eyes
     for g in ('helper-l-eye','helper-r-eye'):
         F=[f for f,q in zip(b.f,b.g) if q==g]; ix=np.unique(sum(F,[])); mp={a:i for i,a in enumerate(ix)}; P=b.v[ix]; c=P.mean(0); 
