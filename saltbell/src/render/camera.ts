@@ -57,11 +57,11 @@ export class DuelCamera {
     if (this.close && this.projected) {
       // The same place, a long lens: the world behind stacks up and melts.
       cam.position.copy(HOME);
-      this.look.set(mx, 1.36, mz);
+      this.look.set(mx, 1.50, mz);
       this.focus.set(mx, 1.4, mz);
       this.aperture = 0.024;
       this.stop = 0.88;
-      const v = (15.5 - 1.5 * Math.min(1, this.pushIn += dt * 0.6)) * THREE.MathUtils.DEG2RAD;
+      const v = (18.0 - 1.6 * Math.min(1, this.pushIn += dt * 0.6)) * THREE.MathUtils.DEG2RAD;
       cam.fov = Math.max(v, 2 * Math.atan(Math.tan(v * 0.62) / cam.aspect)) * THREE.MathUtils.RAD2DEG;
       this.follow.set(clamp(mx * 0.35, -0.35, 0.35), 0, clamp(mz * 0.2, -0.3, 0.3));
     } else if (this.close) {

@@ -6,9 +6,11 @@ import type { Body } from './body';
 import { Cues, type ClipMarks } from './cues';
 import { Layers } from './layers';
 import { Planter } from './planter';
-import { Skirt, type Capsule } from './skirt';
+import { NET, Skirt, type Capsule } from './skirt';
 
-export interface ActorInfo { columns: number; rows: number; tips: number[][]; grips: Record<'L' | 'R', { pos: number[]; dir: number[] }>; lamp: number[]; face: number[] }
+export interface ActorInfo { columns: number; rows: number; tips: number[][]; grips: Record<'L' | 'R', { pos: number[]; dir: number[] }>; lamp: number[]; face: number[]; cape?: { columns: number; rows: number; tips: number[][] } | null }
+/** One sheet of hanging cloth: the bone it hangs from, and each of its own bones with its place in the list of points. */
+interface Hanging { cloth: Skirt; from: number; hem: [number, number][] }
 export interface ActorModel { rig: THREE.Object3D; heads: THREE.Vector3[]; bones: THREE.Bone[] }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
@@ -52,8 +54,12 @@ export class Actor implements Body {
   readonly skeleton: THREE.Skeleton;
   /** x, y, z: how far each loose plate hangs off; w: 0 once it has been torn away. */
   readonly plates = [new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0, 0, 0, 1)];
-  /** Effort, pain, blink. */
-  readonly face = [0, 0, 0];
+  /** How hard the light in the helmet burns: 1 at rest. */
+  burn = 1;
+  /** How far the tips of the mane hang away from where they were set, in the world. */
+  readonly drift = V();
+  /** Where seawater runs out of the armour: elbows, wrists, knees, hips. */
+  readonly joints = Array.from({ length: 9 }, () => V());
   readonly hot = { value: 0 };
   readonly previousBones: THREE.DataTexture;
   thrown: Partial<Record<PlateSlot, THREE.Mesh>> = {};
@@ -69,10 +75,12 @@ export class Actor implements Body {
   private readonly grips: Record<'L' | 'R', { pos: THREE.Vector3; dir: THREE.Vector3 }>;
   private readonly cues: Cues;
   private readonly layers: Layers;
-  private readonly skirt: Skirt;
+  private readonly hanging: Hanging[];
   private readonly legs: Capsule[];
-  /** Skirt bones, each with its place in the skirt's list of points. */
-  private readonly hem: [number, number][] = [];
+  private readonly trunk: Capsule[];
+  private readonly lag = V(NaN);
+  private readonly lagV = V();
+  private heat = 1;
   private readonly solid: number[];
   private readonly weaponAt = V();
   private readonly weaponTurn = Q();
@@ -85,7 +93,6 @@ export class Actor implements Body {
   private fall = 0;
   private bite = 0;
   private bob = 0;
-  private blinkAt = 2;
   private fresh = true;
   private dt = 0;
   private time = 0;
@@ -99,7 +106,7 @@ export class Actor implements Body {
     this.parent = bones.map((b) => bones.indexOf(b.parent as THREE.Bone));
     this.pos = heads.map((h) => h.clone());
     this.rot = heads.map(() => Q());
-    this.body = bones.map((_, i) => i).filter((i) => !/^(skirt|weapon)/.test(bones[i].name));
+    this.body = bones.map((_, i) => i).filter((i) => !/^(skirt|cape|weapon)/.test(bones[i].name));
     this.solid = [...this.body, this.ix.weapon];
     this.steps = ['stepL', 'stepR'].map((n) => model.rig.getObjectByName(n)!);
     this.skeleton = new THREE.Skeleton(bones, heads.map((h) => new THREE.Matrix4().makeTranslation(-h.x, -h.y, -h.z)));
@@ -117,16 +124,23 @@ export class Actor implements Body {
     this.faceRest = V().fromArray(info.face);
     this.cues = new Cues(who, marks);
     this.layers = new Layers(model.rig, clips, marks, who);
-    const rest: THREE.Vector3[] = [];
-    for (let c = 0; c < info.columns; c++) { for (let k = 0; k < info.rows; k++) { const b = this.ix[`skirt${c}_${k}`]; this.hem.push([b, rest.length]); rest.push(heads[b].clone()); } rest.push(V().fromArray(info.tips[c])); }
-    this.skirt = new Skirt(rest, info.columns, info.rows, scale);
+    const hang = (name: string, from: string, w: { columns: number; rows: number; tips: number[][] }, weave?: typeof NET): Hanging => {
+      const rest: THREE.Vector3[] = [], hem: Hanging['hem'] = [];
+      for (let c = 0; c < w.columns; c++) { for (let k = 0; k < w.rows; k++) { const b = this.ix[`${name}${c}_${k}`]; hem.push([b, rest.length]); rest.push(heads[b].clone()); } rest.push(V().fromArray(w.tips[c])); }
+      return { cloth: new Skirt(rest, w.columns, w.rows, scale, weave), from: this.ix[from], hem };
+    };
+    this.hanging = [hang('skirt', 'hips', info)];
+    if (info.cape) this.hanging.push(hang('cape', 'spine3', info.cape, NET));
     const capsule = (r: number): Capsule => ({ a: V(), b: V(), r: r * scale });
     this.legs = [capsule(0.135), capsule(0.092), capsule(0.135), capsule(0.092)];
+    this.trunk = [...this.legs, capsule(0.165)];
   }
 
   get feet(): readonly { at: THREE.Vector3 }[] { return this.planter.feet; }
-  /** Extra heading for the clash close-up, which is staged side on so both faces show. */
+  /** Extra heading for the clash close-up, which is staged side on so both helmets show. */
   turned = 0;
+  /** In that shot: the heading his head is brought to, and how firmly. */
+  readonly glance = { yaw: 0, hold: 0 };
   /** Feet the legs could not reach last frame. */
   private readonly short = [false, false];
   /** How far, and to which side, the blade is being held off the other man, and where he stood when his bones were last set. */
@@ -152,7 +166,7 @@ export class Actor implements Body {
   setHot(on: boolean): void { this.hot.value = on ? 1 : 0; }
 
   /** After a cut in time or place: nothing carries over. */
-  reset(): void { this.fresh = true; this.planter.reset(); this.skirt.reset(); this.layers.reset(); this.kick.set(0, 0); this.kickV.set(0, 0); this.fall = 0; this.shift.set(0, 0, 0); this.off.set(0, 0, 0); this.onSide = 0; this.short.fill(false); }
+  reset(): void { this.fresh = true; this.planter.reset(); this.hanging.forEach((h) => h.cloth.reset()); this.lag.set(NaN, 0, 0); this.layers.reset(); this.kick.set(0, 0); this.kickV.set(0, 0); this.fall = 0; this.shift.set(0, 0, 0); this.off.set(0, 0, 0); this.onSide = 0; this.short.fill(false); }
 
   update(duel: Duel, f: Fighter, x: number, z: number, t: number, time: number, dt: number, still: boolean): void {
     this.pose(duel, f, x, z, t, time, dt, still);
@@ -186,7 +200,7 @@ export class Actor implements Body {
     this.weaponAt.x -= this.kick.x * 0.10;
     if (f.state === 'clash') {
       const own = f.id === 'player' ? 1 : -1, c = duel.clash, free = 0.6 - c.value * 0.5 * own;
-      // The hands stay below the chin: this is the one shot that is about the faces.
+      // The hands stay below the chin: this is the one shot that is about the helmets.
       this.want.set(-c.push.x * own * free * 0.16, c.push.y * free * (c.push.y > 0 ? 0.03 : 0.10) - 0.10, 0.03);
     } else this.want.set(0, 0, 0);
     this.shift.lerp(this.want, 1 - Math.exp(-dt * 9));
@@ -261,6 +275,7 @@ export class Actor implements Body {
     this.chestAt.set(0, 0.17, 0.10).applyMatrix4(bones[ix.spine3].matrixWorld);
     this.lampAt.copy(this.lampRest).sub(this.heads[ix.hips]).applyMatrix4(bones[ix.hips].matrixWorld);
     this.faceAt.copy(this.faceRest).sub(this.heads[ix.head]).applyMatrix4(bones[ix.head].matrixWorld);
+    JOINTS.forEach((n, i) => { this.joints[i].copy(this.pos[ix[n]]).applyMatrix4(this.root.matrixWorld); });
     this.express();
   }
 
@@ -273,6 +288,7 @@ export class Actor implements Body {
       rot[i].multiplyQuaternions(rot[p], b.quaternion);
       if (i === ix.spine2 || i === ix.spine3) rot[i].premultiply(qa.setFromEuler(EU.set(this.kick.y * -0.16, -this.kick.x * 0.22, this.kick.x * 0.20)));
       if (i === ix.head) rot[i].premultiply(qa.setFromEuler(EU.set(this.kick.y * 0.20, this.kick.x * 0.25, -this.kick.x * 0.15)));
+      if (this.turned && (i === ix.head || i === ix.neck)) rot[i].slerp(qa.setFromEuler(EU.set(0.08, this.glance.yaw, 0)), this.glance.hold * (i === ix.head ? 1 : 0.5));
       pos[i].subVectors(heads[i], heads[p]).applyQuaternion(rot[p]).add(pos[p]);
     }
   }
@@ -308,9 +324,10 @@ export class Actor implements Body {
       qb.copy(toe).multiply(qa.setFromAxisAngle(X, heel));
       if (heel > 0) { D.subVectors(heads[toeBone], heads[l.c]); foot.add(E.copy(D).applyQuaternion(toe)).sub(E.copy(D).applyQuaternion(qb)); }       // Roll over the ball of the foot, which stays put.
       C.set(i ? -0.14 : 0.14, 0, 1).applyQuaternion(qc.identity().slerp(toe, 0.75));
-      A.copy(foot);
+      D.copy(foot);      // Not A or B: `bend` works in those.
       bend(hip, foot, l.l1, l.l2, C, pos[l.b]);
-      this.short[i] = A.distanceToSquared(foot) > 1e-6;
+      this.short[i] = D.distanceToSquared(foot) > 1e-6;
+      if (this.short[i]) this.planter.lift(i);      // Pulled off its mark, so it is already on its way: a foot never drags.
       pos[l.c].copy(foot);
       this.lay(l, E.copy(l.hinge).applyQuaternion(toe));
       this.rot[l.c].copy(qb);
@@ -372,32 +389,41 @@ export class Actor implements Body {
   }
 
   private cloth(): void {
-    const { ix, pos, skirt, heads } = this, world = this.root.matrixWorld, bones = this.skeleton.bones, legs = this.legs;
+    const { ix, pos, heads } = this, world = this.root.matrixWorld, bones = this.skeleton.bones, legs = this.legs;
     ([['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']] as const).forEach((n, i) => {
       const [a, b, c] = n.map((k) => ix[k]);
       legs[i * 2].a.copy(pos[a]).applyMatrix4(world); legs[i * 2].b.copy(pos[b]).applyMatrix4(world);
       legs[i * 2 + 1].a.copy(legs[i * 2].b); legs[i * 2 + 1].b.copy(pos[c]).applyMatrix4(world);
     });
-    const hips = m2.copy(bones[ix.hips].matrixWorld).multiply(m1.makeTranslation(A.copy(heads[ix.hips]).negate()));
-    skirt.update(this.dt, hips, legs, this.time);
-    const turnHips = qb.multiplyQuaternions(this.root.quaternion, this.rot[ix.hips]);
-    for (const [i, n] of this.hem) {
-      const p = skirt.points[n];
-      A.subVectors(skirt.rest[n + 1], skirt.rest[n]).normalize().applyQuaternion(turnHips);
-      B.subVectors(skirt.points[n + 1], p).normalize();
-      bones[i].matrixWorld.compose(p, qa.setFromUnitVectors(A, B).multiply(turnHips), C.setScalar(this.scale));
+    this.trunk[4].a.copy(pos[ix.hips]).applyMatrix4(world); this.trunk[4].b.copy(pos[ix.spine3]).applyMatrix4(world);
+    for (const { cloth, from, hem } of this.hanging) {
+      const at = m2.copy(bones[from].matrixWorld).multiply(m1.makeTranslation(A.copy(heads[from]).negate()));
+      cloth.update(this.dt, at, from === ix.hips ? legs : this.trunk, this.time);
+      const turn = qb.multiplyQuaternions(this.root.quaternion, this.rot[from]);
+      for (const [i, n] of hem) {
+        const p = cloth.points[n];
+        A.subVectors(cloth.rest[n + 1], cloth.rest[n]).normalize().applyQuaternion(turn);
+        B.subVectors(cloth.points[n + 1], p).normalize();
+        bones[i].matrixWorld.compose(p, qa.setFromUnitVectors(A, B).multiply(turn), C.setScalar(this.scale));
+      }
     }
   }
 
-  /** Effort while striking, pain when hurt, and a blink now and then. */
+  /** There is no face to read, so the fire in the helmet says it: it flares with effort and gutters with pain. Behind it, the mane trails. */
   private express(): void {
-    const s = this.state, want = [s === 'strike' || s === 'clash' ? 1 : s === 'windup' ? 0.75 : s === 'parry' || s === 'brace' ? 0.65 : 0.08, s === 'stagger' ? 0.8 : s === 'finisher' && this.fall >= 0 && this.id === 'enemy' ? 0.6 : Math.min(1, this.kickV.length() * 0.25)];
-    const k = 1 - Math.exp(-this.dt * 14);
-    this.face[0] += (want[0] - this.face[0]) * k;
-    this.face[1] += (want[1] - this.face[1]) * k;
-    this.blinkAt -= this.dt;
-    if (this.blinkAt < -0.16) this.blinkAt = 1.6 + ((this.time * 7.31) % 1) * 3.4;
-    this.face[2] = this.blinkAt < 0 ? Math.sin((-this.blinkAt / 0.16) * Math.PI) : 0;
+    const s = this.state, k = 1 - Math.exp(-this.dt * 14), head = this.skeleton.bones[this.ix.head].matrixWorld,
+      want = s === 'strike' || s === 'clash' ? 1.75 : s === 'windup' ? 1.45 : s === 'parry' || s === 'brace' ? 1.3 : s === 'stagger' ? 0.40 : s === 'finisher' && this.fall >= 0 && this.id === 'enemy' ? 0.12 : 1;
+    this.heat += (want * Math.max(0.25, 1 - this.kickV.length() * 0.2) - this.heat) * k;
+    this.burn = this.heat * (1 + 0.06 * Math.sin(this.time * 11.3 + this.scale * 9) + 0.05 * Math.sin(this.time * 17.9));
+    // The mane: how far its tips have fallen behind the head, and how far off plumb the head has tipped it.
+    A.set(0, 0.05, -0.12).applyMatrix4(head);
+    if (Number.isNaN(this.lag.x)) { this.lag.copy(A); this.lagV.set(0, 0, 0); }
+    const dt = Math.min(this.dt, 0.033);
+    this.lagV.addScaledVector(B.subVectors(A, this.lag), 95 * dt).multiplyScalar(Math.exp(-11 * dt));
+    this.lag.addScaledVector(this.lagV, dt);
+    B.subVectors(this.lag, A).clampLength(0, 0.20);
+    C.set(0, -1, 0).transformDirection(head);
+    this.drift.set(0, -1, 0).sub(C).multiplyScalar(0.26).add(B);
   }
 
   /** A torn plate hangs away from the body and rattles, which is the cue for the hook. */
@@ -409,6 +435,7 @@ export class Actor implements Body {
   }
 }
 const EU = new THREE.Euler(0, 0, 0, 'YXZ'), F0 = V(), F1 = V(), T0 = Q(), T1 = Q(), fz2 = V(), hintV = V(), spareV = V(), m2 = new THREE.Matrix4();
+const JOINTS = ['foarmL', 'foarmR', 'handL', 'handR', 'shinL', 'shinR', 'hips', 'uparmL', 'uparmR'];
 const BODY = [['hips', 'neck', 0.155], ['neck', 'head', 0.12], ['thighL', 'shinL', 0.085], ['thighR', 'shinR', 0.085]] as const;
 
 const a0 = V(), a1 = V(), b0 = V(), b1 = V(), u = V(), v = V(), w = V(), pa = V(), pb = V();

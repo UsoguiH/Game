@@ -70,7 +70,7 @@ class ScenePass extends Pass {
       ${NOISE}${SHADOW}${DEPTH}
       varying vec2 vUv;
       uniform highp sampler3D drift; uniform sampler2D blue;
-      uniform vec3 sunDir, sunColor, fogUp, fogLow, lamp, lampColor; uniform float time, density;
+      uniform vec3 sunDir, sunColor, fogUp, fogLow, lamp, lampColor, embersAt[2], embers[2]; uniform float time, density;
       uniform vec4 stir[4];           // Things moving through the fog: position and radius.
       float phase(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (k * sqrt(k)); }
       float thick(vec3 p) {
@@ -95,6 +95,7 @@ class ScenePass extends Pass {
           vec3 p = eye + ray * t; float s = thick(p) * dt, cut = exp(-s);
           vec3 q = lamp - p; float halo = 1.0 / (0.05 + dot(q, q));
           vec3 glow = mix(fogLow, fogUp, clamp(p.y * 0.14, 0.0, 1.0)) + sunPart * arenaSun(p) * fighterSun(p) + lampColor * halo * 0.010;
+          for (int e = 0; e < 2; e++) { vec3 w = embersAt[e] - p; glow += embers[e] * 0.0019 / (0.012 + dot(w, w)); }      // The air glows round each visor.
           light += through * (1.0 - cut) * glow; through *= cut; last = t1;
         }
         // Past the hull, one smooth integral toward the colour of the horizon.

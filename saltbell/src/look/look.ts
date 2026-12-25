@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Duel } from '../combat/duel';
 import type { Fighter, PlateSlot } from '../combat/types';
+import { Aura } from '../fx/aura';
 import { Effects, Trail } from '../fx/effects';
 import { Actor, PLATE, engage, type ActorInfo } from '../render/actor';
 import { SUN } from '../render/arena';
@@ -22,6 +23,9 @@ const SUN_COLOR = new THREE.Color(1.0, 0.60, 0.36), STAND = new THREE.Vector3(0,
 const STAGED = THREE.MathUtils.degToRad(122);
 const CAMERA = new THREE.Vector3(3.2, 1.32, 3.85);
 
+/** The fire behind the player's visor, and the cold sea light inside the Netwarden. */
+const EMBER = { player: new THREE.Vector3(1.0, 0.36, 0.075), enemy: new THREE.Vector3(0.20, 0.78, 0.60) };
+
 /** One man standing in his guard, for the look test. */
 function posing(id: Fighter['id'], x: number, z: number): Fighter {
   return { id, pos: { x, z }, state: 'idle', t: 0, dur: Infinity, why: 'swing', health: 100, maxHealth: 100, footing: 100, sinceFootingLoss: 9999, swing: null, dir: { x: 0, y: 0 }, from: { x, z }, to: { x, z } };
@@ -37,6 +41,8 @@ export class Look {
   frozen: number | null = null;
   actors!: { player: Actor; enemy: Actor };
   readonly fx: Effects;
+  private readonly aura: Aura;
+  private readonly ember = { player: { value: EMBER.player.clone() }, enemy: { value: EMBER.enemy.clone() } };
   readonly trails = { player: new Trail(0xffc48a, 0.30), enemy: new Trail(0xd6e8ef, 0.30) };
   /** Where the two weapons touch this frame, if they do. */
   contact: THREE.Vector3 | null = null;
@@ -69,13 +75,14 @@ export class Look {
       ambientUp: { value: new THREE.Vector3(0.36, 0.23, 0.33) }, ambientDown: { value: new THREE.Vector3(0.17, 0.115, 0.13) },
       fogUp: { value: new THREE.Vector3(0.23, 0.088, 0.105) }, fogLow: { value: new THREE.Vector3(0.34, 0.112, 0.078) },
       lamp: { value: this.lamp }, lampColor: { value: new THREE.Vector3(1.0, 0.50, 0.17) }, stir: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
-      flash: { value: new THREE.Vector4() }, viewBefore: { value: new THREE.Matrix4() },
+      flash: { value: new THREE.Vector4() }, viewBefore: { value: new THREE.Matrix4() }, embers: { value: [this.ember.player.value, this.ember.enemy.value] }, embersAt: { value: [new THREE.Vector3(), new THREE.Vector3()] },
       arenaMap: { value: this.arenaSun.target.depthTexture }, fighterMap: { value: this.fighterSun.target.depthTexture }, fighterDepth: { value: this.fighterSun.target.texture },
       arenaLight: { value: this.arenaSun.matrix }, fighterLight: { value: this.fighterSun.matrix }, fighterSize: { value: new THREE.Vector2(12, this.fighterSun.range) },
     };
     this.depthOnly = depthMaterial();
     this.fx = new Effects(this.scene, 2.6);
-    this.scene.add(this.trails.player.mesh, this.trails.enemy.mesh);
+    this.aura = new Aura([this.ember.player, this.ember.enemy], this.uniforms.sunColor);
+    this.scene.add(this.trails.player.mesh, this.trails.enemy.mesh, this.aura.points);
   }
 
   async load(progress: (done: number) => void): Promise<void> {
@@ -111,7 +118,7 @@ export class Look {
     this.arena = new ProjectedArena(bake(find(hull)), data, { sun: [sun, sunL, sunR], fill: [fill, fillL, fillR], sky }, this.uniforms, this.quality.samples > 0);
     this.scene.add(this.arena.group);
     this.light = env.image as ImageBitmap;
-    this.actors = { player: this.dress('player', 1, bodyA, infoA, suitA, clips, marks), enemy: this.dress('enemy', 1.12, bodyB, infoB, suitB, clips, marks) };
+    this.actors = { player: this.dress('player', 1, bodyA, infoA, suitA, clips, marks), enemy: this.dress('enemy', 1.17, bodyB, infoB, suitB, clips, marks) };
 
     const light = new THREE.DirectionalLight(SUN_COLOR, 9);
     light.position.copy(SUN);
@@ -123,22 +130,22 @@ export class Look {
     await Promise.all([this.gl.compileAsync(this.scene, this.camera), this.gl.compileAsync(this.casters, this.fighterSun.camera), this.gl.compileAsync(this.movers, this.camera)]);
   }
 
-  /** Puts one skinned fighter together: his body, his hair, his shadow and his velocity all share one skeleton. */
+  /** Puts one skinned fighter together: his body, his mane, his shadow and his velocity all share one skeleton. */
   private dress(id: Fighter['id'], scale: number, gltf: GLTF, info: ActorInfo, tex: FighterTextures, clips: GLTF, marks: Record<string, ClipMarks>): Actor {
     gltf.scene.updateMatrixWorld(true);
     const mesh = (n: string) => gltf.scene.getObjectByName(n) as THREE.SkinnedMesh, rig = gltf.scene.getObjectByName('rig')!;
     const bones = mesh('body').skeleton.bones, heads = bones.map((b) => b.getWorldPosition(new THREE.Vector3()));
     const actor = new Actor(id, scale, { rig, heads, bones }, info, clips.animations, marks), plates = { value: actor.plates };
-    const body = metres(mesh('body'), heads[0]), hair = metres(mesh('hair'), heads[0]), shade = metres(mesh('shade'), heads[0]);
+    const body = metres(mesh('body'), heads[0]), mane = mesh('hair') ? metres(mesh('hair'), heads[0]) : null, shade = metres(mesh('shade'), heads[0]);
     // glTF textures run top to bottom; ours were turned on load, so turn the coordinates to match.
     const uv = body.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-    const suit = fighterMaterial(tex, this.uniforms, { plates, hot: actor.hot }), strands = hairMaterial(this.uniforms, this.quality.samples > 0), dark = shadeMaterial(plates), speed = speedMaterial(plates, actor.previousBones, this.uniforms);
-    for (const [g, m, home] of [[body, suit, this.scene], [hair, strands, this.scene], [shade, dark, this.casters], [shade, speed, this.movers]] as const) {
+    const suit = fighterMaterial(tex, this.uniforms, { plates, hot: actor.hot, ember: this.ember[id], emberAt: { value: actor.faceAt }, soaked: { value: id === 'enemy' ? 1 : 0.42 } }), strands = hairMaterial(this.uniforms, this.quality.samples > 0, { value: actor.drift }), dark = shadeMaterial(plates), speed = speedMaterial(plates, actor.previousBones, this.uniforms);
+    for (const [g, m, home] of [[body, suit, this.scene], [mane, strands, this.scene], [shade, dark, this.casters], [shade, speed, this.movers]] as const) {
+      if (!g) continue;
       const s = new THREE.SkinnedMesh(g, m);
       s.bind(actor.skeleton, new THREE.Matrix4());
       s.frustumCulled = false;
-      if (s.morphTargetInfluences) s.morphTargetInfluences = actor.face;
       home.add(s);
       this.shades[id].push(s);
       this.garbage.push(g, m);
@@ -220,12 +227,20 @@ export class Look {
     for (const k of ['player', 'enemy'] as const) { const f = this.model[k]; this.actors[k].update(d, f, f.pos.x, f.pos.z, f.t, t, dt, false); }
   }
 
+  private get faces(): readonly [THREE.Vector3, THREE.Vector3] { return [this.actors.player.faceAt, this.actors.enemy.faceAt]; }
+  private breathe(dt: number): void {
+    const { player, enemy } = this.actors;
+    this.aura.update(dt, this.faces, [player.burn, enemy.burn], enemy.joints, [player.root.visible, enemy.root.visible], this.time);
+  }
+
   /** What every frame needs, whoever is directing it. */
   private illuminate(): void {
     const t = this.time, u = this.uniforms, { player, enemy } = this.actors, f = this.fx.light, stir = u.stir.value as THREE.Vector4[];
     u.time.value = t;
     u.lampColor.value.set(1.0, 0.50, 0.17).multiplyScalar(1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 14.7 + 1));
     this.lamp.copy(player.lampAt);
+    for (const k of ['player', 'enemy'] as const) this.ember[k].value.copy(EMBER[k]).multiplyScalar(this.actors[k].root.visible ? this.actors[k].burn : 0);
+    (u.embersAt.value as THREE.Vector3[]).forEach((v, i) => v.copy(i ? enemy.faceAt : player.faceAt));
     u.flash.value.set(f.position.x, f.position.y, f.position.z, f.intensity);
     // Bodies and blades push the fog aside.
     stir[0].set(player.root.position.x, 0.5, player.root.position.z, 0.75);
@@ -248,7 +263,7 @@ export class Look {
   fight(duel: Duel, at: Record<'player' | 'enemy', { x: number; z: number; t: number }>, ms: number, still: boolean, view: DuelCamera): void {
     const dt = ms / 1000, { player, enemy } = this.actors;
     this.time += dt;
-    // The close-up is a hard cut, so the pair can be turned about their middle on it: from the duel camera one of them would only show the back of his head.
+    // The close-up is a hard cut, so the pair can be turned about their middle on it: from the duel camera one of them would only show the back of a helmet.
     if (view.cut) for (const a of [player, enemy]) { a.reset(); a.turned = 0; }
     if (view.close) {
       const { player: p, enemy: e } = at, mx = (p.x + e.x) / 2, mz = (p.z + e.z) / 2, fw = duel.forward(duel.player), turn = Math.atan2(fw.x, fw.z),
@@ -258,10 +273,18 @@ export class Look {
       const c = Math.cos(STAGED - turn) * near, s = Math.sin(STAGED - turn) * near;
       for (const w of [p, e]) { const x = w.x - mx, z = w.z - mz; w.x = mx + x * c + z * s; w.z = mz - x * s + z * c; }
     }
+    if (view.close) {
+      // The Netwarden bows into the lock, so his head is brought up and round until the split in it shows.
+      const w = at.enemy, fw = duel.forward(duel.enemy), away = Math.atan2(this.camera.position.x - w.x, this.camera.position.z - w.z) - Math.atan2(fw.x, fw.z) - enemy.turned;
+      enemy.glance.yaw = Math.atan2(Math.sin(away), Math.cos(away)) * 0.55; enemy.glance.hold = 0.8;
+    }
     for (const k of ['player', 'enemy'] as const) this.actors[k].pose(duel, duel[k], at[k].x, at[k].z, at[k].t, this.time, dt, still);
+    this.fx.fine = view.close ? 0.36 : 1;
     this.contact = engage(player, enemy, duel, this.meet);
     player.finish();
     enemy.finish();
+    if (view.cut) this.aura.reset(this.faces);
+    this.breathe(dt);
   }
 
   shoot(view: DuelCamera, ms: number): void {
@@ -278,6 +301,7 @@ export class Look {
     this.time = this.frozen ?? this.time + dt;
     const t = this.time, cam = this.camera;
     this.place(dt);
+    this.breathe(dt);
     this.fx.update(dt);
 
     // The duel camera and its long lens share one position, which is where the arena was rendered from.
@@ -328,7 +352,7 @@ function find(gltf: GLTF): THREE.Mesh {
 
 /** Undoes the compression of a skinned mesh: its scale sits in the bind matrices, and ours are plain offsets. */
 function metres(mesh: THREE.SkinnedMesh, firstHead: THREE.Vector3): THREE.BufferGeometry {
-  const g = mesh.geometry, back = new THREE.Matrix4().makeTranslation(firstHead).multiply(mesh.skeleton.boneInverses[0]), size = new THREE.Matrix3().setFromMatrix4(back), out = new THREE.BufferGeometry(), v = new THREE.Vector3();
+  const g = mesh.geometry, back = new THREE.Matrix4().makeTranslation(firstHead).multiply(mesh.skeleton.boneInverses[0]), out = new THREE.BufferGeometry(), v = new THREE.Vector3();
   const plain = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, fix?: (v: THREE.Vector3) => void) => {
     const b = new Float32Array(a.count * a.itemSize);
     for (let i = 0; i < a.count; i++) {
@@ -342,7 +366,6 @@ function metres(mesh: THREE.SkinnedMesh, firstHead: THREE.Vector3): THREE.Buffer
     else out.setAttribute(name, plain(a, k === 'position' ? (p) => p.applyMatrix4(back) : undefined));
   }
   out.setIndex(g.index);
-  if (g.morphAttributes.position) { out.morphAttributes.position = g.morphAttributes.position.map((a) => plain(a, (p) => p.applyMatrix3(size))); out.morphTargetsRelative = true; }
   return out;
 }
 

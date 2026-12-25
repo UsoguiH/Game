@@ -55,17 +55,25 @@ def skeleton(g, rig):
     for b, p in zip(B, rig['parent']):
         if p: g.j['nodes'][ix[p]].setdefault('children', []).append(ix[b])
     g.j['nodes'].append(dict(name='rig', children=[i for i, p in enumerate(rig['parent']) if not p] + [len(B), len(B) + 1])); g.j['scenes'][0]['nodes'].append(len(g.j['nodes']) - 1); return ix, H
+def whole_plates(v, f, mark):
+    """Each loose piece of the shadow stand-in belongs to one plate or to none, or a torn plate would drag triangles across the arena."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, same = np.unique(np.round(v, 5), axis=0, return_inverse=True); t = same.ravel()[f.reshape(-1, 3)]; e = np.r_[t[:, :2], t[:, 1:]]; n, c = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(same.max() + 1,) * 2), directed=False); c = c[same.ravel()]; votes = np.zeros((n, 4)); np.add.at(votes, (c, np.round(mark).astype(int)), 1); return votes.argmax(1)[c].astype('f4')
 def fighter(who):
-    for n, q in (('color', 90), ('orm', 84), ('normal', 90)): im = Image.open(f'{S}/{who}_{n}.png').convert('RGB'); save(np.asarray(im if who == 'ivara' else im.resize((2048, 2048), 3)), f'{who}_{n}', q, True)
+    for n, q in (('color', 90), ('orm', 84), ('normal', 90)): im = Image.open(f'{S}/{who}_{n}.png').convert('RGB'); save(np.asarray(im), f'{who}_{n}', q, True)
     d = np.load(f'{S}/{who}.npz'); rig = json.load(open(f'{S}/{who}_rig.json')); g = Gltf(); ix, H = skeleton(g, rig); ib = np.tile(np.eye(4, dtype='f4'), (len(H), 1, 1)); ib[:, 3, :3] = -H; g.j['skins'] = [dict(joints=list(range(len(H))), inverseBindMatrices=g.put(ib.reshape(-1, 16), 'MAT4'))]; g.j['meshes'] = []
     for m in ('body', 'hair', 'shade'):
-        a = {k[len(m) + 2:]: d[k] for k in d.files if k.startswith(m + '__')}; at = dict(POSITION=g.put(a['v'], 'VEC3', 34962, bounds=True), JOINTS_0=g.put(a['j'].astype('u2'), 'VEC4', 34962), WEIGHTS_0=g.put(a['w'], 'VEC4', 34962))
+        if m + '__v' not in d.files: continue
+        a = {k[len(m) + 2:]: d[k] for k in d.files if k.startswith(m + '__')}
+        if m == 'shade': z = whole_plates(a['v'], a['f'], a['mask'][:, 2]); print(who, 'shadow marks put right', int((z != a['mask'][:, 2]).sum())); a['mask'] = np.c_[a['mask'][:, :2], z].astype('f4')
+        at = dict(POSITION=g.put(a['v'], 'VEC3', 34962, bounds=True), JOINTS_0=g.put(a['j'].astype('u2'), 'VEC4', 34962), WEIGHTS_0=g.put(a['w'], 'VEC4', 34962))
         for k, n in (('n', 'NORMAL'), ('uv', 'TEXCOORD_0'), ('mask', '_MASK'), ('tint', '_TINT'), ('along', '_ALONG')):
             if k in a: at[n] = g.put(a[k], f'VEC{a[k].shape[1]}', 34962)
         pr = dict(attributes=at, indices=g.put(a['f'], 'SCALAR', 34963)); faces = [f for f in rig['faces'] if 'm_' + f in a]
         if faces: pr['targets'] = [dict(POSITION=g.put(a['m_' + f], 'VEC3', 34962, bounds=True)) for f in faces]
         g.j['meshes'].append(dict(name=m, primitives=[pr], **(dict(weights=[0.] * len(faces), extras=dict(targetNames=faces)) if faces else {}))); g.j['nodes'].append(dict(name=m, mesh=len(g.j['meshes']) - 1, skin=0)); g.j['scenes'][0]['nodes'].append(len(g.j['nodes']) - 1); print(who, m, len(a['v']), 'points', len(a['f']) // 3, 'triangles')
-    g.save(f'{S}/{who}_raw.glb'); json.dump({**{k: rig[k] for k in ('columns', 'rows', 'lamp', 'face', 'waist', 'eyes')}, 'tips': np.round(rig['tips'], 4).tolist(), 'grips': rig['grips']}, open(f'{D}/{who}.json', 'w'))
+    g.save(f'{S}/{who}_raw.glb'); json.dump({**{k: rig[k] for k in ('columns', 'rows', 'lamp', 'face', 'waist', 'cape')}, 'tips': np.round(rig['tips'], 4).tolist(), 'grips': rig['grips']}, open(f'{D}/{who}.json', 'w'))
 def motion():
     d = np.load(f'{S}/clips.npz'); t = json.load(open(f'{S}/clips.json')); rig = json.load(open(f'{S}/ivara_rig.json')); g = Gltf(); ix, H = skeleton(g, rig); n_ = len(H); g.j['animations'] = []; times = {}
     for name, c in t['clips'].items():

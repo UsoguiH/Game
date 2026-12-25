@@ -19,18 +19,23 @@ export class Planter {
 
   reset(): void { for (const f of this.feet) { f.at.x = NaN; f.moving = false; } }
 
+  /** The leg came up short: the foot leaves the ground now, and lands where `step` next wants it. */
+  lift(i: 0 | 1): void { const f = this.feet[i]; if (!f.moving) this.leave(f, STEP); }
+
+  private leave(foot: Foot, err: number): void {
+    foot.moving = true;
+    foot.from.copy(foot.at);
+    foot.fromYaw = foot.yaw;
+    foot.t = 0;
+    foot.dur = THREE.MathUtils.clamp(0.24 - err * 0.16, 0.09, 0.2);
+  }
+
   /** `must`: the leg can no longer reach where the foot is standing. */
   step(i: 0 | 1, want: THREE.Vector3, yaw: number, dt: number, must = false): void {
     const foot = this.feet[i], other = this.feet[1 - i];
     if (Number.isNaN(foot.at.x)) { foot.at.copy(want).setY(0); foot.yaw = yaw; }
     const err = Math.hypot(foot.at.x - want.x, foot.at.z - want.z) + Math.abs(turn(yaw - foot.yaw)) * 0.12;
-    if (!foot.moving && (must || err > (other.moving ? LEAP : STEP))) {
-      foot.moving = true;
-      foot.from.copy(foot.at);
-      foot.fromYaw = foot.yaw;
-      foot.t = 0;
-      foot.dur = THREE.MathUtils.clamp(0.24 - err * 0.16, 0.09, 0.2);
-    }
+    if (!foot.moving && (must || err > (other.moving ? LEAP : STEP))) this.leave(foot, err);
     if (!foot.moving) return;
     foot.t += dt;
     const k = Math.min(1, foot.t / foot.dur), e = k * k * (3 - 2 * k);

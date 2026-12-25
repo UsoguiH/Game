@@ -8,6 +8,8 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 export class Effects {
   readonly light = new THREE.PointLight(0xffa860, 0, 14, 1.6);
   reducedFlash = false;
+  /** Sparks are drawn finer through the long lens, or they would hide the fighters. */
+  fine = 1;
   private readonly sparks: THREE.InstancedMesh;
   private readonly dust: THREE.InstancedMesh;
   private readonly s = new Float32Array(SPARKS * 8); // position, velocity, age, life
@@ -123,7 +125,7 @@ export class Effects {
       const left = 1 - s[i + 6] / s[i + 7];
       tmp.position.set(s[i], s[i + 1], s[i + 2]);
       tmp.lookAt(v.add(tmp.position));
-      tmp.scale.set(0.5 + left, 0.5 + left, 0.012 + sp * 0.026);
+      tmp.scale.set((0.5 + left) * this.fine, (0.5 + left) * this.fine, (0.012 + sp * 0.026) * this.fine);
       tmp.updateMatrix();
       this.sparks.setMatrixAt(n, tmp.matrix);
       // White to orange to dark.

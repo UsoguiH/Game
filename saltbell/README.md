@@ -2,7 +2,7 @@
 
 A one-on-one sword-duel game for the browser. Three.js and WebGL 2, TypeScript, Vite.
 
-**Stage 4 of 10: the Netwarden.** The first enemy now has his own moves, footwork, habits and three phases. He still wears a placeholder body until Stage 5. "Look test" on the title screen, or `#look` in the address, shows the figure, the face and each layer of the picture. Add `?box` to the address for the old grey box, which also takes over if the models cannot be loaded.
+**Stage 5 of 10: final characters.** Both fighters are closed in full helmets and plate, with moving cloth, a mane, wet metal and light behind the visors. "Look test" on the title screen, or `#look` in the address, shows the figure, the helmet and each layer of the picture. Add `?box` to the address for the old grey box, which also takes over if the models cannot be loaded.
 
     npm install
     npm run dev      # play at the address it prints
@@ -53,18 +53,18 @@ The rules own the clock; the picture follows it.
 2. **Layers.** Lower and upper body are separate `AnimationMixer` actions with 80 to 150 ms cross-fades (`render/layers.ts`).
 3. **Feet.** A foot is planted in the world and only moves by stepping (`render/planter.ts`). Two-bone IK carries the hip, knee and rolling heel.
 4. **Hands and blade.** The shaft leads and both hands are fitted to it. It is run through the hands until the tip reaches its target, brought onto the other weapon for parries, blocks and clashes, and held off both bodies the rest of the time (`render/actor.ts`).
-5. **Coat.** Ten chains of cloth points that collide with the legs (`render/skirt.ts`).
+5. **Coat and net.** Ten chains of cloth points for the coat, which collide with the legs, and nine for the Netwarden's cape, which collide with his body and drag on the sand (`render/skirt.ts`).
 6. **Clash.** A hard cut to a long lens. The arena is a render seen from one place, so the camera stays there and the pair is turned side on to it instead.
 
 ## Look test
 
-Buttons switch between the duel camera, the whole figure and the face. "Layers" turns each effect on and off, sets fog and exposure, and shows frame time and draw calls.
+Buttons switch between the duel camera, the whole figure and the helmet. "Layers" turns each effect on and off, sets fog and exposure, and shows frame time and draw calls.
 
 How the picture is made, in order:
 
 1. **Arena.** `public/look/ribs.glb` (simplified geometry) wears Cycles renders projected from the duel camera and one camera 1.15 m to each side. Sun and sky are separate renders, so a fighter's live shadow removes only sunlight. Nets and ropes are live geometry; the render holds their shadows.
 2. **Sun.** Two depth maps from one light: the arena once, the fighters every frame. The fog, the arena and the fighter all read both.
-3. **Fighters.** One material: normal, roughness and metal maps, light bleed and a second highlight on skin, light through canvas, a rim that vanishes in shadow, and a lantern.
+3. **Fighters.** One material: normal, roughness and metal maps, seawater running down the plate, light through canvas, a rim that vanishes in shadow, a lantern, and the fire in each helmet, which also lights the metal and the fog around it. There is no face to read, so that fire flares with effort and gutters with pain. The mane bends in its own shader. Sparks, vapour and dripping water are one draw call (`fx/aura.ts`).
 4. **Post.** Linear HDR, contact shadow at half size, fog at quarter size (24 steps, 12 on phones), motion blur, focus, bloom, AgX once, 3D grade, SMAA, grain.
 
 Motion blur has two sources: the camera, from depth, and the fighters, from a half-size velocity buffer drawn with this frame's bones and the last frame's.
@@ -78,7 +78,8 @@ A screen held upright shows a square picture, because the arena render ends ther
     python blender/arena_ribs.py preview          # quick look
     python blender/arena_ribs.py low|env|sky|final|side [samples] [width]
     python blender/ivara.py preview|bake [size]   # run from a folder holding src/mh (MakeHuman) and assets/t (textures)
-    SALTBELL_WHO=warden python blender/ivara.py bake 2048          # the placeholder opponent, same script
+    SALTBELL_WHO=warden python blender/ivara.py bake 4096          # the Netwarden, same script
+    python blender/helms.py ivara|warden <folder>                  # quick look at one helmet
     SALTBELL_MOCAP=<CMU folder> python blender/animate.py <output folder>/clips.npz
     python blender/pack.py arena ivara warden clips               # writes public/look
     blender/compress.sh <output folder> ribs ivara warden clips   # Meshopt models
@@ -90,6 +91,6 @@ A screen held upright shows a square picture, because the arena render ends ther
 - `src/ai/`: the Netwarden's attack list, choices, footwork and habit memory; `play.ts` runs whole duels for the tests
 - `src/look/`: the finished picture, used by the duel and the look test: projected arena, fighter materials, light maps, fog and post
 - `src/render/`: fighters in motion, camera; `mannequin.ts`, `pose.ts` and `arena.ts` are the old grey box
-- `blender/`: arena, character, animation and packing scripts
+- `blender/`: arena, character (`ivara.py`, with `helms.py` and `armour.py`), animation and packing scripts
 - `src/fx/`, `src/audio/`, `src/ui/`, `src/core/`: picture, effects, sound, interface, loop and input
 - `ASSETS_NEEDED.md`: what replaces each placeholder
