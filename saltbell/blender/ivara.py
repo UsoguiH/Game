@@ -93,7 +93,7 @@ edge = mat('edge', (.66, .66, .65), None, 3, .22, 1, wear=(.95, .95, .92), wearr
 lead = mat('lead', (.24, .245, .26), None, 3, .55, .8, wear=(.5, .5, .5), wearr=(.52, .58), blot=(.14, .145, .15), bump=.4, noise_s=20)
 ropem = mat('rope', (.50, .385, .255), 'rough_linen', 9, .95, blot=(.27, .19, .115), dirt=(.09, .055, .032), dirta=.9, bump=.5, val=1.35)
 ash = mat('ash', (.42, .30, .19), 'weathered_planks', 3, .6, wear=(.55, .42, .28), wearr=(.54, .62), blot=(.20, .13, .08), bump=.3, val=1.7, stretch=(3, .5, 3), noise_s=12)
-skin = mat('skin', (.335, .175, .105), None, 1, .47, blot=(.27, .118, .068), dirt=(.13, .05, .032), dirta=.5, bump=.075, pores=1150, noise_s=17, attr=[('lip', (.265, .098, .072)), ('scar', (.47, .245, .185)), ('flush', (.36, .14, .088)), ('hairline', (.20, .085, .042))])
+skin = mat('skin', (.335, .175, .105), None, 1, .47, blot=(.27, .118, .068), dirt=(.13, .05, .032), dirta=.5, bump=.17, pores=1150, noise_s=17, attr=[('lip', (.265, .098, .072)), ('scar', (.47, .245, .185)), ('flush', (.36, .14, .088)), ('hairline', (.20, .085, .042))])
 glass = mat('glass', (.98, .62, .22), None, 1, .12, 0, dirta=0, bump=0)
 def attr(o, name, w): a = o.data.attributes.new(name, 'FLOAT', 'POINT'); a.data.foreach_set('value', np.clip(w, 0, 1).astype(np.float32))
 def ss(x, a, b): q = np.clip((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q)
@@ -115,11 +115,11 @@ for sx in (1, -1):
     ex = h[:, 0] * sx - .052; ey = h[:, 1]; r = np.hypot(ex + .004, ey); a = np.arctan2(ey, ex + .004); f += .0008 * lines(a, 5.5, ss(r, .006, .012) * (1 - ss(r, .020, .030)) * (1 - ss(np.abs(a), .7, 1.0)) * front)
 f += .00016 * noise3(Q, 95, 3) + .0005 * noise3(Q, 34, 6) + .0001 * noise3(Q, 240, 8)
 jaw = np.exp(-(((h[:, 0] - .052) / .026) ** 2 + ((h[:, 1] - mouth[1] + .012) / .028) ** 2)) * ss(h[:, 0], .018, .034); jaw2 = np.clip(jaw * 1.5 + .35 * noise3(Q, 42, 11) * (jaw > .12), 0, 1); jaw2 = ss(jaw2, .28, .75)      # Burn scar, left jaw.
-f += jaw2 * (.0010 * noise3(Q * A3(1, 1.6, 1), 80, 12) + .0005 * noise3(Q, 170, 14) - .0007); inflate(hd, f)
+f += jaw2 * (.0016 * noise3(Q * A3(1, 1.6, 1), 80, 12) + .0008 * noise3(Q, 170, 14) - .0009); inflate(hd, f)
 lp = np.exp(-(((h[:, 0]) / .0245) ** 4 + ((h[:, 1] - mouth[1]) / .0092) ** 2)) * ss(h[:, 2], mouth[2] - .02, mouth[2] - .006)
 hairl = ss(h[:, 1] + 1.55 * np.clip(-h[:, 2] - .022, 0, .062) + .010 * noise3(Q, 40, 4) - .010 * np.abs(h[:, 0]) / .05, .066, .080)
 hairl = np.maximum(hairl, ss(-h[:, 2], .075, .095) * ss(h[:, 1], -.075, -.050))
-attr(hd, 'lip', lp * .8); attr(hd, 'scar', jaw2 * .75); attr(hd, 'hairline', hairl * .85)
+attr(hd, 'lip', lp * .8); attr(hd, 'scar', jaw2 * .95); attr(hd, 'hairline', hairl * .85)
 attr(hd, 'flush', .7 * np.exp(-((np.abs(h[:, 0]) - .042) / .017) ** 2 - ((h[:, 1] + .032) / .016) ** 2) + .8 * np.exp(-(h[:, 0] / .014) ** 2 - ((h[:, 1] + .036) / .012) ** 2) * front)
 hd['kind'] = 'skin'; part(hd, 'x', 17000, 2.3); PARTS[-1]['cage'] = .004; SCALP = (Q, h, hairl)
 for s in ('.L', '.R'):
@@ -182,13 +182,13 @@ def ring(c, r, h, n=16, ax=(0, 1, 0)): m = frame(c, ax); return [np.array(m @ Ve
 O = [strap([np.array(BW.ray_cast(Vec(p), Vec(unit(A3(hip[0], wy, hip[2]) - p)), .6)[0]) for p in ring((hip[0], wy, hip[2]), .34, .34, 22)], .062, .008, beltm, BW, closed=True, n=6, off=.010)]
 for t in (.30, .88):
     for sd in ('.L', '.R'): O.append(strap(limb('shin' + sd, t + .28 if t < .5 else .60, .12), .022, .005, beltm, bvh([tr]), closed=True, n=5)) if t < .5 else None
-BJ = bvh([ja]); zf = s3[2] + .4; yc = nk[1] - .17
+BJ = bvh([ja]); zf = s3[2] + .4; yc = nk[1] - .195
 CX = (hip[0] + s3[0]) / 2
 def line(x, y0, y1, side):      # Points down the cloth, skipping any height where there is none.
     P_ = [front(x(i / 6), y0 + (y1 - y0) * i / 6, side, BJ) for i in range(7)]; return [p for p in P_ if p is not None]
 O.append(strap(line(lambda t: CX + .012, wy + .03, yc, 1), .046, .006, coatm, BJ, n=6, off=.003))
 for sx in (1, -1):
-    O.append(strap(line(lambda t: CX + sx * .095, wy + .02, nk[1] - .13, 1), .030, .006, beltm, BJ, n=6, off=.003)); O.append(strap(line(lambda t: CX + sx * (.03 + .085 * t), wy + .02, nk[1] - .11, -1), .030, .006, beltm, BJ, n=6, off=.003))
+    O.append(strap(line(lambda t: CX + sx * .095, wy + .02, nk[1] - .165, 1), .030, .006, beltm, BJ, n=6, off=.003)); O.append(strap(line(lambda t: CX + sx * (.03 + .085 * t), wy + .02, nk[1] - .145, -1), .030, .006, beltm, BJ, n=6, off=.003))
 part(join([o for o in O if o], 'belts'), 'x', 3200); BB = bvh([O[0]]); W = []
 def onto(p, B=BB): c, n, _, _ = B.find_nearest(Vec(p)); return np.array(c), np.array(n)
 for a in (58, 88, 118, 242, 272, 302):
@@ -277,9 +277,9 @@ def blade():
         for u_, w in ((0, .62), (.06, 1), (.45, .92), (.70, .55), (1, .02), (.70, -.55), (.45, -.92), (.06, -1), (0, -.62)): p = b + d * u_; VV.append((th * w, p[1], p[0]))
     K = 9; return VV, [(i * K + k, i * K + (k + 1) % K, (i + 1) * K + (k + 1) % K, (i + 1) * K + k) for i in range(n - 1) for k in range(K)] + [tuple(range(K))[::-1], tuple(range((n - 1) * K, n * K))]
 def catm(P_): return np.array([p[:2] for p in spline([A3(*p, 0) for p in P_], 9)])
-BVv, BFf = blade(); bl = obj('blade', BVv, BFf, iron_); bl.data.materials.append(edge); bl.data.polygons.foreach_set('material_index', [1 if len(f) == 4 and min(f) % 9 in (3, 4) else 0 for f in BFf]); act(bl); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); mod(bl, 'SUBSURF', subdivision_type='SIMPLE', levels=3); q = verts(bl); q[:, 0] += (.0010 * noise3(q, 38, 3) + .0006 * noise3(q, 110, 5)) * np.sign(q[:, 0]); setv(bl, q); bpy.ops.object.shade_smooth_by_angle(angle=.35)
+BVv, BFf = blade(); bl = obj('blade', BVv, BFf, iron_); bl.data.materials.append(edge); bl.data.polygons.foreach_set('material_index', [1 if len(f) == 4 and min(f) % 9 in (3, 4) else 0 for f in BFf]); act(bl); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); mod(bl, 'SUBSURF', subdivision_type='SIMPLE', levels=3); q = verts(bl); q[:, 0] += (.0010 * noise3(q, 38, 3) + .0006 * noise3(q, 110, 5)) * np.sign(q[:, 0]) * ss(np.abs(q[:, 0]), .0008, .004); setv(bl, q); bpy.ops.object.shade_smooth_by_angle(angle=.35)
 hk = [tube([(0, 1.60, -.012), (0, 1.665, -.050), (0, 1.655, -.105), (0, 1.590, -.135), (0, 1.535, -.128)], lambda t: .0115 * (1 - t) ** .6 + .0012, iron_, 12, 8), lathe([(.0175, 1.46), (.0225, 1.465), (.0225, 1.50), (.0195, 1.51), (.0195, 1.565), (.0225, 1.575), (.0225, 1.60), (.015, 1.61)], iron_, 24), lathe([(0, 0), (.006, .004), (.0165, .05), (.0205, .06), (.0205, .12), (.0175, .125)], iron_, 24)]
-g_ = join([bl] + hk, 'head'); xf(g_, Gm); part(g_, 'x', 3200, 1.6); PARTS[-1]['cage'] = .003
+xf(bl, Gm); part(bl, 'x', 4200, 1.6); PARTS[-1]['cage'] = .003; g_ = join(hk, 'head'); xf(g_, Gm); part(g_, 'x', 1500, 1.6); PARTS[-1]['cage'] = .003
 wr = []
 for y0, y1, tn in ((1.40, 1.465, 7), (.98, 1.10, 13), (.52, .60, 9)): wr.append(ropeobj([(.0205 * math.cos(a), y0 + (y1 - y0) * i / (tn * 22), .0205 * math.sin(a)) for i in range(int(tn * 22)) for a in [2 * math.pi * i / 22]], .0048, ropem, twist=70, seg=10))
 wr = join(wr, 'bind'); xf(wr, Gm); part(wr, 'x', 3000); PARTS[-1]['cage'] = .003
@@ -300,7 +300,7 @@ def eyemat():
 eo = join(eb, 'eyes'); eo.data.materials.clear(); eo.data.materials.append(eyemat()); q = verts(eo); look = unit(Hz * 1 + Hx * .10 - Hy * .02); half = len(q) // 2; ang = np.array([math.acos(np.clip(unit(p - (eL if np.linalg.norm(p - eL) < np.linalg.norm(p - eR) else eR)) @ look, -1, 1)) for p in q]) / 1.15; attr(eo, 'ang', ang); eo['kind'] = 'eye'; part(eo, 'x', 1500, 3.2)
 
 # ------------------------------------------------------------------ hair: cropped cards, copper going white at the temples
-def cards(points, normals, flow, L, W, lift, tone, seed, seg=4, curl=.25):
+def cards(points, normals, flow, L, W, lift, tone, seed, seg=3, curl=.25):
     VV = []; FF = []; UV = []; CO = []; NN = []; r = random.Random(seed)
     for p, n, d, l, w, li, t in zip(points, normals, flow, L, W, lift, tone):
         d = unit(d - n * (d @ n) + np.array([r.gauss(0, 1) for _ in range(3)]) * .16); s_ = unit(np.cross(d, n) + n * r.uniform(-.35, .35)); b = len(VV); tile = r.randrange(8); q_ = p - n * .0016
@@ -325,8 +325,8 @@ length = (.009 + .022 * tl) * (.75 + .5 * rg.random(len(pick))) * (.45 + .55 * s
 ls = rg.choice(np.where(tl > .3)[0], 260); HAIR.append(cards(Qs[pick][ls], Nn[pick][ls], flow[ls] + rg.normal(0, .06, (260, 3)), length[ls] * 1.3, np.full(260, .0022), np.full(260, .45), white[ls], 9, curl=.1))
 bp_ = []; bd_ = []; kdh = cKDTree(Qs)
 for sx in (1, -1):
-    for i in range(170): u_ = rg.random(); v_ = rg.normal(0, .35); x = sx * (.013 + .043 * u_); y = .0215 + .0085 * math.sin(u_ * 2.3) - .004 * u_ + v_ * .0062 * (1 - .6 * u_); d_, ix = kdh.query(HI(x, y, .035 - .22 * abs(x)), k=1); bp_.append(ix); bd_.append(Hx * sx * (.5 + u_) + Hy * (.55 * (1 - u_) - .25 * u_ - v_ * .5))
-bp_ = np.array(bp_); HAIR.append(cards(Qs[bp_], Nn[bp_], np.array(bd_), np.full(len(bp_), .0080), np.full(len(bp_), .0016), np.full(len(bp_), .08), .16 + .2 * rg.random(len(bp_)), 21, 3, 0))
+    for i in range(330): u_ = rg.random(); v_ = rg.normal(0, .35); x = sx * (.013 + .043 * u_); y = .0215 + .0085 * math.sin(u_ * 2.3) - .004 * u_ + v_ * .0062 * (1 - .6 * u_); d_, ix = kdh.query(HI(x, y, .035 - .22 * abs(x)), k=1); bp_.append(ix); bd_.append(Hx * sx * (.5 + u_) + Hy * (.55 * (1 - u_) - .25 * u_ - v_ * .5))
+bp_ = np.array(bp_); HAIR.append(cards(Qs[bp_], Nn[bp_], np.array(bd_), np.full(len(bp_), .0095), np.full(len(bp_), .0030), np.full(len(bp_), .08), .16 + .2 * rg.random(len(bp_)), 21, 3, 0))
 for o_, t_ in ((HAIR[-1], .5),): pass
 
 def hairmesh():
@@ -347,6 +347,8 @@ if MODE == 'preview':
     want = sys.argv[3].split(',') if len(sys.argv) > 3 else ['full', 'face']
     if 'full' in want: shot('full', A3(0, .98, 0), 4.2, 40, .15, 32, 560, 860)
     if 'face' in want: shot('face', HI(0, -.03, -.05), 1.05, 34, .02, 24, 760, 760)
+    if 'chest' in want: shot('chest', A3(-.05, 1.40, 0), 2.2, 38, .1, 20, 760, 760)
+    if 'blade' in want: shot('blade', POLE_AT + POLE_DIR * 1.75, 2.2, 38, .1, 24, 760, 760)
     if 'back' in want: shot('back', A3(0, .98, 0), 4.2, 200, .15, 32, 560, 860)
     sys.exit()
 

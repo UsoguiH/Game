@@ -87,7 +87,7 @@ class ScenePass extends Pass {
         float reach = min(dist, 44.0);
         float jitter = texture(blue, gl_FragCoord.xy / 32.0).r;
         float c = dot(ray, sunDir);
-        vec3 sunPart = sunColor * (0.62 * phase(c, 0.74) + 0.38 * phase(c, 0.15)) * 0.135;
+        vec3 sunPart = sunColor * (0.62 * phase(c, 0.74) + 0.38 * phase(c, 0.15)) * vec3(0.105, 0.088, 0.078);
         vec3 light = vec3(0.0); float through = 1.0, last = 0.0;
         for (int i = 0; i < STEPS; i++) {
           // Steps lengthen with distance, so the shafts around the fighters get most of them.

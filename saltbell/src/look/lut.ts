@@ -13,9 +13,9 @@ export function ribsLut(): THREE.Data3DTexture {
     const c = [r / (n - 1), g / (n - 1), b / (n - 1)];
     const l = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
     const shadow = 1 - step(l, 0, 0.42), high = step(l, 0.45, 0.95);
-    const lift = [0.118, 0.098, 0.142], cool = [0.95, 0.965, 1.08], warm = [1.035, 1.0, 0.945];
+    const lift = [0.115, 0.097, 0.132], cool = [0.95, 0.965, 1.08], warm = [1.035, 1.0, 0.945];
     for (let i = 0; i < 3; i++) {
-      let v = mix(l, c[i], 1.28);
+      let v = mix(l, c[i], 1.16);
       v *= mix(1, cool[i], shadow) * mix(1, warm[i], high);
       v = v + (v * v * (3 - 2 * v) - v) * 0.45;         // A little contrast in the middle...
       v = lift[i] + v * (0.985 - lift[i]);               // ...and none of it spent on black.

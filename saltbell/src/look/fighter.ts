@@ -10,7 +10,7 @@ export interface FighterTextures { color: THREE.Texture; orm: THREE.Texture; nor
  * x = skin (1), eye (0.5) or lit glass (0.25); y = cloth; z = how far the wind may move it.
  */
 export function fighterMaterial(tex: FighterTextures, shared: Uniforms): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ map: tex.color, normalMap: tex.normal, roughnessMap: tex.orm, metalnessMap: tex.orm, aoMap: tex.orm, metalness: 1, roughness: 1, aoMapIntensity: 0.9 });
+  const m = new THREE.MeshStandardMaterial({ map: tex.color, normalMap: tex.normal, roughnessMap: tex.orm, metalnessMap: tex.orm, aoMap: tex.orm, metalness: 1, roughness: 1, aoMapIntensity: 0.8, envMapIntensity: 1.9, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared, { sunDir: { value: SUN } });
     s.vertexShader = s.vertexShader
@@ -21,7 +21,7 @@ export function fighterMaterial(tex: FighterTextures, shared: Uniforms): THREE.M
         vMask = _mask; vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     const lights = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= sunVisible;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${NOISE}\n${SHADOW}\nuniform vec3 sunDir, sunColor, lamp, lampColor; varying vec3 vMask, vWorld;
+      .replace('#include <common>', `#include <common>\n${NOISE}\n${SHADOW}\nuniform vec3 sunDir, sunColor, skyFill, lamp, lampColor; varying vec3 vMask, vWorld;
         float lobe(float a, float nh, float nv, float nl) { float a2 = a * a * a * a, d = nh * nh * (a2 - 1.0) + 1.0, k = a * a * 0.5; return a2 / (12.566 * d * d * mix(nv, 1.0, k) * mix(nl, 1.0, k) + 1e-5) * nl; }`)
       .replace('#include <lights_fragment_begin>', /* glsl */ `
         vec3 worldN = inverseTransformDirection(normal, viewMatrix), worldV = normalize(cameraPosition - vWorld);
@@ -30,6 +30,8 @@ export function fighterMaterial(tex: FighterTextures, shared: Uniforms): THREE.M
         float own = fighterSunSoft(vWorld + worldN * 0.006, turn, 0.0005);
         float sunVisible = hull * own;
         ${lights}`)
+      // The bake leaves the eyes black under the lids, so they get a fixed share of the sky.
+      .replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace('( texture2D( aoMap, vAoMapUv ).r - 1.0 )', '( mix(texture2D( aoMap, vAoMapUv ).r, 0.62, step(0.4, vMask.x) * step(vMask.x, 0.6)) - 1.0 )'))
       .replace('#include <lights_fragment_end>', /* glsl */ `#include <lights_fragment_end>
         {
           float nl = dot(worldN, sunDir), nv = clamp(dot(worldN, worldV), 0.0, 1.0);
@@ -46,7 +48,12 @@ export function fighterMaterial(tex: FighterTextures, shared: Uniforms): THREE.M
           reflectedLight.directDiffuse += cloth * clamp(-nl, 0.0, 1.0) * exp(-gap * 28.0) * hull * albedo * albedo * sunColor * 0.42;
           // Rim: grazing light from the low sun behind, gone wherever the hull's shadow falls.
           float edge = pow(1.0 - nv, 3.2) * smoothstep(-0.35, 0.45, nl) * smoothstep(0.0, 0.9, dot(-worldV, sunDir));
-          reflectedLight.directDiffuse += edge * near * sunColor * (albedo * 0.55 + mix(0.035, 0.09, cloth)) * 0.85;
+          reflectedLight.directDiffuse += edge * near * sunColor * (albedo * 0.55 + mix(0.05, 0.09, cloth)) * 1.7;
+          // Open sky behind the camera: a fifth of the sun, high on the left, broad enough to model a face.
+          vec3 skyDir = normalize(vec3(-0.42, 0.62, 0.66)), hs = normalize(skyDir + worldV); float ns = dot(worldN, skyDir), soft = clamp((ns + 0.25) / 1.25, 0.0, 1.0);
+          float open = mix(0.35, 1.0, texture2D(aoMap, vAoMapUv).r);
+          reflectedLight.directDiffuse += albedo * (1.0 - metalnessFactor) * skyFill * (soft * soft + skin * vec3(0.10, 0.03, 0.02) * (1.0 - soft)) * open;
+          reflectedLight.directSpecular += mix(vec3(0.04), albedo, metalnessFactor) * skyFill * open * lobe(max(sqrt(roughnessFactor), 0.35), clamp(dot(worldN, hs), 0.0, 1.0), max(nv, 0.05), clamp(ns, 0.0, 1.0)) * 2.2;
           // The lantern at the hip.
           vec3 toLamp = lamp - vWorld; float d2 = dot(toLamp, toLamp);
           reflectedLight.directDiffuse += albedo * lampColor * (clamp(dot(worldN, toLamp) / sqrt(d2 + 1e-4), 0.0, 1.0) * 0.8 + 0.1) * 0.055 / (0.012 + d2) * (1.0 - metalnessFactor * 0.6);

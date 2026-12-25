@@ -9,9 +9,9 @@ import { LookPost, type LookSettings, type Quality } from './post';
 import { NOISE, RANGE, SHADOW } from './shaders';
 
 export type LookView = 'duel' | 'close' | 'full';
-const HIGH: Quality = { fogSteps: 24, samples: 4, aoTaps: 12, blurTaps: 8, dofTaps: 22 };
+const HIGH: Quality = { fogSteps: 24, samples: 4, aoTaps: 12, blurTaps: 8, dofTaps: 28 };
 const LOW: Quality = { fogSteps: 12, samples: 0, aoTaps: 6, blurTaps: 4, dofTaps: 10 };
-const SUN_COLOR = new THREE.Color(1.0, 0.60, 0.36), STAND = new THREE.Vector3(-0.15, 0, 0.35);
+const SUN_COLOR = new THREE.Color(1.0, 0.60, 0.36), STAND = new THREE.Vector3(0, 0, -0.5);
 const CAMERA = new THREE.Vector3(3.2, 1.32, 3.85);
 
 /** Stage 2: one projected arena, one still fighter, sun, fog and the whole post chain. */
@@ -27,8 +27,8 @@ export class Look {
   private readonly fighter = new THREE.Group();
   private readonly uniforms: Uniforms;
   private readonly quality: Quality;
-  private readonly fighterSun = new SunMap(2048, 12, 6, new THREE.Vector3(0, 1.4, 0), 14, true);
-  private arenaSun = new SunMap(2048, 40, 16, new THREE.Vector3(-2, 4, -4), 60, false);
+  private readonly fighterSun = new SunMap(2048, 12, 6, new THREE.Vector3(0, 1.4, 0), 14);
+  private arenaSun = new SunMap(2048, 40, 16, new THREE.Vector3(-2, 4, -4), 60);
   private depthOnly: THREE.ShaderMaterial;
   private arena!: ProjectedArena;
   private post!: LookPost;
@@ -44,10 +44,11 @@ export class Look {
     this.quality = phone ? LOW : HIGH;
     this.uniforms = {
       time: { value: 0 }, sunColor: { value: new THREE.Vector3().setFromColor(SUN_COLOR).multiplyScalar(9 / Math.PI) },
+      skyFill: { value: new THREE.Vector3(0.60, 0.50, 0.58) },
       ambientUp: { value: new THREE.Vector3(0.36, 0.23, 0.33) }, ambientDown: { value: new THREE.Vector3(0.17, 0.115, 0.13) },
       fogUp: { value: new THREE.Vector3(0.23, 0.088, 0.105) }, fogLow: { value: new THREE.Vector3(0.34, 0.112, 0.078) },
       lamp: { value: this.lamp }, lampColor: { value: new THREE.Vector3(1.0, 0.50, 0.17) }, stir: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
-      arenaMap: { value: this.arenaSun.target.depthTexture }, fighterMap: { value: this.fighterSun.target.depthTexture }, fighterDepth: { value: this.fighterSun.plain!.texture },
+      arenaMap: { value: this.arenaSun.target.depthTexture }, fighterMap: { value: this.fighterSun.target.depthTexture }, fighterDepth: { value: this.fighterSun.target.texture },
       arenaLight: { value: this.arenaSun.matrix }, fighterLight: { value: this.fighterSun.matrix }, fighterSize: { value: new THREE.Vector2(12, this.fighterSun.range) },
     };
     this.depthOnly = depthMaterial(this.uniforms);
@@ -202,7 +203,7 @@ export class Look {
     let fov = 40, aperture = 0.0045;
     if (this.view === 'duel') this.look.set(-0.1 + side * 0.25, 1.08, -0.1);
     else if (this.view === 'full') { this.look.set(STAND.x - 0.05, 1.08, STAND.z); fov = 28; aperture = 0.010; }
-    else { this.look.copy(this.face).add(new THREE.Vector3(-0.10, -0.085, 0)); fov = 8.6; aperture = 0.055; }
+    else { this.look.copy(this.face).add(new THREE.Vector3(-0.06, -0.055, 0)); fov = 5.4; aperture = 0.05; }
     const least = (this.view === 'duel' ? 44 : fov * 1.05) * THREE.MathUtils.DEG2RAD;      // Tall screens keep the width.
     cam.fov = Math.max(fov, 2 * Math.atan(Math.tan(least / 2) / cam.aspect) * THREE.MathUtils.RAD2DEG);
     cam.lookAt(this.look);
