@@ -3,7 +3,11 @@ python sim2.py hero|king"""
 import sys,time; from show import *; from cams import *
 def main(who):
     t0=time.time(); z=np.load(f'{D2}/anim_{who}.npz'); r,d=rigof(who); B=list(z['bones']); si=z['si']; t=z['t']; S=np.array([r.skinmats({b:m[j] for j,b in enumerate(B)}) for m in z['M']]); caps=np.array([capsules({b:m[j] for j,b in enumerate(B)},who) for m in z['M']]); C=panels(who)+([DressCloth(d['dress'])] if who=='hero' else []); sub=8; dt=1/24/sub; out=[[] for _ in C]; hx=pickle.load(open(D2+'/hits.pkl','rb'))['hits']; wind=V(1.5,-1.3,.25); gust={BURST:26,SMASH:30,LAND:12,**{h:7 for h in hx}}
+    carry={}
     def step(k,S_,c_,f):
+        if who=='king' and nm=='leap':        # in the leap the air moves with him in part: the cape streams behind, not over his head
+            q=S_[BI['chest']][:3,3]+S_[BI['chest']][:3,:3]@V(0,0,1.4); d=q-carry.get('q',q); carry['q']=q
+            for p in C: p.X+=d*.86; p.Xp+=d*.86
         w=wind*(1+.35*np.sin(f*.11)+.18*np.sin(f*.31+1))
         for h,a in gust.items():
             g=(f-h)/24

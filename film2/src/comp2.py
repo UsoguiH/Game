@@ -27,7 +27,7 @@ def clouds():
     for f,(nm,p,d) in HP.items():
         big={'smash':2.6,'lock':1.1,'block':1.3}.get(nm,1.); sparks(f,p,d,int(150*big),6.5*big**.4,GOLD if nm!='lock' else GOLD*.6+WHITE*.4); debris(f,p,int(26*big),3.2,.012,1.)
         if nm=='lock': [sparks(h,p,d,26,3.2,life=.35) for h in range(268,300,4)]
-    k=bone('king','pelvis',LAND+3)[:3,3]*V(1,1,0); dust(LAND,k,60,.42,4.2,1.7,.34); debris(LAND,k,70,3.6,.022,1.5)
+    k=bone('king','pelvis',LAND+3)[:3,3]*V(1,1,0); dust(LAND,k,70,.46,4.2,1.9,.50); debris(LAND,k,90,3.6,.011,1.5)
     b=bone('hero','hand.L',BURST)[:3,3]; sparks(BURST,b,V(.3,1,0),320,9.,WHITE*.6+GOLD*.5,life=.55); dust(BURST,b*V(1,1,0)+V(.1,.4,0),44,.40,4.4,1.3,.22); debris(BURST,b*V(1,1,0)+V(.1,.3,.05),60,4.,.016,1.2)
     p=HP[450][1]*V(1,1,0); dust(SMASH,p,80,.50,5.2,2.0,.38); debris(SMASH,p,150,5.6,.034,1.6); sparks(SMASH,p+V(0,0,.5),V(0,0,1),230,9.,life=.9)
     for w in('hero','king'):          # dust from quick feet
@@ -107,7 +107,7 @@ class Comp:
             X=bone(w,'head',f); fc=EY[w]['M'][idx(f)][:3,:3]@V(0,-1,0)
             for e in (0,1):
                 P=[]
-                for j in range(0,17 if w=='hero' else 7):
+                for j in range(0,17 if w=='hero' else 1 if si==0 else 6):
                     g=f-j*.5
                     if g<a_: break
                     P.append(eyes(w,g)[e]+V(.10,-.07,.05)*(j*.5/24))
