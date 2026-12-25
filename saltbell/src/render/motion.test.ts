@@ -8,7 +8,7 @@ import { Cues, type ClipMarks } from './cues';
 import { Planter } from './planter';
 
 const clips = JSON.parse(readFileSync('public/look/clips.json', 'utf8')) as Record<string, ClipMarks>;
-const quiet: Brain = { think: () => null, answerCut: () => 'none', observe: () => {}, parriedCut: () => {}, recovered: () => {}, place: () => null };
+const quiet: Brain = { think: () => null, answerCut: () => 'none', observe: () => {}, recovered: () => {}, place: () => null };
 const make = (brain = quiet) => new Duel(structuredClone(defaults), brain, () => 0.5);
 
 describe('planted feet', () => {
@@ -37,7 +37,7 @@ describe('clips', () => {
       for (const m of ['cut', 'parry', 'recoil', 'hit']) for (const d of ['left', 'right', 'up', 'down']) expect(clips[`${w}_${m}_${d}`], `${w}_${m}_${d}`).toBeTruthy();
     }
     for (const d of ['left', 'right', 'up', 'down']) expect(clips[`warden_heavy_${d}`]).toBeTruthy();
-    expect(clips.ivara_hook && clips.ivara_ring && clips.warden_rouse).toBeTruthy();
+    for (const n of ['ivara_leap', 'ivara_ring', 'ivara_cast', 'ivara_dodge_left', 'ivara_dodge_right', 'warden_rouse']) expect(clips[n], n).toBeTruthy();
     // The rules and the picture must agree on how long he takes to gather himself.
     expect(clips.warden_rouse.length * 1000).toBe(defaults.enemy.rouse);
   });
@@ -73,5 +73,11 @@ describe('cues', () => {
     d.tick(1000 / 60);
     d.input({ type: 'swipe', dir: LEFT });
     expect(cues.read(d, d.player, d.player.t, null).key).not.toBe(before);
+  });
+
+  it('always has something to play, even when a cut in the picture has just cleared everything', () => {
+    const d = make(), cues = new Cues('warden', clips);
+    d.startClash();
+    for (let i = 0; i < 400; i++) { d.tick(1000 / 60); expect(cues.read(d, d.enemy, d.enemy.t, null).parts.length).toBeGreaterThan(0); }
   });
 });

@@ -4,36 +4,45 @@
  */
 export const defaults = {
   parry: {
-    window: 130,
-    windowEasy: 200,
+    window: 170,
+    windowEasy: 260,
     /** Largest angle between the swipe and the exact opposite of the blade path. */
-    angle: 45,
+    angle: 50,
     /** An opposing swipe this close to contact is read as a parry, not a cut. */
-    intent: 350,
-    whiffRecover: 240,
+    intent: 420,
+    whiffRecover: 220,
     successRecover: 70,
   },
-  step: { window: 250, side: 1.05, back: 0.6, duration: 230, recover: 90, clearSide: 0.5, clearBack: 0.4 },
-  brace: { raise: 60 },
-  footing: {
-    max: 100, parry: 25, brace: 12, hit: 15, clash: 30, hook: 10,
-    stagger: 2200, regen: 8, regenDelay: 1400, afterStagger: 100,
-  },
+  /** Under the blade and out to one side. Safe from `safe` to `until`. */
+  dodge: { duration: 460, safe: 50, until: 420, recover: 170, side: 0.95, back: 0.25 },
+  /** The guard is worn down by every blow it stops. */
+  guard: { points: 25, light: 5, heavy: 10, raise: 40, broken: 0.5 },
+  /** What each answer takes from the enemy's balance. At nothing he is open. */
+  poise: { max: 100, parry: 21, dodge: 18, block: 10 },
+  opening: { broken: 3300, lock: 2700, super: 3600, spell: 1700 },
   player: {
-    health: 100,
-    cutWindup: 80, cutContact: 70, cutRecover: 250, cutChain: 110, blockedRecover: 330, parriedRecover: 520,
-    cutDamage: 5, glance: 0.4, reach: 2.15, contactDistance: 1.6, hitRecover: 300, heavyHitRecover: 430,
-    hookWindup: 210, hookContact: 90, hookRecover: 320,
-    ringWindup: 200, ringContact: 60, ringRecover: 260,
+    health: 1000,
+    cutWindup: 80, cutContact: 70, cutRecover: 270, cutChain: 130, blockedRecover: 330,
+    hugeWindup: 220, hugeContact: 100, hugeRecover: 420, hugeChain: 260,
+    superWindup: 420, superContact: 60, superRecover: 300,
+    castWindup: 240, castContact: 80, castRecover: 320,
+    cutDamage: 21, crossDamage: 64, tollDamage: 112, scratch: 4, blocked: 2, superDamage: 90,
+    /** Added to each further hit in one opening, up to `rampMost`. */
+    ramp: 0.03, rampMost: 0.45,
+    reach: 2.6, contactDistance: 1.6, hitRecover: 300, heavyHitRecover: 460,
   },
-  combo: { maxCuts: 5, alternate: 0.1, enemyMaxHits: 2 },
-  plates: { integrity: 5, exposed: 0.35 },
+  burn: { time: 3600, every: 400, damage: 2 },
+  super: { start: 1, dealt: 0.012, taken: 0.11, parry: 0.03, dodge: 0.025 },
+  spell: { recharge: 30000, damage: 150, slow: 0.08, time: 3500 },
+  plates: { integrity: 6, exposed: 0.2 },
   enemy: {
-    health: 650,
-    lightWindup: 550, followWindup: 430, heavyWindup: 850, feintWindup: 400, afterFeintWindup: 480,
+    health: 2000,
+    lightWindup: 640, followWindup: 540, heavyWindup: 900, feintWindup: 420, afterFeintWindup: 520, lockWindup: 860,
     lightContact: 100, heavyContact: 130,
-    heldRecover: 340, lightRecover: 680, heavyRecover: 1000, whiffExtra: 260, parriedRecover: 940,
-    lightDamage: 12, heavyDamage: 24,
+    lightRecover: 560, heavyRecover: 820, heldRecover: 420, parriedRecover: 640,
+    /** Thrown back by a parry, before the next blow of the same string. */
+    recoil: 300,
+    lightDamage: 75, heavyDamage: 150,
     /** The enemy stops tracking the player this long before contact. */
     trackLock: 200,
     contactDistance: 1.8,
@@ -42,27 +51,23 @@ export const defaults = {
   /** How the Netwarden behaves. His attack list is in ai/netwarden.ts. */
   warden: {
     /** Share of health at which each phase starts. */
-    phase2: 0.72, phase3: 0.4,
+    phase2: 0.7, phase3: 0.35,
+    /** Before his first blow: the time his line is on the screen. */
+    first: 2600,
     /** Extra random wait between strings, on top of enemy.stringGap. */
-    spread1: 1800, spread2: 800, spread3: 200,
+    spread1: 1100, spread2: 700, spread3: 300,
     afterRouse: 250,
+    /** Each cut thrown at his guard brings his next string this much nearer. */
+    answer: 450,
     /** Closest and furthest he likes to stand, and how far he drifts off the line. */
-    near: 2.5, far: 3.4, circle: 0.5,
-    /** A sweep that hits nothing swings him round for this much longer. */
-    overreach: 260,
-    /** Weight of heavy blows against a badly hurt player, before the last phase. */
-    mercy: 0.35,
-    parryBase: 0.05, parryPerRepeat: 0.3, parryPerCut: 0.14, parryBare: 0.12, parryMax: 0.9,
-    /** Chance to slip a cut instead of blocking it, per phase after the first. */
-    slip: 0.16,
-    /** Metres he moves when he slips: back from a flat cut, across from a vertical one. */
-    slipBack: 0.95, slipSide: 1.05,
+    near: 2.4, far: 3.0, circle: 0.35,
   },
-  clash: { sync: 80, duration: 1500, gain: 1.15, loss: 0.95, turnAt: 720, turnChance: 0.5, distance: 1.45 },
-  freeze: { light: 50, heavy: 90, parry: 120 },
+  /** `apart`: two blows that happen to meet lock the blades at most this often. */
+  clash: { sync: 55, apart: 16000, duration: 2800, tap: 0.15, tapEasy: 0.21, back: 0.42, enough: 0.6, distance: 1.45 },
+  freeze: { cut: 34, light: 50, heavy: 90, parry: 100, huge: 110 },
   finisher: { slow: 0.3, slowTime: 800, length: 2600 },
-  input: { buffer: 150 },
-  move: { distance: 2.7, playerWalk: 1.5, enemyWalk: 1.45, minGap: 1.25, arena: 6 },
+  input: { buffer: 170 },
+  move: { distance: 2.7, playerWalk: 1.9, enemyWalk: 1.6, minGap: 1.25, arena: 6 },
   game: { speed: 1 },
 };
 

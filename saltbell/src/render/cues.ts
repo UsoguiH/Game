@@ -18,6 +18,8 @@ export class Cues {
   private lastT = 0;
   private lastState = '';
   private count = 0;
+  private hits = 0;
+  private struck = 0;
 
   constructor(private readonly who: 'ivara' | 'warden', private readonly clips: Record<string, ClipMarks>) {}
 
@@ -30,7 +32,8 @@ export class Cues {
     this.lastT = t;
     const one = (name: string, fade: number, time?: number, key = `${name}#${this.count}`): Cue => ({ key, parts: [{ name: `${w}_${name}`, share: 1 }], time, fade });
     const guard = (fade: number): Cue => {
-      const weak = clamp(1 - f.footing / 100, 0, 1);
+      // The enemy sags as his balance goes, the player as his blood does.
+      const weak = f.id === 'enemy' ? clamp(1.1 - (f.poise / duel.tune.poise.max) * 1.1, 0, 1) : clamp(0.9 - (f.health / f.maxHealth) * 1.5, 0, 0.8);
       return { key: 'guard', parts: [{ name: `${w}_guard`, share: 1 - weak }, { name: `${w}_weak`, share: weak }], fade };
     };
     /** Lets the clip on now finish before the guard comes back. */
@@ -46,20 +49,26 @@ export class Cues {
         const sw = f.swing ?? s;
         if (!sw) return guard(120);
         const name = this.swing(sw, own), m = this.clips[`${w}_${name}`], strike = m.strike!, contact = m.contact!;
-        const time = f.state === 'windup' ? (clamp(t / sw.windup, 0, 1)) * strike
+        const time = f.state === 'windup' ? (sw.kind === 'super' ? 1 - (1 - clamp(t / sw.windup, 0, 1)) ** 2 : clamp(t / sw.windup, 0, 1)) * strike
           : t < sw.contact ? strike + (t / sw.contact) * (contact - strike) : contact + (t - sw.contact) / 1000;
         return one(name, 80, time, `swing#${this.count}`);
       }
       case 'recover':
-        if (f.why === 'swing' || f.why === 'held' || f.why === 'whiff') return { key: 'same', parts: [], fade: 80 };
+        // Nothing is on just after a cut in the picture, such as the one that ends a lost lock.
+        if (f.why === 'swing' || f.why === 'held' || f.why === 'whiff') return playing ? { key: 'same', parts: [], fade: 80 } : guard(80);
         if (f.why === 'rouse') return one('rouse', 120);
-        if (f.why === 'parry' || f.why === 'step') return settle(140);
+        if (f.why === 'parry' || f.why === 'dodge') return settle(140);
         if (f.why === 'hit' || f.why === 'clash') return one(`hit_${side(f.dir.x, f.dir.y, own)}`, 80);
         return one(`recoil_${s ? side(s.path.x, s.path.y, own) : 'down'}`, 80);
       case 'brace': return one('brace', 80, undefined, 'brace');
       case 'parry': return one(`parry_${side(f.dir.x, f.dir.y, own)}`, 80);
-      case 'step': return one(`step_${f.dir.x * own < 0 ? 'left' : 'right'}`, 80);
-      case 'stagger': return one('stagger', 90, clamp(t / f.dur, 0, 1) * (this.clips[`${w}_stagger`].length - 0.01));
+      case 'dodge': return one(`${w === 'ivara' ? 'dodge' : 'step'}_${f.dir.x * own < 0 ? 'left' : 'right'}`, 70);
+      case 'stagger':
+        // Every cut that lands on an open man throws him the way it was going.
+        if (f.struck < this.struck) this.hits++;
+        this.struck = f.struck;
+        if (f.struck < 300) return one(`hit_${side(f.dir.x, f.dir.y, own)}`, 55, undefined, `struck#${this.hits}`);
+        return one('stagger', 90, clamp(t / f.dur, 0, 1) * (this.clips[`${w}_stagger`].length - 0.01));
       case 'clash': {
         const v = clamp(duel.clash.value * own, -1, 1);
         return { key: 'clash', parts: [{ name: `${w}_clash`, share: 1 - Math.abs(v) }, { name: `${w}_clash_drive`, share: Math.max(0, v) }, { name: `${w}_clash_yield`, share: Math.max(0, -v) }], fade: 100 };
@@ -71,7 +80,9 @@ export class Cues {
   }
 
   private swing(sw: Swing, own: number): string {
-    if (sw.kind === 'hook' || sw.kind === 'ring') return sw.kind;
-    return `${sw.kind === 'heavy' ? 'heavy' : 'cut'}_${side(sw.path.x, sw.path.y, own)}`;
+    if (sw.kind === 'super') return 'ring';
+    if (sw.kind === 'cast') return 'cast';
+    if (sw.kind === 'huge') return 'leap';
+    return `${sw.kind === 'heavy' || sw.kind === 'lock' ? 'heavy' : 'cut'}_${side(sw.path.x, sw.path.y, own)}`;
   }
 }

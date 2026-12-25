@@ -182,7 +182,9 @@ export class Actor implements Body {
     // The fight decides where he stands; he sinks into the sand only once he is down.
     const down = duel.phase !== 'fight' && duel.winner !== f.id && f.id === 'enemy' && t > 1500;
     this.fall = down ? Math.min(1, this.fall + go / 1.1) : 0;
-    this.root.position.set(x, -this.fall * 1.3, z);
+    // The great blow at the end of a combination leaves the ground.
+    const sw0 = f.swing, off = sw0?.kind === 'huge' && f.state !== 'recover' ? Math.sin(Math.PI * clamp(((f.state === 'windup' ? t : sw0.windup + t) - 50) / (sw0.windup + sw0.contact - 50), 0, 1)) : 0;
+    this.root.position.set(x, -this.fall * 1.3 + off * 0.42, z);
     this.root.rotation.y = Math.atan2(fw.x, fw.z) + this.turned;
     this.root.visible = this.fall < 1;
     this.root.updateMatrixWorld();
@@ -199,15 +201,14 @@ export class Actor implements Body {
     this.weaponTurn.copy(w.quaternion);
     this.weaponAt.x -= this.kick.x * 0.10;
     if (f.state === 'clash') {
-      const own = f.id === 'player' ? 1 : -1, c = duel.clash, free = 0.6 - c.value * 0.5 * own;
-      // The hands stay below the chin: this is the one shot that is about the helmets.
-      this.want.set(-c.push.x * own * free * 0.16, c.push.y * free * (c.push.y > 0 ? 0.03 : 0.10) - 0.10, 0.03);
+      // The hands stay below the chin: this is the one shot that is about the helmets. Whoever is winning leans the crossing over the other.
+      this.want.set(0, -0.08, 0.03 + duel.clash.value * 0.05 * (f.id === 'player' ? 1 : -1));
     } else this.want.set(0, 0, 0);
     this.shift.lerp(this.want, 1 - Math.exp(-dt * 9));
     this.weaponAt.add(this.shift);
 
     // A blow has to arrive where its target stands, so the shaft runs through his hands until the tip bites and no further.
-    const sw = f.swing, going = f.state === 'strike' && sw && sw.kind !== 'ring' && sw.kind !== 'feint';
+    const sw = f.swing, going = f.state === 'strike' && sw && !['super', 'cast', 'feint'].includes(sw.kind);
     const k = going ? clamp(t / sw.contact, 0, 1) ** 2 : f.state === 'finisher' && duel.winner === f.id ? clamp((t - 200) / 110, 0, 1) : 0;
     this.bite = k > 0 ? k : this.bite * Math.exp(-go * 9);
     if (this.bite > 0.01) {
@@ -412,7 +413,7 @@ export class Actor implements Body {
   /** There is no face to read, so the fire in the helmet says it: it flares with effort and gutters with pain. Behind it, the mane trails. */
   private express(): void {
     const s = this.state, k = 1 - Math.exp(-this.dt * 14), head = this.skeleton.bones[this.ix.head].matrixWorld,
-      want = s === 'strike' || s === 'clash' ? 1.75 : s === 'windup' ? 1.45 : s === 'parry' || s === 'brace' ? 1.3 : s === 'stagger' ? 0.40 : s === 'finisher' && this.fall >= 0 && this.id === 'enemy' ? 0.12 : 1;
+      want = s === 'strike' || s === 'clash' ? 1.75 : s === 'windup' ? 1.45 : s === 'parry' || s === 'brace' ? 1.3 : s === 'dodge' ? 1.2 : s === 'stagger' ? 0.40 : s === 'finisher' && this.fall >= 0 && this.id === 'enemy' ? 0.12 : 1;
     this.heat += (want * Math.max(0.25, 1 - this.kickV.length() * 0.2) - this.heat) * k;
     this.burn = this.heat * (1 + 0.06 * Math.sin(this.time * 11.3 + this.scale * 9) + 0.05 * Math.sin(this.time * 17.9));
     // The mane: how far its tips have fallen behind the head, and how far off plumb the head has tipped it.
@@ -426,7 +427,7 @@ export class Actor implements Body {
     this.drift.set(0, -1, 0).sub(C).multiplyScalar(0.26).add(B);
   }
 
-  /** A torn plate hangs away from the body and rattles, which is the cue for the hook. */
+  /** A torn plate hangs away from the body and rattles, until a great blow takes it. */
   private updatePlates(duel: Duel, time: number): void {
     for (const p of duel.plates) {
       const i = PLATE[p.slot].id - 1, loose = p.integrity <= 0 ? 1 : 0, shake = Math.sin(time * 23 + i) * 0.006 * loose;

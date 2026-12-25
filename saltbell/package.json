@@ -11,6 +11,7 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@fontsource/saira-stencil-one": "^6.0.0",
     "three": "0.188.0"
   },
   "devDependencies": {

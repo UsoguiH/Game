@@ -160,7 +160,7 @@ export class Mannequin implements Body {
       m.visible = !plate.gone;
       const u = m.userData;
       const loose = plate.integrity <= 0 ? 1 : 0;
-      // A loose plate hangs away from the body and rattles, which is the cue for the hook.
+      // A loose plate hangs away from the body and rattles, until a great blow takes it.
       m.rotation.set(loose * (0.28 + Math.sin(time * 23) * 0.06), 0, u.tilt * (1 + loose * 1.1) + loose * Math.sin(time * 19) * 0.09);
       m.position.set(u.x * (1 + loose * 0.14), u.y - loose * 0.05, u.z - loose * 0.045);
     }

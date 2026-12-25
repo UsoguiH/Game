@@ -79,7 +79,7 @@ function arcPose(px: number, py: number, theta: number, weight: number, p: Pose)
 
 function guard(f: Fighter, time: number, p: Pose): void {
   const breath = Math.sin(time * 1.7 + (f.id === 'enemy' ? 1.3 : 0));
-  const weak = 1 - f.footing / 100;
+  const weak = f.id === 'enemy' ? 1 - f.poise / 100 : 0;
   // Footing is never shown as a number: the stance sinks and starts to sway.
   const sway = Math.sin(time * 3.1) * weak * 7;
   if (f.id === 'player') {
@@ -134,8 +134,7 @@ export class Poser {
       case 'windup':
       case 'strike': {
         const sw = f.swing!;
-        if (sw.kind === 'hook') blend = this.hook(sw, f.state === 'strike' ? sw.windup + t : t, p);
-        else if (sw.kind === 'ring') blend = this.ring(f.state === 'strike' ? sw.windup + t : t, sw.windup, p);
+        if (sw.kind === 'super' || sw.kind === 'cast') blend = this.ring(f.state === 'strike' ? sw.windup + t : t, sw.windup, p);
         else {
           const heavy = sw.kind === 'heavy';
           // The camera looks across the line, so a blade wound up on the player's left would point
@@ -163,14 +162,7 @@ export class Poser {
         const total = f.dur;
         switch (f.why) {
           case 'swing': {
-            if (s?.kind === 'hook') {
-              guard(f, time, p);
-              const pull = 1 - clamp(t / total, 0, 1);
-              p.gripF -= 0.25 * pull; p.lean -= 24 * pull; p.hipF -= 0.2 * pull;
-              blend = easeOut(clamp(t / 140, 0, 1));
-              break;
-            }
-            if (s?.kind === 'ring') { guard(f, time, p); blend = clamp(t / total, 0, 1); break; }
+            if (s?.kind === 'super' || s?.kind === 'cast') { guard(f, time, p); blend = clamp(t / total, 0, 1); break; }
             const heavy = s?.kind === 'heavy';
             const end = py < 0 ? 62 : 104;
             const rest = clamp((t / total - 0.42) / 0.58, 0, 1);
@@ -232,11 +224,11 @@ export class Poser {
         this.parry(f, easeOut(clamp(t / 85, 0, 1)), time, p);
         blend = easeOut(clamp(t / 45, 0, 1));
         break;
-      case 'step': {
+      case 'dodge': {
         const side = f.dir.x * own;
         const k = Math.sin(Math.PI * clamp(t / f.dur, 0, 1) ** 0.7);
         guard(f, time, p);
-        p.side += side * 20 * k; p.hipU -= 0.17 * k; p.lean += 8 * k; p.twist += side * -24 * k;
+        p.side += side * 20 * k; p.hipU -= 0.34 * k; p.lean += 8 * k; p.twist += side * -24 * k;
         p.gripU -= 0.1 * k; p.dirU -= 0.3 * k;
         blend = easeOut(clamp(t / 60, 0, 1));
         break;
@@ -261,11 +253,10 @@ export class Poser {
         const c = duel.clash;
         const lean = c.value * (player ? 1 : -1);
         const shake = Math.sin(time * 55 + (player ? 0 : 2)) * 0.007;
-        const cx = c.push.x * own * (0.6 - c.value * 0.5), cy = c.push.y * (0.6 - c.value * 0.5);
         put(p, {
-          hipR: 0, hipU: 0.8, hipF: 0.06 + lean * 0.1, lean: 17 + lean * 10, side: cx * 16, twist: 16, nod: -4,
-          gripR: 0.06 + cx * 0.26 + shake, gripU: 1.18 + cy * 0.2 + shake, gripF: 0.36,
-          dirR: -0.3 + cx * 0.3, dirU: 0.86, dirF: 0.4, stride: 0.16,
+          hipR: 0, hipU: 0.8, hipF: 0.06 + lean * 0.1, lean: 17 + lean * 10, side: 0, twist: 16, nod: -4,
+          gripR: 0.06 + shake, gripU: 1.18 + shake, gripF: 0.36,
+          dirR: -0.3, dirU: 0.86, dirF: 0.4, stride: 0.16,
         });
         blend = easeOut(clamp(t / 90, 0, 1));
         break;
@@ -302,13 +293,6 @@ export class Poser {
         lean: up > 0 ? 2 : 24, hipU: up > 0 ? 0.92 : 0.74, twist: 0,
       });
     }
-  }
-
-  private hook(sw: Swing, t: number, p: Pose): number {
-    const k = clamp(t / (sw.windup + sw.contact), 0, 1);
-    arcPose(0, -1, lerp(-70, 6, k ** 2), 1, p);
-    p.gripF += 0.22 * k;
-    return easeOut(clamp(t / 90, 0, 1));
   }
 
   private ring(t: number, windup: number, p: Pose): number {

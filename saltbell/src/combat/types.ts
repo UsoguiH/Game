@@ -10,16 +10,20 @@ export const DOWN: Dir = { x: 0, y: -1 };
 
 export type State =
   | 'idle' | 'windup' | 'strike' | 'recover' | 'brace'
-  | 'parry' | 'step' | 'stagger' | 'clash' | 'finisher';
+  | 'parry' | 'dodge' | 'stagger' | 'clash' | 'finisher';
 
-/** 'held': the blow was stopped by a guard, so he is back in balance quickly and never really open. */
-export type RecoverWhy = 'swing' | 'whiff' | 'parried' | 'blocked' | 'hit' | 'parry' | 'step' | 'clash' | 'rouse' | 'held';
+/** 'held': the blow was stopped by a guard, so he is back in balance quickly. */
+export type RecoverWhy = 'swing' | 'whiff' | 'parried' | 'blocked' | 'hit' | 'parry' | 'dodge' | 'clash' | 'rouse' | 'held';
 
-export type SwingKind = 'cut' | 'light' | 'heavy' | 'feint' | 'hook' | 'ring';
+/** Player: 'cut', 'huge' (the end of a combination), 'super' and 'cast'. Enemy: the rest; a 'lock' ends in crossed blades. */
+export type SwingKind = 'cut' | 'huge' | 'super' | 'cast' | 'light' | 'heavy' | 'feint' | 'lock';
 
 export interface Swing {
   kind: SwingKind;
+  /** One of the four directions: it picks the pose and the side it lands on. */
   path: Dir;
+  /** The direction as it was drawn. */
+  aim: Dir;
   windup: number;
   /** Milliseconds from the start of the strike to contact. */
   contact: number;
@@ -31,7 +35,7 @@ export interface Swing {
 
 /** One blow in an enemy string. */
 export interface Blow {
-  kind: 'light' | 'heavy' | 'feint';
+  kind: 'light' | 'heavy' | 'feint' | 'lock';
   path: Dir;
   /** Extra milliseconds the blade hangs before it comes. Only for blows after the first. */
   late?: number;
@@ -51,41 +55,51 @@ export interface Fighter {
   why: RecoverWhy;
   health: number;
   maxHealth: number;
-  footing: number;
-  sinceFootingLoss: number;
+  /** How much more the enemy can have turned aside before he is open. */
+  poise: number;
   swing: Swing | null;
-  /** Direction of the last parry, step or received blow. */
+  /** Direction of the last parry, dodge or received blow. */
   dir: Dir;
-  /** Where the current lunge, step or knock-back started and ends. */
+  /** Time since a blow last landed on him while he was open. */
+  struck: number;
+  /** Where the current lunge, dodge or knock-back started and ends. */
   from: Pos;
   to: Pos;
 }
 
 export type Intent =
   | { type: 'swipe'; dir: Dir }
-  | { type: 'step'; side: -1 | 1 }
-  | { type: 'hook' }
-  | { type: 'ring' };
+  | { type: 'dodge'; side: -1 | 1 }
+  | { type: 'super' }
+  | { type: 'tap' };
 
 export type FinisherKind = 'centre' | 'left' | 'right';
+/** What finally opened the enemy up. */
+export type Opening = 'parry' | 'dodge' | 'block' | 'lock' | 'super' | 'spell';
 
 export type DuelEvent =
   | { type: 'windup'; who: Fighter['id']; swing: Swing }
   | { type: 'strike'; who: Fighter['id']; swing: Swing }
-  | { type: 'hit'; who: Fighter['id']; swing: Swing; damage: number; heavy: boolean; combo: number }
-  | { type: 'blocked'; who: Fighter['id']; swing: Swing }
-  | { type: 'parried'; who: Fighter['id']; swing: Swing; notes: number }
-  | { type: 'parryMiss'; who: Fighter['id'] }
-  | { type: 'whiff'; who: Fighter['id']; swing: Swing; stepped: boolean }
-  | { type: 'step'; who: Fighter['id'] }
-  | { type: 'stagger'; who: Fighter['id'] }
+  | { type: 'hit'; who: Fighter['id']; swing: Swing; damage: number; heavy: boolean; combo: number; scratch: boolean }
+  | { type: 'blocked'; who: Fighter['id']; swing: Swing; damage: number; cost: number }
+  | { type: 'guardBreak' }
+  | { type: 'parried'; who: Fighter['id']; swing: Swing }
+  | { type: 'parryMiss' }
+  | { type: 'dodge'; side: -1 | 1 }
+  | { type: 'dodged'; swing: Swing }
+  | { type: 'dodgeFail' }
+  | { type: 'open'; by: Opening }
+  | { type: 'closed' }
+  | { type: 'burn'; damage: number }
   | { type: 'rouse' }
   | { type: 'plateLoose'; slot: PlateSlot }
   | { type: 'plateOff'; slot: PlateSlot }
-  | { type: 'hookSlip' }
-  | { type: 'ring' }
-  | { type: 'clash'; push: Dir }
-  | { type: 'clashTurn'; push: Dir }
+  | { type: 'super' }
+  | { type: 'draw' }
+  | { type: 'drawEnd'; cast: boolean }
+  | { type: 'spell'; damage: number }
+  | { type: 'clash' }
+  | { type: 'clashTap' }
   | { type: 'clashEnd'; won: boolean }
   | { type: 'finisher'; loser: Fighter['id']; kind: FinisherKind }
   | { type: 'over'; winner: Fighter['id'] };

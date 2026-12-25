@@ -5,6 +5,7 @@ import type { Duel } from '../combat/duel';
 import type { Fighter, PlateSlot } from '../combat/types';
 import { Aura } from '../fx/aura';
 import { Effects, Trail } from '../fx/effects';
+import { Flares } from '../fx/flares';
 import { Actor, PLATE, engage, type ActorInfo } from '../render/actor';
 import { SUN } from '../render/arena';
 import type { DuelCamera } from '../render/camera';
@@ -19,8 +20,13 @@ export type LookView = 'duel' | 'close' | 'full';
 const HIGH: Quality = { fogSteps: 24, samples: 4, aoTaps: 12, blurTaps: 14, dofTaps: 28 };
 const LOW: Quality = { fogSteps: 12, samples: 0, aoTaps: 6, blurTaps: 6, dofTaps: 10 };
 const SUN_COLOR = new THREE.Color(1.0, 0.60, 0.36), STAND = new THREE.Vector3(0, 0, -0.5);
-/** Heading of the player in the clash, a little toward the lens from square on. */
-const STAGED = THREE.MathUtils.degToRad(122);
+/** Heading of the player in the clash: we look over his shoulder at the other man. */
+const STAGED = THREE.MathUtils.degToRad(189);
+/**
+ * The arena can only be seen from one place, so instead of bringing the camera round behind the player, the pair is turned about the middle
+ * of the ground: he stands near, back to us, and the enemy faces us beyond him.
+ */
+const TURN = THREE.MathUtils.degToRad(19), TC = Math.cos(TURN), TS = Math.sin(TURN);
 const CAMERA = new THREE.Vector3(3.2, 1.32, 3.85);
 
 /** The fire behind the player's visor, and the cold sea light inside the Netwarden. */
@@ -28,7 +34,7 @@ const EMBER = { player: new THREE.Vector3(1.0, 0.36, 0.075), enemy: new THREE.Ve
 
 /** One man standing in his guard, for the look test. */
 function posing(id: Fighter['id'], x: number, z: number): Fighter {
-  return { id, pos: { x, z }, state: 'idle', t: 0, dur: Infinity, why: 'swing', health: 100, maxHealth: 100, footing: 100, sinceFootingLoss: 9999, swing: null, dir: { x: 0, y: 0 }, from: { x, z }, to: { x, z } };
+  return { id, pos: { x, z }, state: 'idle', t: 0, dur: Infinity, why: 'swing', health: 100, maxHealth: 100, poise: 100, struck: Infinity, swing: null, dir: { x: 0, y: 0 }, from: { x, z }, to: { x, z } };
 }
 
 /** The Ribs: one projected arena, two skinned fighters, sun, fog and the whole post chain. The duel and the look test both draw through it. */
@@ -41,6 +47,9 @@ export class Look {
   frozen: number | null = null;
   actors!: { player: Actor; enemy: Actor };
   readonly fx: Effects;
+  readonly flares: Flares;
+  /** How much of the colour has gone from the world, 0 to 1. */
+  drain = 0;
   private readonly aura: Aura;
   private readonly ember = { player: { value: EMBER.player.clone() }, enemy: { value: EMBER.enemy.clone() } };
   readonly trails = { player: new Trail(0xffc48a, 0.30), enemy: new Trail(0xd6e8ef, 0.30) };
@@ -65,7 +74,7 @@ export class Look {
   private time = 0;
   private readonly look = new THREE.Vector3();
   private readonly model = { player: posing('player', STAND.x, STAND.z), enemy: posing('enemy', STAND.x, STAND.z - 9) };
-  private readonly alone = { ...this.model, phase: 'fight', winner: null, finisher: null, plates: [], clash: { push: { x: 0, y: 0 }, value: 0 }, forward: () => ({ x: 0.34, z: 0.94 }) } as unknown as Duel;
+  private readonly alone = { ...this.model, phase: 'fight', winner: null, finisher: null, plates: [], clash: { value: 0 }, tune: { poise: { max: 100 } }, forward: () => ({ x: 0.34, z: 0.94 }) } as unknown as Duel;
 
   constructor(private readonly gl: THREE.WebGLRenderer, private readonly phone: boolean) {
     this.quality = phone ? LOW : HIGH;
@@ -81,6 +90,7 @@ export class Look {
     };
     this.depthOnly = depthMaterial();
     this.fx = new Effects(this.scene, 2.6);
+    this.flares = new Flares(this.scene, 2.2);
     this.aura = new Aura([this.ember.player, this.ember.enemy], this.uniforms.sunColor);
     this.scene.add(this.trails.player.mesh, this.trails.enemy.mesh, this.aura.points);
   }
@@ -224,7 +234,7 @@ export class Look {
   private place(dt: number): void {
     const t = this.time, d = this.alone;
     this.model.player.t += dt * 1000;
-    for (const k of ['player', 'enemy'] as const) { const f = this.model[k]; this.actors[k].update(d, f, f.pos.x, f.pos.z, f.t, t, dt, false); }
+    for (const k of ['player', 'enemy'] as const) { const f = this.model[k], a = this.actors[k]; a.turned = 0; a.glance.hold = 0; a.update(d, f, f.pos.x, f.pos.z, f.t, t, dt, false); }
   }
 
   private get faces(): readonly [THREE.Vector3, THREE.Vector3] { return [this.actors.player.faceAt, this.actors.enemy.faceAt]; }
@@ -259,17 +269,23 @@ export class Look {
     this.gl.info.autoReset = true;
   }
 
-  /** One frame of the duel. The caller has already moved the camera. */
+  /** From where the rules have them to where they are shown. */
+  stage(at: Record<'player' | 'enemy', { x: number; z: number }>): void {
+    for (const w of [at.player, at.enemy]) { const { x, z } = w; w.x = x * TC + z * TS; w.z = z * TC - x * TS; }
+  }
+
+  /** One frame of the duel. The caller has already placed both and moved the camera. */
   fight(duel: Duel, at: Record<'player' | 'enemy', { x: number; z: number; t: number }>, ms: number, still: boolean, view: DuelCamera): void {
     const dt = ms / 1000, { player, enemy } = this.actors;
     this.time += dt;
     // The close-up is a hard cut, so the pair can be turned about their middle on it: from the duel camera one of them would only show the back of a helmet.
-    if (view.cut) for (const a of [player, enemy]) { a.reset(); a.turned = 0; }
+    if (view.cut) for (const a of [player, enemy]) a.reset();
+    player.turned = enemy.turned = TURN; enemy.glance.hold = 0;
     if (view.close) {
-      const { player: p, enemy: e } = at, mx = (p.x + e.x) / 2, mz = (p.z + e.z) / 2, fw = duel.forward(duel.player), turn = Math.atan2(fw.x, fw.z),
+      const { player: p, enemy: e } = at, mx = (p.x + e.x) / 2, mz = (p.z + e.z) / 2, fw = duel.forward(duel.player), turn = Math.atan2(fw.x, fw.z) + TURN,
         near = Math.min(1, duel.tune.clash.distance / Math.max(0.1, Math.hypot(p.x - e.x, p.z - e.z)));      // They stay in the picture while they rush in and fly apart.
       // Always the same angle to the lens, wherever the fight has carried them.
-      player.turned = enemy.turned = STAGED - turn;
+      player.turned = enemy.turned = STAGED - turn + TURN;
       const c = Math.cos(STAGED - turn) * near, s = Math.sin(STAGED - turn) * near;
       for (const w of [p, e]) { const x = w.x - mx, z = w.z - mz; w.x = mx + x * c + z * s; w.z = mz - x * s + z * c; }
     }
@@ -288,12 +304,14 @@ export class Look {
   }
 
   shoot(view: DuelCamera, ms: number): void {
+    this.flares.update(ms / 1000, this.camera);
+    this.post.drain = this.drain;
     if (view.cut) this.post.cut();
     this.draw(ms, this.camera.position.distanceTo(view.focus), view.aperture, view.stop);
   }
 
   /** Coming back to the fight, or leaving it: nothing may carry over. */
-  reset(): void { for (const a of Object.values(this.actors)) { a.reset(); a.root.visible = true; } this.fx.reset(); this.post.cut(); }
+  reset(): void { for (const a of Object.values(this.actors)) { a.reset(); a.root.visible = true; } this.fx.reset(); this.flares.reset(); this.drain = this.post.drain = 0; this.post.cut(); }
 
   /** One frame of the look test. */
   frame(ms: number): void {

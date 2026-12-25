@@ -3,39 +3,58 @@
 <head>
 <meta charset="utf-8">
 <title>Saltbell</title>
-<meta name="claude:search" content="Saltbell, a browser sword-duel game. One armoured enemy at a time: watch the body, parry against the blade's path, step clear or brace, then punish the opening. The first enemy, the Netwarden, fights with slow, wide sweeps of a long hooked pole, learns your habits and changes over three phases. The duel is fully animated and takes place inside the skeleton of a wooden galleon at sunset, with drifting fog and light shafts. You play an old diver in a black war helm with a burning visor, an anchor crest and a white mane, armed with a long glaive. The Netwarden is a faceless iron hull crowned with black coral, lit from inside, dragging a net. A debug panel holds the combat timings, and a separate look test shows the helmet, the figure and each layer of the picture. Mouse, touch, keyboard and gamepad.">
+<meta name="claude:search" content="Saltbell, a browser sword-duel game for touch, mouse, keyboard and gamepad. One armoured enemy at a time. He attacks in strings of blows: parry with a swipe against the blade, dodge left or right with the corner arrows, or block with a shield that wears out. Enough answers daze him, and quick swipes then cut him down, with combinations that end in a leaping blow. Health bars and numbers run along the top, a super meter and a drawn spell sit in two orbs, and crossed blades are won by tapping fast. The first enemy, the Netwarden, a faceless iron hull crowned with black coral, learns your habits and changes over three phases. You play an old diver in a black war helm with a burning visor and a white mane. The duel takes place inside the skeleton of a wooden galleon at sunset. A pause menu holds options and every combat number, and a separate look test shows the figures and each layer of the picture.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#2a2036">
 <link rel="stylesheet" href="./src/ui/style.css">
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="hud" aria-hidden="true">
-  <svg id="arc" viewBox="0 0 400 34"><path class="under" d="M8 6 Q200 48 392 6" pathLength="100"/><path id="arcFill" d="M8 6 Q200 48 392 6" pathLength="100"/></svg>
-  <div id="vitals">
-    <svg id="lantern" viewBox="0 0 60 96">
-      <defs><clipPath id="glass"><path d="M15 32h30l5 14v28l-5 10H15l-5-10V46z"/></clipPath></defs>
-      <path class="frame" d="M22 18a8 9 0 0 1 16 0M18 20h24l4 10H14zM15 32h30l5 14v28l-5 10H15l-5-10V46zM12 86h36v6H12z"/>
-      <g clip-path="url(#glass)"><rect id="oil" x="6" y="32" width="48" height="54"/><path id="surface" d="M6 32q12-3 24 0t24 0"/></g>
-    </svg>
-    <div id="notes"><i></i><i></i><i></i><i></i></div>
+<div id="hud">
+  <div id="top">
+    <div id="mine" class="bar"><span class="track"><i class="lost"></i><i class="left"></i></span><b>1000</b></div>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 40 40"><path d="M14 11v18M26 11v18"/></svg></button>
+    <div id="theirs" class="bar"><span class="track"><i class="lost"></i><i class="left"></i></span><b>2000</b></div>
   </div>
+  <button id="superOrb" class="orb" aria-label="Great blow"><svg viewBox="0 0 100 100"><defs><clipPath id="glass"><circle cx="50" cy="50" r="42"/></clipPath></defs><circle class="pit" cx="50" cy="50" r="42"/><g clip-path="url(#glass)"><path class="liquid" d="M0 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0v110H0z"/></g><path class="mark" d="M50 25v5M37 64c5-5 3-13 5-22 1.5-7 4-10 8-10s6.5 3 8 10c2 9 0 17 5 22zM45 70a5 5 0 0 0 10 0"/><circle class="rim" cx="50" cy="50" r="42"/><path class="glint" d="M24 40a29 29 0 0 1 21-17"/></svg></button>
+  <button id="spellOrb" class="orb" aria-label="Cold tide spell"><svg viewBox="0 0 100 100"><circle class="pit" cx="50" cy="50" r="42"/><g clip-path="url(#glass)"><path class="liquid" d="M0 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0v110H0z"/></g><path class="mark" d="M28 34 50 66l22-32M36 30l14 20 14-20"/><circle class="rim" cx="50" cy="50" r="42"/><path class="glint" d="M24 40a29 29 0 0 1 21-17"/></svg></button>
+  <svg id="burning" class="status" viewBox="0 0 40 40" aria-hidden="true"><path d="M21 3c2 7 11 11 11 21a12 12 0 0 1-24 1c0-5 3-7 4-12 3 1 4 4 4 6 3-3 5-9 5-16z"/></svg>
+  <svg id="dazed" class="status" viewBox="0 0 80 40" aria-hidden="true"><path d="M12 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM40 4l4 9 9 4-9 4-4 9-4-9-9-4 9-4zM68 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
+  <div id="word" aria-live="off"></div>
+  <div id="numbers" aria-hidden="true"></div>
+  <p id="say"></p>
+  <button id="dodgeL" class="chev" aria-label="Dodge left"><svg viewBox="0 0 90 70"><path d="M34 6 12 35l22 29"/><path d="M56 6 34 35l22 29"/><path d="M78 6 56 35l22 29"/></svg></button>
+  <button id="shield" aria-label="Block. Hold."><svg viewBox="0 0 100 112"><path class="face" d="M50 5c13 7 27 9 40 9 1 40-6 72-40 92C16 86 9 54 10 14c13 0 27-2 40-9z"/><path class="line" d="M50 17c10 5 19 7 29 7 0 32-6 53-29 69-23-16-29-37-29-69 10 0 19-2 29-7z"/><g class="stud"><circle cx="50" cy="11" r="2"/><circle cx="16" cy="20" r="2"/><circle cx="84" cy="20" r="2"/><circle cx="22" cy="68" r="2"/><circle cx="78" cy="68" r="2"/><circle cx="50" cy="99" r="2"/></g></svg><b id="points">25</b><i id="cost"></i></button>
+  <button id="dodgeR" class="chev" aria-label="Dodge right"><svg viewBox="0 0 90 70"><path d="M34 6 12 35l22 29"/><path d="M56 6 34 35l22 29"/><path d="M78 6 56 35l22 29"/></svg></button>
+  <div id="lock">Tap!<i></i></div>
+  <svg id="trace" aria-hidden="true"><polyline/><polyline/><polyline/></svg>
+  <div id="glyph"><svg viewBox="0 0 60 50"><path d="M8 6l22 36L52 6"/></svg><span>Cold tide</span></div>
 </div>
 <div id="title" class="screen">
   <div class="sheet">
     <h1>Saltbell</h1>
-    <p id="lead">Watch the body. Answer the blade. Punish the opening.</p>
+    <p id="lead">Answer every blow until he is dazed. Then strike.</p>
     <table>
       <tbody>
-        <tr><th>Cut</th><td class="m">Drag with the left button, or arrow keys</td><td class="t">Swipe</td></tr>
-        <tr><th>Parry</th><td class="m">Drag against the blade’s path as it lands</td><td class="t">Swipe against the blade’s path as it lands</td></tr>
-        <tr><th>Step</th><td class="m">A or D</td><td class="t">Tap the left or right edge</td></tr>
-        <tr><th>Brace</th><td class="m">Hold the right button, or Space</td><td class="t">Hold two fingers</td></tr>
-        <tr><th>Hook a loose plate</th><td class="m">Hold still, then drag down, or E</td><td class="t">Hold still, then swipe down</td></tr>
-        <tr><th>Ring at four notes</th><td class="m">Draw a circle, or R</td><td class="t">Draw a circle</td></tr>
+        <tr><th>Parry</th><td class="m">Drag against the blade’s path as it lands, or arrow keys</td><td class="t">Swipe against the blade’s path as it lands</td></tr>
+        <tr><th>Dodge</th><td class="m">A or D, away from the side it comes from</td><td class="t">Tap an arrow, away from the side it comes from</td></tr>
+        <tr><th>Block</th><td class="m">Hold Space or the right button. The number is what is left</td><td class="t">Hold the shield. The number is what is left</td></tr>
+        <tr><th>Attack</th><td class="m">Drag any way, once he is dazed</td><td class="t">Swipe any way, once he is dazed</td></tr>
+        <tr><th>Combinations</th><td colspan="2">← → ↓ and ← → ↑ ↓, starting from either side</td></tr>
+        <tr><th>Great blow</th><td class="m">R, when the left orb is full</td><td class="t">Tap the left orb when it is full</td></tr>
+        <tr><th>Cold tide</th><td class="m">Q, then draw a V. Q again draws it for you</td><td class="t">Tap the right orb, then draw a V</td></tr>
+        <tr><th>Crossed blades</th><td class="m">Click or press Space, fast</td><td class="t">Tap, fast</td></tr>
       </tbody>
     </table>
     <div class="row"><button id="begin">Begin the duel</button><button id="lookOpen">Look test</button><label><input type="checkbox" id="titleEasy"> Easier parries</label></div>
+  </div>
+</div>
+<div id="paused" class="screen" hidden role="dialog" aria-label="Paused">
+  <div class="sheet">
+    <h2>Paused</h2>
+    <div class="row"><button id="resume">Go on</button><button id="restart">Start again</button><button id="tune">Tune</button></div>
+    <div class="row"><label><input type="checkbox" id="pauseEasy"> Easier parries</label><label>Volume <input type="range" id="pauseVolume" min="0" max="1" step="0.05"></label></div>
+    <div id="keys"></div>
   </div>
 </div>
 <div id="look" hidden>
@@ -48,7 +67,7 @@
 <div id="lookLoad" class="screen" hidden><p><span id="lookSay">Loading The Ribs</span><progress id="lookDone" max="1" value="0"></progress></p></div>
 <div id="again" class="screen" hidden><p id="result"></p></div>
 <div id="lost" class="screen" hidden><p>The picture was lost. Restoring it.</p></div>
-<button id="panelToggle" aria-expanded="false" aria-controls="panel">Tune</button>
+<button id="panelToggle" aria-controls="panel" hidden>Close</button>
 <aside id="panel" hidden></aside>
 <script type="module" src="./src/main.ts"></script>
 </body>

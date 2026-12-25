@@ -2,10 +2,11 @@ import type { Tuning } from '../tuning';
 import { angleBetween, cardinal, clamp, dist, easeOut, lerp, opposite } from './math';
 import { DOWN, LEFT, RIGHT, UP } from './types';
 import type {
-  Blow, Dir, DuelEvent, Fighter, FinisherKind, Intent, Judgement, Plate, PlateSlot, Pos, RecoverWhy, State, Swing,
+  Blow, Dir, DuelEvent, Fighter, FinisherKind, Intent, Judgement, Opening, Plate, PlateSlot, Pos, RecoverWhy, State, Swing,
 } from './types';
 
-export type Answer = 'parry' | 'brace' | 'step' | 'none';
+/** How a ready enemy meets a cut. 'none' is only for a practice dummy. */
+export type Answer = 'brace' | 'none';
 /** Where the enemy would like to stand: metres from the player, and off the line between them. */
 export interface Place { gap: number; x: number }
 
@@ -19,24 +20,34 @@ export interface Brain {
   answerCut(duel: Duel, dir: Dir): Answer;
   /** The player did something. Feeds the habit memory. */
   observe(action: string, dir?: Dir): void;
-  /** The enemy has turned the player's cut aside and may answer at once. */
-  parriedCut(): void;
-  /** The enemy is back on his feet after a stagger. */
+  /** The enemy is back on his feet after being open. */
   recovered(): void;
 }
 
 export type Phase = 'fight' | 'finisher' | 'over';
 
+/** Combinations: these cuts in a row while he is open end in one great blow. */
+export const COMBOS: { name: string; path: Dir[]; toll: boolean }[] = [
+  { name: 'Cross', path: [LEFT, RIGHT, DOWN], toll: false },
+  { name: 'Cross', path: [RIGHT, LEFT, DOWN], toll: false },
+  { name: 'Toll', path: [LEFT, RIGHT, UP, DOWN], toll: true },
+  { name: 'Toll', path: [RIGHT, LEFT, UP, DOWN], toll: true },
+];
+
 const NO_DIR: Dir = { x: 0, y: 0 };
 
-function makeFighter(id: Fighter['id'], health: number, footing: number, z: number): Fighter {
+function makeFighter(id: Fighter['id'], health: number, poise: number, z: number): Fighter {
   return {
     id, pos: { x: 0, z }, state: 'idle', t: 0, dur: Infinity, why: 'swing',
-    health, maxHealth: health, footing, sinceFootingLoss: Infinity,
-    swing: null, dir: NO_DIR, from: { x: 0, z }, to: { x: 0, z },
+    health, maxHealth: health, poise,
+    swing: null, dir: NO_DIR, struck: Infinity, from: { x: 0, z }, to: { x: 0, z },
   };
 }
 
+/**
+ * The rules. The enemy attacks in strings; the player turns each blow aside, goes under it or takes it on the guard.
+ * Enough of that and he is open for a few seconds, which is the only time cuts really hurt him.
+ */
 export class Duel {
   player: Fighter;
   enemy: Fighter;
@@ -47,17 +58,26 @@ export class Duel {
   freeze = 0;
   /** Fight time, without hit-stop. */
   time = 0;
-  notes = 0;
-  /** Cuts landed in the current stagger, and the running bonus from alternating. */
+  /** The great blow: ready at 1. */
+  meter: number;
+  /** The drawn spell: ready at 1. */
+  magic = 1;
+  /** What the guard can still take. */
+  guard: number;
+  /** Milliseconds the enemy goes on burning. */
+  burning = 0;
+  /** Cuts landed in the current opening. */
   combo = 0;
-  comboBonus = 0;
   plates: Plate[];
-  clash = { push: LEFT, value: 0, turned: false };
+  /** Crossed blades: -1 is lost, 1 is won. */
+  clash = { value: 0 };
   /** Remaining blows of the enemy's current string. */
   string: Blow[] = [];
   braceHeld = false;
-  /** Direction the player is holding, for the clash. */
-  hold: Dir = NO_DIR;
+  /** The player is drawing the spell; the fight all but stops. */
+  drawing = false;
+  /** His finger is still on the mark, so he is given longer to finish it. */
+  tracing = false;
   easy = false;
   /** Debug: the player takes no damage. */
   unhurt = false;
@@ -67,14 +87,19 @@ export class Duel {
   private spare: DuelEvent[] = [];
   private buffered: Intent | null = null;
   private bufferedAge = 0;
-  private lastCut: Dir | null = null;
-  private enemyHits = 0;
+  /** Cuts of the combination so far. */
+  private readonly chain: Dir[] = [];
+  private toll = false;
+  private burnIn = 0;
+  private drawnFor = 0;
   private phaseTime = 0;
 
   constructor(readonly tune: Tuning, readonly brain: Brain, readonly random: () => number = Math.random) {
     const half = tune.move.distance / 2;
-    this.player = makeFighter('player', tune.player.health, tune.footing.max, half);
-    this.enemy = makeFighter('enemy', tune.enemy.health, tune.footing.max, -half);
+    this.player = makeFighter('player', tune.player.health, tune.poise.max, half);
+    this.enemy = makeFighter('enemy', tune.enemy.health, tune.poise.max, -half);
+    this.meter = tune.super.start;
+    this.guard = tune.guard.points;
     this.plates = (['left', 'right', 'chest'] as PlateSlot[]).map((slot) => ({
       slot, integrity: tune.plates.integrity, gone: false,
     }));
@@ -94,7 +119,9 @@ export class Duel {
   }
 
   input(intent: Intent): void {
-    if (this.phase !== 'fight') return;
+    if (this.phase !== 'fight' || this.drawing) return;
+    if (this.player.state === 'clash') return this.tapClash();
+    if (intent.type === 'tap') return;
     this.buffered = intent;
     this.bufferedAge = 0;
     if (this.freeze <= 0) this.useBuffer();
@@ -103,7 +130,7 @@ export class Duel {
   /** Milliseconds until this fighter's blade lands, or Infinity. A feint reports the time it pretends to have. */
   timeToContact(f: Fighter): number {
     const s = f.swing;
-    if (!s || s.resolved || s.kind === 'hook' || s.kind === 'ring') return Infinity;
+    if (!s || s.resolved || s.kind === 'super' || s.kind === 'cast') return Infinity;
     if (f.state === 'windup') {
       const windup = s.kind === 'feint' ? this.tune.enemy.lightWindup : s.windup;
       return windup - f.t + s.contact;
@@ -114,6 +141,11 @@ export class Duel {
   /** Advance by dt milliseconds of real time. */
   tick(dt: number): void {
     dt *= this.tune.game.speed;
+    if (this.drawing) {
+      this.drawnFor += dt;
+      if (this.drawnFor > this.tune.spell.time * (this.tracing ? 3 : 1)) this.endDraw(false);
+      else dt *= this.tune.spell.slow;
+    }
     if (this.phase !== 'fight') this.phaseTime += dt;
     if (this.freeze > 0) {
       this.freeze -= dt;
@@ -126,9 +158,12 @@ export class Duel {
 
     this.player.t += dt;
     this.enemy.t += dt;
+    this.enemy.struck += dt;
 
     if (this.phase === 'fight') {
       if (this.player.state === 'clash') this.tickClash(dt);
+      this.magic = Math.min(1, this.magic + dt / this.tune.spell.recharge);
+      this.tickBurn(dt);
       this.bufferedAge += dt;
       if (this.bufferedAge > this.tune.input.buffer) this.buffered = null;
       this.useBuffer();
@@ -146,8 +181,6 @@ export class Duel {
           this.emit({ type: 'rouse' });
         } else if (blows?.length) this.startString(blows);
       }
-      this.regen(this.player, dt);
-      this.regen(this.enemy, dt);
     } else if (this.phase === 'finisher' && this.phaseTime >= this.tune.finisher.length) {
       this.phase = 'over';
       this.emit({ type: 'over', winner: this.winner! });
@@ -170,102 +203,120 @@ export class Duel {
     if (this.buffered && this.tryIntent(this.buffered)) this.buffered = null;
   }
 
+  private get free(): boolean {
+    const p = this.player;
+    return p.state === 'idle' || p.state === 'brace' || (p.state === 'recover' && (p.why === 'swing' || p.why === 'parry') && p.t >= (this.toll ? this.tune.player.hugeChain : this.tune.player.cutChain));
+  }
+
   private canAct(intent: Intent): boolean {
     const p = this.player;
-    switch (p.state) {
-      case 'idle':
-      case 'brace':
-        return true;
-      case 'windup':
-      case 'strike':
-        // Drawing the circle starts as a swipe, so Ring may replace a cut that has not landed.
-        return intent.type === 'ring' && this.notes >= 4 && p.swing?.kind === 'cut' && !p.swing.resolved;
-      case 'recover':
-        return p.why === 'swing' && p.t >= this.tune.player.cutChain;
-      default:
-        return false;
-    }
+    if (this.free) return true;
+    // He may always break off a cut that has not been thrown yet to get out of the way, or roll out of one that has.
+    if (intent.type === 'dodge') return (p.state === 'windup' && p.swing!.kind === 'cut') || (p.state === 'recover' && (p.why === 'swing' || p.why === 'parry' || p.why === 'whiff'));
+    return false;
   }
 
   private tryIntent(intent: Intent): boolean {
     if (!this.canAct(intent)) return false;
-    const T = this.tune;
-    const p = this.player;
+    const T = this.tune, p = this.player, e = this.enemy;
     if (intent.type === 'swipe') {
-      const e = this.enemy;
       const threat = this.timeToContact(e);
       if (threat <= T.parry.intent && angleBetween(intent.dir, opposite(e.swing!.path)) <= T.parry.angle) {
         this.set(p, 'parry', this.parryWindow);
-        p.dir = intent.dir;
-        this.brain.observe('parry', intent.dir);
+        p.dir = cardinal(intent.dir);
+        this.brain.observe('parry', p.dir);
         this.judge(`parry ${Math.round(threat)} ms before contact`, threat);
         return true;
       }
-      const path = cardinal(intent.dir);
-      this.startSwing(p, {
-        kind: 'cut', path, windup: T.player.cutWindup, contact: T.player.cutContact,
-        recover: T.player.cutRecover, resolved: false,
-      });
+      this.cut(intent.dir);
       if (threat <= T.parry.intent) this.judge('cut into the blow (wrong way to parry)', null);
-      if (e.state === 'idle' || e.state === 'brace' || (e.state === 'recover' && e.why === 'held')) {
-        const answer = this.brain.answerCut(this, path);
-        if (answer === 'step') {
-          // Straight back from a flat cut, sideways from a vertical one: the way that really clears it.
-          // Always to the player's right, the open side of the picture. To the left he would be hidden behind them.
-          const W = T.warden;
-          this.startStep(e, 1, path.x ? 0.2 : W.slipSide, path.x ? W.slipBack : 0.2);
-        }
-        else if (answer !== 'none') {
-          this.set(e, answer, answer === 'parry' ? T.player.cutWindup + T.player.cutContact + 60 : 420);
-          e.dir = opposite(path);
-        }
-      }
-      this.brain.observe('cut', path);
+      if (e.state === 'idle' && this.brain.answerCut(this, p.dir) === 'brace') this.set(e, 'brace', 460);
+      else if (e.state === 'brace') this.set(e, 'brace', 460);
+      this.brain.observe('cut', p.dir);
       return true;
     }
-    if (intent.type === 'step') {
-      const e = this.enemy;
-      this.startStep(p, intent.side);
+    if (intent.type === 'dodge') {
+      const D = T.dodge, fw = this.forward(p);
+      this.set(p, 'dodge', D.duration);
+      p.dir = intent.side < 0 ? LEFT : RIGHT;
+      p.to = this.inside({ x: p.pos.x - fw.z * D.side * intent.side - fw.x * D.back, z: p.pos.z + fw.x * D.side * intent.side - fw.z * D.back });
+      this.emit({ type: 'dodge', side: intent.side });
       const threat = this.timeToContact(e);
-      if (threat < 1000) this.judge(`step ${Math.round(threat)} ms before contact`, threat);
-      this.brain.observe('step', p.dir);
+      if (threat < 1000) this.judge(`dodge ${Math.round(threat)} ms before contact`, threat);
+      this.brain.observe('dodge', p.dir);
       return true;
     }
-    if (intent.type === 'hook') {
-      this.startSwing(p, {
-        kind: 'hook', path: DOWN, windup: T.player.hookWindup, contact: T.player.hookContact,
-        recover: T.player.hookRecover, resolved: false,
-      });
-      this.brain.observe('hook');
-      return true;
+    if (intent.type === 'super' && this.meter >= 1) {
+      this.meter = 0;
+      this.startSwing(p, { kind: 'super', path: UP, aim: UP, windup: T.player.superWindup, contact: T.player.superContact, recover: T.player.superRecover, resolved: false });
+      this.brain.observe('super');
     }
-    if (this.notes < 4) return true; // Nothing to ring. Use up the input quietly.
-    this.startSwing(p, {
-      kind: 'ring', path: UP, windup: T.player.ringWindup, contact: T.player.ringContact,
-      recover: T.player.ringRecover, resolved: false,
-    });
-    this.brain.observe('ring');
     return true;
   }
 
-  /** A diagonal step back. `side` is from the player's point of view, like every direction. */
-  private startStep(f: Fighter, side: -1 | 1, across = this.tune.step.side, back = this.tune.step.back): void {
-    const fw = this.forward(f), own = f.id === 'player' ? side : -side;
-    const right = { x: -fw.z, z: fw.x };
-    this.set(f, 'step', this.tune.step.duration);
-    f.dir = side < 0 ? LEFT : RIGHT;
-    f.to = this.inside({
-      x: f.pos.x + right.x * across * own - fw.x * back,
-      z: f.pos.z + right.z * across * own - fw.z * back,
+  /** One cut, or the great blow if this swipe completes a combination. */
+  private cut(aim: Dir): void {
+    const T = this.tune.player, path = cardinal(aim);
+    if (this.enemy.state !== 'stagger') this.chain.length = 0;
+    this.chain.push(path);
+    if (this.chain.length > 4) this.chain.shift();
+    // The longer one first: every great toll is also the start of a shorter one.
+    const done = this.enemy.state === 'stagger' ? COMBOS.filter((c) => {
+      const from = this.chain.length - c.path.length;
+      return from >= 0 && c.path.every((d, i) => d === this.chain[from + i] || (d.x === this.chain[from + i].x && d.y === this.chain[from + i].y));
+    }).sort((a, b) => b.path.length - a.path.length)[0] : undefined;
+    this.toll = Boolean(done);
+    this.great = done?.toll ?? false;
+    if (done) this.chain.length = 0;
+    this.startSwing(this.player, {
+      kind: done ? 'huge' : 'cut', path, aim, windup: done ? T.hugeWindup : T.cutWindup, contact: done ? T.hugeContact : T.cutContact,
+      recover: done ? T.hugeRecover : T.cutRecover, resolved: false,
     });
-    this.emit({ type: 'step', who: f.id });
   }
+  private great = false;
 
   private tickBrace(): void {
     const p = this.player;
-    if (p.state === 'idle' && this.braceHeld) {
-      this.set(p, 'brace', Infinity);
-    } else if (p.state === 'brace' && !this.braceHeld) this.set(p, 'idle');
+    if (p.state === 'idle' && this.braceHeld && this.guard > 0) this.set(p, 'brace', Infinity);
+    else if (p.state === 'brace' && (!this.braceHeld || this.guard <= 0)) this.set(p, 'idle');
+  }
+
+  // ---------------------------------------------------------------- the drawn spell
+
+  /** Holds the fight still for the glyph. False if the spell is not ready or he is busy. */
+  startDraw(): boolean {
+    if (this.phase !== 'fight' || this.drawing || this.magic < 1 || !this.free) return false;
+    this.drawing = true;
+    this.drawnFor = 0;
+    this.buffered = null;
+    this.emit({ type: 'draw' });
+    return true;
+  }
+
+  /** The glyph is finished, or given up. A failed one costs nothing. */
+  endDraw(cast: boolean): void {
+    if (!this.drawing) return;
+    this.drawing = false;
+    this.emit({ type: 'drawEnd', cast });
+    if (!cast || this.player.state === 'clash') return;
+    this.magic = 0;
+    const T = this.tune.player;
+    this.startSwing(this.player, { kind: 'cast', path: DOWN, aim: DOWN, windup: T.castWindup, contact: T.castContact, recover: T.castRecover, resolved: false });
+    this.brain.observe('spell');
+  }
+
+  private tickBurn(dt: number): void {
+    const B = this.tune.burn, e = this.enemy;
+    if (this.burning <= 0) return;
+    this.burning -= dt;
+    this.burnIn -= dt;
+    if (this.burnIn > 0) return;
+    this.burnIn += B.every;
+    // The fire never takes the last of him: that is for the blade.
+    const damage = Math.min(B.damage, e.health - 1);
+    if (damage <= 0) return;
+    e.health -= damage;
+    this.emit({ type: 'burn', damage });
   }
 
   // ---------------------------------------------------------------- shared state machine
@@ -299,19 +350,19 @@ export class Duel {
     this.emit({ type: 'windup', who: f.id, swing });
   }
 
+  private lastKind: Swing['kind'] = 'light';
   private nextBlow(first: boolean): void {
     const blow = this.string.shift();
     if (!blow) return;
     const E = this.tune.enemy;
-    const after = this.enemy.swing?.kind;
-    const heavy = blow.kind === 'heavy';
-    const windup = heavy ? E.heavyWindup
+    const heavy = blow.kind === 'heavy' || blow.kind === 'lock';
+    const windup = blow.kind === 'lock' ? E.lockWindup : heavy ? E.heavyWindup
       : blow.kind === 'feint' ? E.feintWindup
-      : after === 'feint' ? E.afterFeintWindup
+      : !first && this.lastKind === 'feint' ? E.afterFeintWindup
       : first ? E.lightWindup : E.followWindup;
-    const late = first ? 0 : blow.late ?? 0;
+    this.lastKind = blow.kind;
     this.startSwing(this.enemy, {
-      kind: blow.kind, path: blow.path, windup: windup + late,
+      kind: blow.kind, path: blow.path, aim: blow.path, windup: windup + (first ? 0 : blow.late ?? 0),
       contact: heavy ? E.heavyContact : E.lightContact,
       recover: heavy ? E.heavyRecover : E.lightRecover, resolved: false,
     });
@@ -330,9 +381,8 @@ export class Duel {
       const over = f.t - f.dur;
       switch (f.state) {
         case 'windup':
-          if (s!.kind === 'feint') {
-            this.nextBlow(false);
-          } else {
+          if (s!.kind === 'feint') this.nextBlow(false);
+          else {
             const { from } = f;
             f.state = 'strike';
             f.t = 0;
@@ -348,17 +398,21 @@ export class Duel {
           break;
         case 'parry':
           this.set(f, 'recover', this.tune.parry.whiffRecover, 'whiff');
-          this.emit({ type: 'parryMiss', who: f.id });
-          if (f.id === 'player') this.brain.observe('early');
+          this.emit({ type: 'parryMiss' });
+          this.brain.observe('early');
           break;
-        case 'step':
-          this.set(f, 'recover', this.tune.step.recover, 'step');
+        case 'dodge':
+          this.set(f, 'recover', this.tune.dodge.recover, 'dodge');
           break;
         case 'stagger':
-          this.endStagger(f);
+          this.close();
+          break;
+        case 'recover':
+          // Thrown back by a parry in the middle of a string: he comes again.
+          if (f.id === 'enemy' && f.why === 'parried' && this.string.length) this.nextBlow(false);
+          else this.set(f, 'idle');
           break;
         case 'brace':
-        case 'recover':
           this.set(f, 'idle');
           break;
         default:
@@ -371,114 +425,116 @@ export class Duel {
   // ---------------------------------------------------------------- contact
 
   private contact(a: Fighter, s: Swing): void {
-    const T = this.tune;
+    if (s.kind === 'super') return this.superBlow();
+    if (s.kind === 'cast') return this.spell();
     const d = this.other(a);
-    if (s.kind === 'ring') return this.ring();
-    if (s.kind === 'hook') return this.hook();
+    if (a.id === 'enemy' && s.kind === 'lock') {
+      // Only getting out of the way avoids it. Anything else brings the blades together.
+      return this.evades(s) ? this.dodged(s) : this.startClash();
+    }
+    if (this.time - this.lastClash > this.tune.clash.apart && this.timeToContact(d) <= this.tune.clash.sync && d.swing!.kind !== 'feint') return this.startClash();
+    if (a.id === 'player') this.strikeEnemy(s); else this.strikePlayer(s);
+  }
 
-    if (this.timeToContact(d) <= T.clash.sync && d.swing!.kind !== 'feint') return this.startClash();
+  /** Is he under the blade by now, and on the right side of it? */
+  private evades(s: Swing): boolean {
+    const p = this.player, D = this.tune.dodge;
+    if (p.state !== 'dodge' || p.t < D.safe || p.t > D.until) return false;
+    // A sweep is left on the side it is not coming from. A blow from above or below may be left on either.
+    return s.path.x === 0 || s.path.x === p.dir.x;
+  }
 
-    const heavy = s.kind === 'heavy';
-    if (d.state === 'parry' && angleBetween(d.dir, opposite(s.path)) <= T.parry.angle) return this.parried(a, d, s);
-    if (d.state === 'step' && d.t <= T.step.window && this.clears(a, d, s)) return this.whiff(a, s, true);
-    if (dist(a.pos, d.pos) > T.player.reach && a.id === 'player') return this.whiff(a, s, false);
+  private dodged(s: Swing): void {
+    this.meter = Math.min(1, this.meter + this.tune.super.dodge);
+    this.judge('dodged', this.judgement.offset);
+    this.emit({ type: 'dodged', swing: s });
+    this.shake(this.tune.poise.dodge, 'dodge');
+  }
 
-    if (d.state === 'brace' && (d.id === 'enemy' || d.t >= T.brace.raise)) {
+  private strikePlayer(s: Swing): void {
+    const T = this.tune, p = this.player, e = this.enemy, heavy = s.kind === 'heavy';
+    if (p.state === 'parry' && angleBetween(p.dir, opposite(s.path)) <= T.parry.angle) {
+      this.freeze = T.freeze.parry;
+      this.meter = Math.min(1, this.meter + T.super.parry);
+      this.emit({ type: 'parried', who: 'player', swing: s });
+      this.set(p, 'recover', T.parry.successRecover, 'parry');
+      this.set(e, 'recover', this.string.length ? T.enemy.recoil : T.enemy.parriedRecover, 'parried');
+      this.push(e, 0.4);
+      return this.shake(T.poise.parry, 'parry');
+    }
+    if (this.evades(s)) return this.dodged(s);
+    let share = 1;
+    if (p.state === 'brace' && p.t >= T.guard.raise) {
+      const cost = heavy ? T.guard.heavy : T.guard.light;
       this.freeze = heavy ? T.freeze.heavy : T.freeze.light;
-      this.emit({ type: 'blocked', who: d.id, swing: s });
-      if (d.id === 'player') {
-        this.judge('braced', null);
-        this.brain.observe('brace');
-        s.held = true;
+      s.held = true;
+      this.brain.observe('brace');
+      if (this.guard >= cost) {
+        this.guard -= cost;
+        this.judge('blocked', null);
+        this.emit({ type: 'blocked', who: 'player', swing: s, damage: 0, cost });
+        this.push(p, 0.2);
+        return this.shake(T.poise.block, 'block');
       }
-      this.push(d, 0.18);
-      this.loseFooting(d, T.footing.brace);
-      if (a.id === 'player') this.set(a, 'recover', T.player.blockedRecover, 'blocked');
-      return;
+      // Not enough left to stop it: half of it comes through and the guard is gone for this duel.
+      this.guard = 0;
+      this.emit({ type: 'guardBreak' });
+      share = T.guard.broken;
     }
-    this.hit(a, d, s, heavy);
-  }
-
-  /** The step only counts if the body has really left the blade's path. */
-  private clears(a: Fighter, d: Fighter, s: Swing): boolean {
-    const S = this.tune.step;
-    const f = { x: d.from.x - a.pos.x, z: d.from.z - a.pos.z };
-    const l = Math.hypot(f.x, f.z) || 1;
-    const mx = d.pos.x - d.from.x, mz = d.pos.z - d.from.z;
-    const back = (mx * f.x + mz * f.z) / l;
-    const side = Math.abs(mx * f.z - mz * f.x) / l;
-    // An overhead or rising blade is a narrow lane; a sweep has to be out-ranged.
-    return Math.abs(s.path.y) > Math.abs(s.path.x) ? side >= S.clearSide : back >= S.clearBack;
-  }
-
-  private whiff(a: Fighter, s: Swing, stepped: boolean): void {
-    this.emit({ type: 'whiff', who: a.id, swing: s, stepped });
-    if (a.id === 'enemy') {
-      this.judge('stepped clear', null);
-      s.recover += this.tune.enemy.whiffExtra + (s.path.x ? this.tune.warden.overreach : 0);
-    }
-  }
-
-  private parried(a: Fighter, d: Fighter, s: Swing): void {
-    const T = this.tune;
-    this.freeze = T.freeze.parry;
-    if (d.id === 'player') this.notes = Math.min(4, this.notes + 1);
-    this.emit({ type: 'parried', who: d.id, swing: s, notes: this.notes });
-    this.set(d, 'recover', T.parry.successRecover, 'parry');
-    if (a.id === 'player') {
-      this.set(a, 'recover', T.player.parriedRecover, 'parried');
-      this.brain.parriedCut();
-    }
-    else if (!this.string.length) this.set(a, 'recover', T.enemy.parriedRecover, 'parried');
-    this.push(a, 0.22);
-    this.loseFooting(a, T.footing.parry);
-  }
-
-  private hit(a: Fighter, d: Fighter, s: Swing, heavy: boolean): void {
-    const T = this.tune;
-    const wasStaggered = d.state === 'stagger';
-    // Cutting into a wind-up is a glance: it marks the enemy but neither stops nor unbalances it.
-    const glance = d.id === 'enemy' && (d.state === 'windup' || d.state === 'strike');
-    let damage: number;
-    if (a.id === 'player') {
-      const slot = this.slotFor(s.path);
-      const plate = this.plates.find((p) => p.slot === slot)!;
-      damage = T.player.cutDamage * (plate.gone ? 1 + T.plates.exposed : 1) * (glance ? T.player.glance : 1);
-      if (wasStaggered) {
-        this.combo++;
-        if (this.lastCut && angleBetween(this.lastCut, s.path) > 45) this.comboBonus += T.combo.alternate;
-        damage *= 1 + this.comboBonus;
-      }
-      this.lastCut = s.path;
-      if (!glance && !plate.gone && plate.integrity > 0 && --plate.integrity === 0) this.emit({ type: 'plateLoose', slot });
-    } else {
-      damage = heavy ? T.enemy.heavyDamage : T.enemy.lightDamage;
-      if (wasStaggered) this.enemyHits++;
-      this.judge(d.state === 'parry' ? 'hit: parried the wrong way'
-        : d.why === 'whiff' && d.state === 'recover' ? 'hit: parried too early'
-        : d.state === 'step' ? 'hit: the step did not clear the blade' : 'hit', this.judgement.offset);
-      if (this.unhurt) damage = 0;
-    }
-    d.health = Math.max(0, d.health - damage);
+    if (p.state === 'dodge') this.emit({ type: 'dodgeFail' });
+    this.judge(p.state === 'parry' ? 'hit: parried the wrong way'
+      : p.why === 'whiff' && p.state === 'recover' ? 'hit: parried too early'
+      : p.state === 'dodge' ? (s.path.x && s.path.x !== p.dir.x ? 'hit: dodged into the blade' : p.t < T.dodge.safe ? 'hit: dodged too late' : 'hit: dodged too early') : 'hit', this.judgement.offset);
+    const damage = this.unhurt ? 0 : Math.round((heavy ? T.enemy.heavyDamage : T.enemy.lightDamage) * share);
+    p.health = Math.max(0, p.health - damage);
+    this.meter = Math.min(1, this.meter + T.super.taken * (heavy ? 1.6 : 1));
     this.freeze = heavy ? T.freeze.heavy : T.freeze.light;
-    this.emit({ type: 'hit', who: d.id, swing: s, damage, heavy, combo: this.combo });
+    this.emit({ type: 'hit', who: 'player', swing: s, damage, heavy, combo: 0, scratch: false });
+    if (this.drawing) this.endDraw(false);
+    if (p.health <= 0) return this.finish(p);
+    // Nothing stops the great blow or the spell once he has begun it.
+    if (p.swing && !p.swing.resolved && (p.swing.kind === 'super' || p.swing.kind === 'cast')) return;
+    this.set(p, 'recover', heavy ? T.player.heavyHitRecover : T.player.hitRecover, 'hit');
+    p.dir = s.path;
+    this.push(p, heavy ? 0.5 : 0.25);
+  }
 
-    if (d.health <= 0) return this.finish(d);
-
-    if (d.id === 'player') {
-      if (!wasStaggered || this.enemyHits >= T.combo.enemyMaxHits) {
-        if (wasStaggered) this.endStagger(d);
-        this.set(d, 'recover', heavy ? T.player.heavyHitRecover : T.player.hitRecover, 'hit');
-        d.dir = s.path;
-      }
-      this.push(d, heavy ? 0.5 : 0.25);
-    } else if (wasStaggered && this.combo >= T.combo.maxCuts) {
-      this.endStagger(d);
-      this.set(d, 'recover', T.enemy.lightRecover, 'hit');
-      this.push(d, 0.7);
+  private strikeEnemy(s: Swing): void {
+    const T = this.tune, P = T.player, e = this.enemy, p = this.player;
+    if (dist(p.pos, e.pos) > P.reach) return;
+    if (e.state === 'brace') {
+      const damage = Math.min(P.blocked, e.health - 1);
+      e.health -= damage;
+      this.freeze = T.freeze.light;
+      this.emit({ type: 'blocked', who: 'enemy', swing: s, damage, cost: 0 });
+      this.push(e, 0.12);
+      this.set(p, 'recover', P.blockedRecover, 'blocked');
       return;
     }
-    if (!wasStaggered && !glance) this.loseFooting(d, T.footing.hit);
+    const open = e.state === 'stagger', scratch = !open && e.state !== 'idle', huge = s.kind === 'huge' && open;
+    let damage: number;
+    if (scratch) damage = Math.min(P.scratch, e.health - 1);
+    else {
+      const slot = this.slotFor(s.path), plate = this.plates.find((x) => x.slot === slot)!;
+      if (open) this.combo++;
+      damage = (huge ? (this.great ? P.tollDamage : P.crossDamage) : P.cutDamage) * (1 + Math.min(P.rampMost, P.ramp * Math.max(0, this.combo - 1))) * (plate.gone ? 1 + T.plates.exposed : 1);
+      damage = Math.round(damage);
+      this.burning = T.burn.time;
+      if (this.burnIn <= 0) this.burnIn = T.burn.every;
+      this.meter = Math.min(1, this.meter + T.super.dealt * (huge ? 3 : 1));
+      if (!plate.gone && plate.integrity > 0 && --plate.integrity === 0) this.emit({ type: 'plateLoose', slot });
+      // The great blow tears away whatever has worked loose.
+      const loose = huge && this.plates.find((x) => !x.gone && x.integrity <= 0);
+      if (loose) { loose.gone = true; this.emit({ type: 'plateOff', slot: loose.slot }); }
+    }
+    e.health = Math.max(0, e.health - damage);
+    this.freeze = huge ? T.freeze.huge : T.freeze.cut;
+    this.emit({ type: 'hit', who: 'enemy', swing: s, damage, heavy: huge, combo: this.combo, scratch });
+    if (e.health <= 0) return this.finish(e);
+    if (scratch) return;
+    e.dir = s.path;
+    e.struck = 0;
+    if (huge) this.push(e, 0.25);
   }
 
   /** The side of the body a blade path arrives at. A cut to the right lands on the left. */
@@ -487,75 +543,66 @@ export class Duel {
     return path.x > 0 ? 'left' : 'right';
   }
 
-  private hook(): void {
+  private superBlow(): void {
+    const T = this.tune, e = this.enemy;
+    this.freeze = T.freeze.huge;
+    this.emit({ type: 'super' });
+    e.health = Math.max(1, e.health - T.player.superDamage);
+    this.emit({ type: 'hit', who: 'enemy', swing: this.player.swing!, damage: T.player.superDamage, heavy: true, combo: 0, scratch: false });
+    this.open(T.opening.super, 'super');
+    this.push(e, 0.4);
+  }
+
+  private spell(): void {
+    const T = this.tune, e = this.enemy, damage = T.spell.damage;
+    this.freeze = T.freeze.huge;
+    this.emit({ type: 'spell', damage });
+    e.health = Math.max(1, e.health - damage);
+    if (e.state === 'stagger') { e.dur = Math.max(e.dur, e.t + T.opening.spell); e.struck = 0; }
+    else this.open(T.opening.spell, 'spell');
+    this.push(e, 0.2);
+  }
+
+  // ---------------------------------------------------------------- opening him up
+
+  private shake(amount: number, by: Opening): void {
     const e = this.enemy;
-    const plate = this.plates.find((p) => !p.gone && p.integrity <= 0);
-    const open = e.state === 'recover' || e.state === 'stagger';
-    if (!plate || !open || dist(e.pos, this.player.pos) > this.tune.player.reach) {
-      this.emit({ type: 'hookSlip' });
-      return;
-    }
-    plate.gone = true;
-    this.freeze = this.tune.freeze.heavy;
-    this.emit({ type: 'plateOff', slot: plate.slot });
-    this.push(e, -0.35);
-    if (e.state !== 'stagger') this.loseFooting(e, this.tune.footing.hook);
+    e.poise = Math.max(0, e.poise - amount);
+    if (e.poise <= 0) this.open(this.tune.opening.broken, by);
   }
 
-  private ring(): void {
-    this.notes = 0;
-    this.emit({ type: 'ring' });
-    this.stagger(this.enemy);
-    this.push(this.enemy, 0.4);
+  private open(ms: number, by: Opening): void {
+    const e = this.enemy, { from, to } = e;
+    this.set(e, 'stagger', ms);
+    e.from = from;
+    e.to = to;
+    e.poise = 0;
+    e.struck = Infinity;
+    this.string.length = 0;
+    this.combo = 0;
+    this.chain.length = 0;
+    this.emit({ type: 'open', by });
   }
 
-  // ---------------------------------------------------------------- footing
-
-  private loseFooting(f: Fighter, amount: number): void {
-    f.footing = Math.max(0, f.footing - amount);
-    f.sinceFootingLoss = 0;
-    if (f.footing <= 0 && f.state !== 'stagger') this.stagger(f);
+  /** He has his feet again, and his guard up. */
+  private close(): void {
+    this.set(this.enemy, 'brace', 380);
+    this.enemy.poise = this.tune.poise.max;
+    this.combo = 0;
+    this.chain.length = 0;
+    this.emit({ type: 'closed' });
+    this.brain.recovered();
   }
 
-  private stagger(f: Fighter): void {
-    const { from, to } = f;
-    this.set(f, 'stagger', this.tune.footing.stagger);
-    f.from = from;
-    f.to = to;
-    f.footing = 0;
-    if (f.id === 'enemy') {
-      this.string.length = 0;
-      this.combo = 0;
-      this.comboBonus = 0;
-      this.lastCut = null;
-    } else this.enemyHits = 0;
-    this.emit({ type: 'stagger', who: f.id });
-  }
+  // ---------------------------------------------------------------- crossed blades
 
-  private endStagger(f: Fighter): void {
-    this.set(f, 'idle');
-    f.footing = this.tune.footing.afterStagger;
-    f.sinceFootingLoss = Infinity;
-    if (f.id === 'enemy') {
-      this.combo = 0;
-      this.brain.recovered();
-    }
-  }
-
-  private regen(f: Fighter, dt: number): void {
-    f.sinceFootingLoss += dt;
-    if (f.state === 'stagger' || f.state === 'clash' || f.state === 'brace') return;
-    if (f.sinceFootingLoss < this.tune.footing.regenDelay) return;
-    f.footing = Math.min(this.tune.footing.max, f.footing + (this.tune.footing.regen * dt) / 1000);
-  }
-
-  // ---------------------------------------------------------------- clash
-
-  private startClash(): void {
-    const push = [LEFT, RIGHT, UP, DOWN][Math.floor(this.random() * 4)];
-    this.clash = { push, value: 0, turned: false };
+  private lastClash = -Infinity;
+  startClash(): void {
+    this.lastClash = this.time;
+    this.clash = { value: 0 };
     this.string.length = 0;
     this.buffered = null;
+    if (this.drawing) this.endDraw(false);
     this.set(this.player, 'clash');
     this.set(this.enemy, 'clash');
     const mid = { x: (this.player.pos.x + this.enemy.pos.x) / 2, z: (this.player.pos.z + this.enemy.pos.z) / 2 };
@@ -564,30 +611,37 @@ export class Duel {
       f.to = { x: mid.x - (fw.x * this.tune.clash.distance) / 2, z: mid.z - (fw.z * this.tune.clash.distance) / 2 };
     }
     this.freeze = this.tune.freeze.heavy;
-    this.emit({ type: 'clash', push });
+    this.emit({ type: 'clash' });
+  }
+
+  private tapClash(): void {
+    const C = this.tune.clash;
+    this.clash.value += this.easy ? C.tapEasy : C.tap;
+    this.emit({ type: 'clashTap' });
   }
 
   private tickClash(dt: number): void {
-    const C = this.tune.clash;
-    const c = this.clash;
-    if (!c.turned && this.player.t >= C.turnAt) {
-      c.turned = true;
-      if (this.random() < C.turnChance) {
-        c.push = opposite(c.push);
-        this.emit({ type: 'clashTurn', push: c.push });
-      }
-    }
-    const holding = Math.hypot(this.hold.x, this.hold.y) > 0.3 && angleBetween(this.hold, opposite(c.push)) <= 50;
-    c.value += ((holding ? C.gain : -C.loss) * dt) / 1000;
-    if (Math.abs(c.value) < 1 && this.player.t < C.duration) return;
-    const won = c.value > 0;
-    const loser = won ? this.enemy : this.player;
-    this.set(won ? this.player : this.enemy, 'idle');
-    this.set(loser, 'recover', won ? this.tune.enemy.parriedRecover : this.tune.player.heavyHitRecover, 'clash');
-    loser.dir = won ? opposite(c.push) : c.push;
-    this.push(loser, 0.8);
+    const C = this.tune.clash, c = this.clash;
+    c.value = Math.max(-0.5, c.value - (C.back * dt) / 1000);
+    if (c.value < 1 && this.player.t < C.duration) return;
+    const won = c.value >= C.enough, p = this.player, e = this.enemy;
     this.emit({ type: 'clashEnd', won });
-    this.loseFooting(loser, this.tune.footing.clash);
+    if (won) {
+      this.set(p, 'idle');
+      this.set(e, 'recover', 1, 'clash');
+      this.push(e, 0.6);
+      this.open(this.tune.opening.lock, 'lock');
+      return;
+    }
+    this.set(e, 'recover', this.tune.enemy.lightRecover, 'held');
+    const damage = this.unhurt ? 0 : this.tune.enemy.lightDamage;
+    p.health = Math.max(0, p.health - damage);
+    this.meter = Math.min(1, this.meter + this.tune.super.taken);
+    this.emit({ type: 'hit', who: 'player', swing: { kind: 'light', path: DOWN, aim: DOWN, windup: 0, contact: 0, recover: 0, resolved: true }, damage, heavy: false, combo: 0, scratch: false });
+    if (p.health <= 0) return this.finish(p);
+    this.set(p, 'recover', this.tune.player.heavyHitRecover, 'clash');
+    p.dir = UP;
+    this.push(p, 0.8);
   }
 
   // ---------------------------------------------------------------- end of the duel
@@ -629,7 +683,7 @@ export class Duel {
   private lunge(f: Fighter): void {
     const s = f.swing!;
     const T = this.tune;
-    if (s.kind === 'feint' || s.kind === 'ring') return;
+    if (s.kind === 'feint' || s.kind === 'super' || s.kind === 'cast') return;
     const reach = f.id === 'enemy' ? T.enemy.contactDistance : T.player.contactDistance;
     const total = s.windup + s.contact;
     const now = f.state === 'windup' ? f.t : s.windup + f.t;
@@ -655,7 +709,7 @@ export class Duel {
       case 'strike':
         if (!f.swing!.resolved) this.lunge(f);
         return;
-      case 'step': {
+      case 'dodge': {
         const k = easeOut(clamp(f.t / f.dur, 0, 1));
         f.pos.x = lerp(f.from.x, f.to.x, k);
         f.pos.z = lerp(f.from.z, f.to.z, k);

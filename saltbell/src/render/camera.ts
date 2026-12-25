@@ -4,6 +4,8 @@ import { clamp } from '../combat/math';
 
 const HOME = new THREE.Vector3(3.2, 1.32, 3.85);
 const LOOK = new THREE.Vector3(-0.1, 1.08, -0.1);
+/** In the arena the fighters stand a little left of the middle, so the enemy is what we look at. */
+const ASIDE = new THREE.Vector3(0.30, 0, -0.25);
 const HOME_FOV = 40;
 /** The picture is never taller than it is wide: the arena render ends there. The page behind shows above and below. */
 export const pictureHeight = () => Math.min(innerHeight, innerWidth);
@@ -36,7 +38,8 @@ export class DuelCamera {
     this.shakeTime = 0;
   }
 
-  update(duel: Duel, dt: number, time: number): void {
+  /** `at`: where the two are shown, which is not quite where the rules have them. */
+  update(duel: Duel, at: Record<'player' | 'enemy', { x: number; z: number }>, dt: number, time: number): void {
     const cam = this.camera;
     const { player, enemy } = duel;
     const clash = player.state === 'clash';
@@ -50,18 +53,19 @@ export class DuelCamera {
     const threat = enemy.state === 'windup' || enemy.state === 'strike' || duel.phase !== 'fight';
     this.push += ((threat ? 1 : 0) - this.push) * (1 - Math.exp(-dt * (threat ? 5 : 2.5)));
 
-    const mx = (player.pos.x + enemy.pos.x) / 2, mz = (player.pos.z + enemy.pos.z) / 2;
-    this.focus.set(player.pos.x, 1.2, player.pos.z);
+    const mx = (at.player.x + at.enemy.x) / 2, mz = (at.player.z + at.enemy.z) / 2;
+    // Between the two, so both are sharp.
+    this.focus.set(at.player.x * 0.6 + at.enemy.x * 0.4, 1.2, at.player.z * 0.6 + at.enemy.z * 0.4);
     this.aperture = 0.0045;
     this.stop = 1;
     if (this.close && this.projected) {
       // The same place, a long lens: the world behind stacks up and melts.
       cam.position.copy(HOME);
-      this.look.set(mx, 1.50, mz);
+      this.look.set(mx + 0.06, 1.52, mz - 0.05);
       this.focus.set(mx, 1.4, mz);
       this.aperture = 0.024;
       this.stop = 0.88;
-      const v = (18.0 - 1.6 * Math.min(1, this.pushIn += dt * 0.6)) * THREE.MathUtils.DEG2RAD;
+      const v = (16.0 - 1.6 * Math.min(1, this.pushIn += dt * 0.6)) * THREE.MathUtils.DEG2RAD;
       cam.fov = Math.max(v, 2 * Math.atan(Math.tan(v * 0.62) / cam.aspect)) * THREE.MathUtils.RAD2DEG;
       this.follow.set(clamp(mx * 0.35, -0.35, 0.35), 0, clamp(mz * 0.2, -0.3, 0.3));
     } else if (this.close) {
@@ -85,6 +89,7 @@ export class DuelCamera {
       cam.position.z += narrow * 1.6;
       cam.position.y += narrow * 0.25;
       this.look.copy(LOOK);
+      if (this.projected) this.look.addScaledVector(ASIDE, clamp((cam.aspect - 0.9) / 0.6, 0, 1));
       this.look.y -= narrow * 0.1;
       cam.position.lerp(this.look, this.push * 0.06);
       cam.position.add(this.follow);

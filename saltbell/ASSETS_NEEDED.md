@@ -23,6 +23,7 @@ Made assets are listed further down, with the licence of everything they came fr
 | Surface photographs | Poly Haven: rough_wood, weathered_planks, coast_sand_01, damp_beach_sand_02, rusty_metal_02, coral_ground_02, rough_linen, denim_fabric, fabric_leather_01, fabric_leather_02 | CC0 |
 | Cloud pattern in the sky | Poly Haven: qwantani_dusk_2_puresky, recoloured | CC0 |
 | Player (`ivara_*`) and the Netwarden (`warden_*`) | `blender/ivara.py`, `helms.py`, `armour.py`. The body under the clothes is the MakeHuman base mesh; helmets, plate, clothes, net, rope, chain, coral, weapons and mane are built in the scripts | MakeHuman assets CC0; rest own work |
+| Lettering in the fight | Saira Stencil One, by the Saira Stencil Project Authors, npm `@fontsource/saira-stencil-one` | SIL Open Font License 1.1 |
 
 ## Clips
 
@@ -67,5 +68,8 @@ All in `public/look/clips.glb`, 60 fps, written by `blender/animate.py`. Contact
 | heavy_right |  | 2.13 s, frame 59 | hand-keyed |
 | heavy_up |  | 2.13 s, frame 59 | hand-keyed |
 | heavy_down |  | 2.13 s, frame 59 | hand-keyed |
-| hook | 0.86 s, frame 18 |  | hand-keyed |
 | ring | 0.92 s, frame 16 |  | hand-keyed |
+| leap | 1.06 s, frame 19 |  | hand-keyed |
+| cast | 1.04 s, frame 19 |  | hand-keyed |
+| dodge_left | 0.74 s |  | hand-keyed |
+| dodge_right | 0.74 s |  | hand-keyed |

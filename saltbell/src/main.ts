@@ -8,6 +8,7 @@ import type { DuelEvent } from './combat/types';
 import { Input } from './core/input';
 import { Loop, STEP } from './core/loop';
 import { Effects, Trail } from './fx/effects';
+import { BRASS, DEEP, FIRE, Flares, SEA } from './fx/flares';
 import { buildArena } from './render/arena';
 import { DuelCamera, pictureHeight } from './render/camera';
 import type { Body } from './render/body';
@@ -77,11 +78,11 @@ let stage!: Stage;
 // ---------------------------------------------------------------- game
 
 const options: Options = {
-  easy: false, reducedShake: matchMedia('(prefers-reduced-motion: reduce)').matches, reducedFlash: false, arc: true,
+  easy: false, reducedShake: matchMedia('(prefers-reduced-motion: reduce)').matches, reducedFlash: false,
   enemyActive: true, only: '', phase: 1, unhurt: false, bot: false, showWindow: false, volume: 0.7,
 };
 const sound = new Sound();
-const input = new Input(canvas);
+const input = new Input(canvas, { left: $('dodgeL'), right: $('dodgeR'), shield: $('shield'), super: $('superOrb'), spell: $('spellOrb'), pause: $('pause') });
 const hud = new Hud();
 const stats: Stats = { frame: 16, worst: 0, calls: 0, triangles: 0, latency: 0, scale: 1 };
 let warden: Warden;
@@ -98,8 +99,7 @@ function applyOptions(): void {
   duel.unhurt = options.unhurt;
   warden.active = options.enemyActive && screen !== 'title';
   warden.only = options.only || null;
-  if (stage) { stage.view.reducedShake = options.reducedShake; stage.fx.reducedFlash = options.reducedFlash; }
-  hud.arc = options.arc;
+  if (stage) { stage.view.reducedShake = options.reducedShake; stage.fx.reducedFlash = options.reducedFlash; if (stage.look) stage.look.flares.reduced = options.reducedFlash; }
   sound.setVolume(options.volume);
 }
 
@@ -107,7 +107,7 @@ function newDuel(): void {
   warden = new Warden();
   duel = new Duel(tuning, warden);
   if (options.phase > 1) duel.enemy.health = duel.enemy.maxHealth * (options.phase === 3 ? tuning.warden.phase3 : tuning.warden.phase2);
-  bot = new Bot({ jitter: 38, read: 0.95, step: 0.2, reaction: 120 });
+  bot = new Bot({ jitter: 38, read: 0.95, dodge: 0.25, reaction: 160, combos: true });
   if (stage?.look) stage.look.reset(); else stage?.fx.reset();
   remember();
   applyOptions();
@@ -117,7 +117,7 @@ function remember(): void {
   for (const k of ['player', 'enemy'] as const) { was[k].x = duel[k].pos.x; was[k].z = duel[k].pos.z; }
 }
 
-const panel = new DebugPanel(options, applyOptions, () => begin());
+const panel = new DebugPanel(options, () => { applyOptions(); syncSheets(); }, () => { panel.hide(); begin(); });
 newDuel();
 
 function begin(): void {
@@ -125,24 +125,56 @@ function begin(): void {
   screen = 'fight';
   $('title').hidden = true;
   $('again').hidden = true;
+  $('paused').hidden = true;
+  paused = false;
+  if (stage) run();
   hud.show(true);
+  hud.drawing(input.drawing = false);
+  hud.begin(warden.profile.line);
   newDuel();
 }
 
-$('begin').addEventListener('click', () => {
-  options.easy = ($('titleEasy') as HTMLInputElement).checked;
-  panel.sync();
-  begin();
-});
+// ---------------------------------------------------------------- pause
+
+let paused = false;
+$('keys').append($('title').querySelector('table')!.cloneNode(true));
+const easyBoxes = [$('titleEasy'), $('pauseEasy')] as HTMLInputElement[], loud = $('pauseVolume') as HTMLInputElement;
+function syncSheets(): void { for (const b of easyBoxes) b.checked = options.easy; loud.value = String(options.volume); }
+for (const b of easyBoxes) b.addEventListener('change', () => { options.easy = b.checked; panel.sync(); syncSheets(); applyOptions(); });
+loud.addEventListener('input', () => { options.volume = +loud.value; panel.sync(); applyOptions(); });
+function pause(on: boolean): void {
+  if (screen !== 'fight' || on === paused) return;
+  paused = on;
+  input.release();
+  syncSheets();
+  $('paused').hidden = !on;
+  sound.suspend(on);
+  if (on) $('resume').focus(); else { panel.hide(); $('resume').blur(); }
+  run();
+}
+$('resume').addEventListener('click', () => pause(false));
+$('restart').addEventListener('click', () => begin());
+$('tune').addEventListener('click', () => { $('paused').hidden = true; panel.open(true); });
+panel.onClose = () => { if (paused) $('paused').hidden = false; };
+input.onPause = () => pause(!paused);
+
+$('begin').addEventListener('click', () => begin());
 input.onPress = () => {
   sound.unlock();
   if (screen === 'over' && performance.now() - overAt > 700) begin();
 };
 input.onIntent = (i) => {
-  if (screen !== 'fight') return;
+  if (screen !== 'fight' || paused) return;
   inputAt = performance.now();
   duel.input(i);
 };
+input.onSpell = () => {
+  if (screen !== 'fight' || paused) return;
+  // Pressed again, it draws the mark for you.
+  if (duel.drawing) duel.endDraw(true); else duel.startDraw();
+};
+input.onStroke = (path) => hud.trace(path);
+input.onGlyph = (right) => { if (right) duel.endDraw(true); else { hud.wrongGlyph(); sound.slip(); } };
 
 // ---------------------------------------------------------------- what the fight looks and sounds like
 
@@ -155,6 +187,16 @@ function between(low = 0): THREE.Vector3 {
   return at.addVectors(bodies.player.chestAt, bodies.enemy.chestAt).multiplyScalar(0.5).setY(at.y + low);
 }
 
+/** The light of a blow. The grey box has none. */
+function flare(kind: 'slash' | 'rays' | 'toll' | 'cold', p: THREE.Vector3, wide: number, tall: number, colour: THREE.Color, power = 1, x = 1, y = 0): void {
+  const { look, view } = stage;
+  look?.flares.add(kind, Flares.nearer(spot.copy(p), view.camera, 0.45), wide, tall, colour, power, x, y);
+}
+const spot = new THREE.Vector3();
+/** Milliseconds the world stays grey after the great blow. */
+let stunned = 0;
+const BROKEN = { parry: 'Parry break!', dodge: 'Dodge break!', block: 'Block break!', lock: 'Overpowered!', super: 'Super', spell: 'Cold tide' };
+
 function react(e: DuelEvent): void {
   const { bodies, fx, view, plate } = stage;
   switch (e.type) {
@@ -162,57 +204,87 @@ function react(e: DuelEvent): void {
       if (e.who === 'enemy') {
         sound.windup(e.swing.kind, e.swing.windup + e.swing.contact);
         // Weight goes into the ground before a blow, so it kicks up salt.
-        const foot = bodies.enemy.feet[1].at;
-        fx.salt(foot, e.swing.kind === 'heavy' ? 16 : 7, e.swing.kind === 'heavy' ? 1.5 : 0.9);
-      }
+        const heavy = e.swing.kind === 'heavy' || e.swing.kind === 'lock';
+        fx.salt(bodies.enemy.feet[1].at, heavy ? 16 : 7, heavy ? 1.5 : 0.9);
+      } else if (e.swing.kind === 'super') sound.windup('super', e.swing.windup);
       break;
     case 'strike':
-      sound.swing(e.swing.kind === 'heavy', e.who === 'player');
+      if (e.swing.kind !== 'super') sound.swing(e.swing.kind === 'heavy' || e.swing.kind === 'huge', e.who === 'player');
       break;
     case 'hit': {
-      const p = e.swing.path, body = bodies[e.who];
-      sound.hit(e.heavy);
-      body.flinch(p.x, p.y, e.heavy ? 7 : 4);
+      const p = e.swing.path, a = e.swing.aim, body = bodies[e.who], big = e.heavy;
+      hud.hurt(e.who, e.damage, duel[e.who], big);
+      if (e.swing.kind === 'super') break;
+      if (e.swing.kind === 'huge') sound.huge(); else if (!e.scratch) sound.hit(big); else sound.block();
+      body.flinch(p.x, p.y, e.scratch ? 1.5 : big ? 7 : e.who === 'enemy' ? 2.5 : 4);
       at.copy(body.chestAt);
-      at.x -= p.x * 0.1;
-      if (e.who === 'enemy') fx.spark(at, 26, p.x * 0.8, p.y * 0.6 + 0.3, 0.4, 3.2);
-      fx.salt(at, e.heavy ? 26 : 14, 1.6, 0.022);
-      if (e.heavy) view.kick(p.x, p.y, 0.022);
-      else if (e.who === 'player') view.kick(p.x, p.y, 0.008);
+      if (e.who === 'enemy') {
+        if (e.scratch) hud.call('Scratch');
+        else if (e.swing.kind === 'huge') hud.call('Huge ember'); else hud.call('Ember hit');
+        const s = big ? 1.5 : e.scratch ? 0.55 : 1;
+        flare('slash', at, 3.5 * s, 1.7 * s, FIRE, e.scratch ? 0.4 : big ? 1.5 : 1, a.x, a.y);
+        at.x -= p.x * 0.1;
+        fx.spark(at, big ? 110 : e.scratch ? 14 : 34, a.x * 0.8, a.y * 0.6 + 0.3, 0.4, big ? 5.5 : 3.4);
+        if (big) { flare('rays', at, 3.2, 3.2, FIRE, 1.1); fx.burst(at, 110); fx.shockwave(body.root.position.x, body.root.position.z); }
+        else if (!e.scratch) fx.burst(at, 26);
+      } else {
+        flare('slash', at, 2.8, 0.9, PALE, 0.55, p.x, p.y);
+        view.kick(p.x, p.y, big ? 0.024 : 0.012);
+      }
+      fx.salt(at, big ? 26 : 12, 1.6, 0.022);
+      if (big && e.who === 'enemy') view.kick(p.x, p.y, 0.018);
       break;
     }
     case 'blocked': {
       const p = e.swing.path, heavy = e.swing.kind === 'heavy';
       sound.block();
-      fx.spark(between(0.05), heavy ? 60 : 30, p.x * 0.7, 0.3, 0, heavy ? 4.5 : 3);
+      fx.spark(between(0.05), heavy ? 60 : 34, p.x * 0.7, 0.3, 0, heavy ? 4.5 : 3);
       bodies[e.who].flinch(p.x, p.y, heavy ? 4 : 1.6);
-      if (heavy) view.kick(p.x, p.y, 0.014);
+      if (e.who === 'enemy') { hud.call('Blocked', 'bad'); hud.hurt('enemy', e.damage, duel.enemy); }
+      else { hud.call('Block'); hud.spent(e.cost); if (heavy) view.kick(p.x, p.y, 0.014); }
       break;
     }
+    case 'guardBreak':
+      sound.guardBreak();
+      hud.call('Guard broken', 'bad');
+      fx.spark(between(0.05), 80, 0, 0.6, 0.3, 5);
+      break;
     case 'parried': {
-      const p = e.swing.path, mine = e.who === 'player';
-      sound.parry(mine ? e.notes : 0);
+      const p = e.swing.path;
+      sound.parry(1 + (parries++ % 4));
+      hud.call('Parry');
       between(0.12);
-      fx.spark(at, mine ? 110 : 60, -p.x * 0.8, 0.4 - p.y * 0.5, 0.1, mine ? 6 : 4);
-      if (mine) fx.burst(at, 90);
+      flare('rays', at, 4.2, 4.2, SEA);
+      fx.spark(at, 90, -p.x * 0.8, 0.4 - p.y * 0.5, 0.1, 6);
+      fx.burst(at, 90);
       break;
     }
     case 'parryMiss':
-      if (e.who === 'player') sound.slip();
+      sound.slip();
       break;
-    case 'whiff':
-      if (e.swing.path.y < 0) fx.salt(sceneTip.copy(bodies[e.who].tip).setY(0.05), 20, 1.8);
+    case 'dodge':
+      sound.dodge();
+      hud.dodge(e.side);
+      fx.salt(bodies.player.feet[1].at, 16, 1.7);
       break;
-    case 'step':
-      sound.step();
-      fx.salt(bodies[e.who].feet[1].at, 9, 1.2);
+    case 'dodged':
+      hud.call('Dodge');
+      if (e.swing.path.y < 0) fx.salt(sceneTip.copy(bodies.enemy.tip).setY(0.05), 24, 1.8);
+      break;
+    case 'dodgeFail':
+      hud.call('Dodge failed', 'bad');
+      break;
+    case 'open':
+      sound.stagger();
+      hud.call(BROKEN[e.by]);
+      fx.salt(at.copy(bodies.enemy.root.position), 24, 1.6);
+      break;
+    case 'burn':
+      at.copy(bodies.enemy.chestAt);
+      fx.spark(at, 5, 0, 1.4, 0.2, 1.3);
       break;
     case 'rouse':
       sound.rouse();
-      break;
-    case 'stagger':
-      sound.stagger();
-      fx.salt(at.copy(bodies[e.who].root.position), 24, 1.6);
       break;
     case 'plateLoose':
       sound.plate(false);
@@ -222,53 +294,83 @@ function react(e: DuelEvent): void {
       fx.throwPlate(plate[e.slot], bodies.enemy.plateMesh(e.slot)!, bodies.player.root.position);
       fx.spark(between(0.1), 40, 0, 0.4, 0.8, 3.4);
       break;
-    case 'hookSlip':
-      sound.slip();
-      break;
-    case 'ring':
+    case 'super': {
       sound.ring();
-      fx.shockwave(duel.player.pos.x, duel.player.pos.z);
-      fx.burst(at.copy(bodies.player.chestAt), 70);
-      fx.salt(at.setY(0.05), 60, 3, 0.026);
+      const r = bodies.player.root.position;
+      stunned = 1300;
+      at.copy(bodies.player.chestAt).lerp(bodies.enemy.chestAt, 0.35);
+      flare('toll', at, 7, 7, BRASS, 1.1);
+      flare('rays', at, 6, 6, BRASS, 0.9);
+      fx.shockwave(r.x, r.z);
+      fx.burst(at, 150);
+      fx.salt(at.setY(0.05), 90, 3.4, 0.026);
+      view.kick(0, -1, 0.02);
       break;
+    }
+    case 'draw':
+      sound.draw();
+      hud.drawing(input.drawing = true);
+      break;
+    case 'drawEnd':
+      hud.drawing(input.drawing = false);
+      break;
+    case 'spell': {
+      sound.spell();
+      const r = bodies.enemy.root.position;
+      at.set(r.x, 1.85, r.z);
+      flare('cold', at, 3.4, 3.7, DEEP, 1.15);
+      flare('rays', at.copy(bodies.enemy.chestAt), 3.4, 3.4, DEEP, 0.9);
+      fx.burst(at, 120);
+      fx.salt(at.setY(0.1), 110, 3.6, 0.034);
+      hud.hurt('enemy', e.damage, { ...duel.enemy, health: duel.enemy.health - e.damage }, true);
+      view.kick(0, 1, 0.016);
+      break;
+    }
     case 'clash':
       sound.clash();
-      input.anchorHold();
+      clashSpark = 0;
       fx.spark(between(0.2), 90, 0, 0.6, 0, 4.5);
       fx.burst(at, 45);
       break;
-    case 'clashTurn':
-      input.anchorHold();
-      fx.spark(between(0.2), 24, e.push.x, 0.4, 0, 3);
+    case 'clashTap':
+      sound.press(Math.max(0, duel.clash.value));
+      hud.push();
+      fx.spark(between(0.2), 16, 0.4, 0.4, 0, 3);
       break;
     case 'clashEnd':
       sound.swing(true, e.won);
-      fx.spark(between(0.2), 70, 0, 0.7, 0, 5);
+      flare('rays', between(0.2), 3, 3, SEA, 0.8);
+      fx.spark(at, 70, 0, 0.7, 0, 5);
       break;
     case 'finisher':
       sound.end(e.loser === 'enemy');
-      if (e.loser === 'enemy') fx.burst(between(0.1), 80);
+      if (e.loser === 'enemy') { fx.burst(between(0.1), 80); hud.speak('…let it ring, then.'); } else hud.speak('The water takes you back.');
+      hud.drawing(input.drawing = false);
       break;
     case 'over':
       screen = 'over';
       overAt = performance.now();
+      hud.show(false);
       $('result').textContent = `${e.winner === 'player' ? 'The warden lets go.' : 'The water takes this one.'} ${phone ? 'Tap' : 'Press anything'} to fight again.`;
       $('again').hidden = false;
       break;
   }
 }
+const PALE = new THREE.Color(0.82, 0.80, 0.86);
+let parries = 0, clashSpark = 0;
 
 // ---------------------------------------------------------------- loop
 
 function tick(dt: number): void {
   if (screen === 'title') { remember(); duel.tick(dt); duel.drain(); return; }
-  input.ringReady = duel.notes >= 4;
   duel.braceHeld = input.brace;
-  duel.hold = input.hold;
+  duel.tracing = input.tracing;
   if (options.bot) bot.tick(duel, dt);
   remember();
   duel.tick(dt);
   for (const e of duel.drain()) react(e);
+  // Two blades grinding.
+  if (duel.player.state === 'clash' && (clashSpark -= dt) < 0) { clashSpark = 60; stage.fx.spark(between(0.2), 7, Math.random() - 0.5, 0.5, 0, 2.6); }
   // A new phase starts with the butt of his pole hitting the sand.
   const e = duel.enemy;
   if (e.state === 'recover' && e.why === 'rouse' && slam !== duel.time && e.t >= SLAM && e.t - dt * tuning.game.speed < SLAM && duel.freeze <= 0) {
@@ -302,7 +404,13 @@ function frame(alpha: number, ms: number, now: number): void {
     w.x = lerp(was[k].x, f.pos.x, alpha); w.z = lerp(was[k].z, f.pos.z, alpha); w.t = f.t + ahead;
     if (!look) bodies[k].update(duel, f, w.x, w.z, w.t, time, dt, still);
   }
-  view.update(duel, dt, time);
+  look?.stage(where);
+  view.update(duel, where, dt, time);
+  if (look) {
+    stunned = Math.max(0, stunned - ms);
+    // The colour goes at once and comes back slowly.
+    look.drain += ((duel.drawing ? 0.55 : stunned > 0 && duel.phase === 'fight' ? 0.92 : 0) - look.drain) * (1 - Math.exp(-dt * (stunned > 0 || duel.drawing ? 14 : 3)));
+  }
   look?.fight(duel, where, ms, still, view);
   for (const k of ['player', 'enemy'] as const) {
     const f = duel[k], b = bodies[k];
@@ -314,7 +422,7 @@ function frame(alpha: number, ms: number, now: number): void {
     fx.salt(at, 3, 1.5, 0.028);
   }
   fx.update(dt);
-  hud.update(duel);
+  hud.update(duel, dt, duel.player.state === 'brace');
   if (look) look.shoot(view, ms); else renderer.render(grey!, view.camera);
 
   if (inputAt) { stats.latency = performance.now() - inputAt; inputAt = 0; }
@@ -354,7 +462,7 @@ const loop = new Loop(tick, frame);
 let running = false;
 /** The one switch for the duel's loop: on only when it is loaded, in view and in front. */
 function run(): void {
-  const want = Boolean(stage) && !lookScreen.open && !document.hidden && $('lost').hidden === true;
+  const want = Boolean(stage) && !lookScreen.open && !paused && !document.hidden && $('lost').hidden === true;
   if (want === running) return;
   running = want;
   if (want) loop.start(); else loop.stop();
@@ -364,17 +472,18 @@ const ready = loadStage();
 /** The look test shares the loaded arena and fighters; the duel waits behind it. */
 const lookScreen = new LookScreen(renderer, phone, ready.then((s) => s.look), watching, (open) => {
   input.release();
-  if (open) { run(); hud.show(false); $('title').hidden = true; $('again').hidden = true; panel.hide(true); return; }
+  if (open) { run(); hud.show(false); $('title').hidden = true; $('again').hidden = true; $('paused').hidden = true; paused = false; panel.hide(); return; }
   screen = 'title';
   newDuel();
   resize();
   $('title').hidden = false;
-  panel.hide(false);
   run();
 });
 document.addEventListener('visibilitychange', () => {
   input.release();
-  sound.suspend(document.hidden);
+  // Coming back to a fight that went on without you is no fun.
+  if (document.hidden) pause(true);
+  sound.suspend(document.hidden || paused);
   if (lookScreen.open) lookScreen.pause(document.hidden);
   run();
 });
@@ -399,4 +508,4 @@ void ready.then(async (s) => {
 });
 
 // For the playtest script and the console.
-Object.assign(window, { saltbell: { get duel() { return duel; }, get warden() { return warden; }, get stage() { return stage; }, get view() { return stage.view; }, ready, options, tuning, begin, tick, frame, stats, panel, renderer, lookScreen, stop() { running = true; loop.stop(); } } });
+Object.assign(window, { saltbell: { get duel() { return duel; }, get warden() { return warden; }, get stage() { return stage; }, get view() { return stage.view; }, ready, options, tuning, begin, pause, input, hud, tick, frame, stats, panel, renderer, lookScreen, stop() { running = true; loop.stop(); } } });

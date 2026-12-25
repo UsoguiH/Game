@@ -5,30 +5,33 @@ import type { Profile } from './warden';
 const light = (path: Dir, late = 0): Blow => ({ kind: 'light', path, late });
 const heavy = (path: Dir): Blow => ({ kind: 'heavy', path });
 const feint = (path: Dir): Blow => ({ kind: 'feint', path });
+/** Comes down on your blade and stays there. */
+const lock: Blow = { kind: 'lock', path: DOWN };
 
 /**
- * The Netwarden. Thin, very tall, a long gaff pole. Slow, wide sweeps from further out than you can answer,
- * so the lesson is to step: a sweep that finds nobody drags him round with it.
+ * The Netwarden. Thin, very tall, a long gaff pole. He fights in strings of two to four wide blows,
+ * and every blow you answer costs him his footing.
  */
 export const netwarden: Profile = {
   name: 'The Netwarden',
+  line: 'Give the bell back to the water.',
   /** The first strings of every duel: the lesson before the test. */
-  opening: ['wide haul', 'short back haul', 'short haul'],
+  opening: ['short haul', 'out and in', 'wide haul'],
   attacks: [
-    { id: 'wide haul', weight: 2.4, range: 'far', blows: [heavy(LEFT)] },
-    { id: 'back haul', weight: 2.0, range: 'far', blows: [heavy(RIGHT)] },
-    { id: 'gaff drop', weight: 1.1, blows: [heavy(DOWN)] },
-    { id: 'short haul', weight: 1.8, range: 'near', blows: [light(LEFT)] },
-    { id: 'short back haul', weight: 1.8, range: 'near', blows: [light(RIGHT)] },
-    { id: 'draw up', weight: 1.4, range: 'near', blows: [light(UP)] },
-    { id: 'out and in', weight: 1.6, blows: [light(RIGHT), light(LEFT)] },
-    { id: 'drag and lift', weight: 1.3, blows: [light(LEFT), light(UP)] },
-    { id: 'slack line', weight: 2, phase: 2, blows: [light(LEFT), light(RIGHT, 190)] },
-    { id: 'false cast', weight: 1.5, phase: 2, blows: [feint(RIGHT), light(DOWN)] },
-    { id: 'false drop', weight: 1.5, phase: 2, blows: [feint(DOWN), light(LEFT)] },
-    { id: 'haul and drop', weight: 1.8, phase: 2, range: 'far', blows: [light(RIGHT), heavy(DOWN)] },
-    { id: 'three hauls', weight: 2.2, phase: 3, blows: [light(LEFT), light(RIGHT), light(LEFT, 150)] },
-    { id: 'long line', weight: 1.8, phase: 3, range: 'far', blows: [heavy(LEFT), heavy(RIGHT)] },
-    { id: 'false haul, lift', weight: 1.4, phase: 3, blows: [feint(LEFT), light(UP), light(DOWN, 120)] },
+    { id: 'short haul', weight: 0.8, only: 1, blows: [light(LEFT)] },
+    { id: 'wide haul', weight: 1.2, range: 'far', blows: [light(RIGHT), heavy(LEFT)] },
+    { id: 'back haul', weight: 1.2, range: 'far', blows: [light(LEFT), heavy(RIGHT)] },
+    { id: 'gaff drop', weight: 1.2, blows: [light(LEFT), light(RIGHT), heavy(DOWN)] },
+    { id: 'out and in', weight: 1.7, blows: [light(RIGHT), light(LEFT)] },
+    { id: 'drag and lift', weight: 1.5, blows: [light(LEFT), light(UP), light(DOWN)] },
+    { id: 'three hauls', weight: 1.7, blows: [light(LEFT), light(RIGHT), light(LEFT)] },
+    { id: 'lean in', weight: 1.1, blows: [lock] },
+    { id: 'slack line', weight: 1.7, phase: 2, blows: [light(LEFT), light(RIGHT, 210), light(UP)] },
+    { id: 'haul and lean', weight: 1.1, phase: 2, blows: [light(RIGHT), light(LEFT), lock] },
+    { id: 'haul and drop', weight: 1.7, phase: 2, range: 'far', blows: [light(RIGHT), light(UP), heavy(DOWN)] },
+    { id: 'four hauls', weight: 1.9, phase: 2, blows: [light(LEFT), light(RIGHT), light(DOWN), light(UP)] },
+    { id: 'false cast', weight: 1.0, phase: 3, blows: [feint(RIGHT), light(DOWN), light(LEFT)] },
+    { id: 'long line', weight: 1.8, phase: 3, range: 'far', blows: [heavy(LEFT), light(RIGHT), heavy(DOWN)] },
+    { id: 'last tide', weight: 1.8, phase: 3, blows: [light(RIGHT), light(LEFT, 160), light(RIGHT), light(DOWN, 180)] },
   ],
 };

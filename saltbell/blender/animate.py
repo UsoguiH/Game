@@ -158,18 +158,30 @@ for who, sw in (('ivara', SW), ('warden', ID)):
         a = 1 - math.exp(-t * 20); k = ss((t - .42) / .75); br = math.sin(t * 5); b = P(G, hipU=.80, hipF=-.12, lean=-20, twist=18, nod=-16, gripR=.30, gripU=.98, gripF=.30, dirR=.12, dirU=.45, dirF=.85); c = P(G, hipU=.40, hipF=-.06, lean=44, side=5, twist=8, pyaw=14, ptilt=12, nod=34, hyaw=-8, gripR=.40, gripU=.42, gripF=.34, dirR=.10, dirU=.0, dirF=.99, eU=-1, eF=0, LF=.20, RF=-.52, Ry=18, LR=-.16, RR=.13); p = mix(mix(G, b, a), c, k); return add(p, lean=1.6 * br * k, gripU=.004 * br * k, hipU=-.02 * math.exp(-((t - 1.17) / .07) ** 2))
     clip(f'{who}_fall', 2.6, fall, dict(end=2.6), dict(head=-.07, chest=-.02, grip=-.03, blade=-.05))
 G = GUARD['ivara']
-def hook(t):
-    W, C = .21, .09; Tc = W + C; hk = P(arc(0, -1, 4), eR=0, eU=1, eF=0, gripR=.10, gripU=1.20); wind = P(arc(0, -1, -64), eU=.6, eF=.8, eR=0); drag = P(G, gripF=.12, gripU=1.05, lean=-12, hipF=-.22, hipU=.79, twist=44, pyaw=44, eR=0, eU=1, eF=0, dirU=.28)
-    if t < W: return mix(G, wind, eo(t / W))
-    if t < Tc: return add(mix(wind, hk, ((t - W) / C) ** 1.5), gripF=.18 * (t - W) / C)
-    d = t - Tc; return mix(mix(add(hk, gripF=.18), drag, eo(d / .20)), G, ss((d - .20) / .36))
-clip('ivara_hook', .86, hook, dict(strike=.21, contact=.30, end=.86), dict(hip=.03, chest=.02, head=-.02))
 def ring(t):
     W, C = .20, .06; Tc = W + C; up = P(G, hipU=.93, lean=-7, twist=6, pyaw=16, nod=-6, gripR=.12, gripU=1.52, gripF=.38, dirR=0, dirU=.99, dirF=.10, eR=0, eU=0, eF=1, hipF=0, LF=.16, RF=-.20); dn = P(up, hipU=.71, lean=24, nod=2, gripU=.83, ptilt=8, LF=.30, RF=-.30)
     if t < W: return mix(G, up, eo(t / W))
     if t < Tc: return mix(up, dn, ((t - W) / C) ** 1.7)
     d = t - Tc; j = math.exp(-d * 9) * math.sin(d * 60); return mix(add(dn, gripU=.012 * j, lean=2 * j), G, ss((d - .20) / .42))
 clip('ivara_ring', .92, ring, dict(strike=.20, contact=.26, end=.92), dict(hip=.02, chest=.012, head=-.02))
+def leap(t):          # The end of a full combination: off the ground with the blade behind the head, and down with all his weight. The jump itself is in render/actor.ts.
+    W, C = .22, .10; Tc = W + C; coil = P(arc(0, -1, -132, 1.3), hipU=.70, lean=-20, LF=.30, RF=-.36, LR=-.16, RR=.16)
+    if t < W: return add(mix(G, coil, eo(t / W)), hipU=-.10 * math.sin(math.pi * clamp(t / .10)))
+    if t < Tc: return P(arc(0, -1, -132 * (1 - ((t - W) / C) ** 1.6), 1.3), LF=lerp(.30, .58, (t - W) / C))
+    d = t - Tc; j = math.exp(-d * 10) * math.sin(d * 55); a = add(P(arc(0, -1, 60 * (1 - math.exp(-34 * d)), 1.3), LF=.58, RF=-.44), hipU=-.13 * math.exp(-d * 5), lean=6 * math.exp(-d * 4) + 2 * j, gripU=.014 * j); return mix(a, G, ss((d - .30) / .40))
+clip('ivara_leap', 1.06, leap, dict(strike=.22, contact=.32, end=1.06), dict(hip=.03, chest=.018, grip=.005, head=-.02))
+def cast(t):          # The glaive is drawn up and back like a held breath, then thrust out flat.
+    W, C = .24, .08; Tc = W + C; up = P(G, hipU=.86, hipF=-.12, lean=-12, twist=48, pyaw=40, nod=-6, gripR=.26, gripU=1.42, gripF=.16, dirR=-.10, dirU=.62, dirF=.78, eR=0, eU=-1, eF=0, LF=.24); out = P(G, hipU=.76, hipF=.16, lean=20, twist=-6, pyaw=10, nod=-8, gripR=.08, gripU=1.26, gripF=.66, dirR=-.03, dirU=.05, dirF=.998, eR=0, eU=-1, eF=0, LF=.60, RF=-.46)
+    if t < W: return mix(G, up, eo(t / W))
+    if t < Tc: return mix(up, out, ((t - W) / C) ** 1.5)
+    d = t - Tc; j = math.exp(-d * 8) * math.sin(d * 48); return mix(add(out, gripU=.014 * j, lean=2.5 * j), G, ss((d - .34) / .38))
+clip('ivara_cast', 1.04, cast, dict(strike=.24, contact=.32, end=1.04), dict(hip=.03, chest=.018, head=-.02))
+for sn, sd in (('left', -1), ('right', 1)):
+    def dodge(t, sd=sd):          # Thrown flat out to one side under the blade, one leg long, the glaive trailing; then up again.
+        k = eo(t / .15) * (1 - ss((t - .40) / .30)); land = math.exp(-((t - .17) / .05) ** 2); far, near = (.44, -.02) if sd > 0 else (.16, -.40)
+        low = P(G, hipU=.46, hipF=-.02, hipR=sd * .10, pyaw=36 - sd * 10, ptilt=16, lean=50, side=sd * 26, twist=20 - sd * 24, nod=-30, hyaw=-sd * 10, gripR=.24, gripU=.60, gripF=.42, dirR=-sd * .42, dirU=.10, dirF=.90, RR=far, LR=near, RF=-.30, LF=.26)
+        return add(mix(G, low, k), hipU=-.03 * land, lean=4 * land)
+    clip(f'ivara_dodge_{sn}', .74, dodge, dict(end=.74), dict(hip=.015, grip=-.02, blade=-.04, head=-.025))
 
 # ------------------------------------------------------------------ the solver
 def fr(d, n):      # A frame from a bone's direction and the way it bends.

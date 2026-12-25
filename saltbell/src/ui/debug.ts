@@ -9,7 +9,6 @@ export interface Options {
   easy: boolean;
   reducedShake: boolean;
   reducedFlash: boolean;
-  arc: boolean;
   enemyActive: boolean;
   only: string;
   /** Phase the duel starts in. */
@@ -25,31 +24,32 @@ export interface Stats { frame: number; worst: number; calls: number; triangles:
 export class DebugPanel {
   private readonly panel = document.getElementById('panel')!;
   private readonly toggle = document.getElementById('panelToggle')!;
+  /** Opened from the pause sheet; closing it goes back there. */
+  onClose: () => void = () => {};
   private readonly read = document.createElement('pre');
   private readonly numbers: { input: HTMLInputElement; group: keyof Tuning; key: string }[] = [];
   private readonly boxes = new Map<string, HTMLInputElement>();
   private next = 0;
+  private volume: HTMLInputElement | null = null;
 
   constructor(readonly options: Options, private readonly changed: () => void, private readonly restart: () => void) {
-    this.toggle.addEventListener('click', () => this.open(this.panel.hidden !== false));
+    this.toggle.addEventListener('click', () => this.open(false));
     addEventListener('keydown', (e) => { if (e.code === 'Backquote') this.open(this.panel.hidden !== false); });
     this.build();
   }
 
   /** Puts the whole panel away while another screen is up. */
-  hide(on: boolean): void {
-    if (on) this.open(false);
-    this.toggle.hidden = on;
-  }
+  hide(): void { this.open(false); }
 
   open(on: boolean): void {
-    this.panel.hidden = !on;
-    this.toggle.setAttribute('aria-expanded', String(on));
-    this.toggle.textContent = on ? 'Close' : 'Tune';
+    const was = !this.panel.hidden;
+    this.panel.hidden = this.toggle.hidden = !on;
+    if (was && !on) this.onClose();
   }
 
   /** Reflect a switch changed elsewhere, such as on the title screen. */
   sync(): void {
+    if (this.volume) this.volume.value = String(this.options.volume);
     for (const [k, box] of this.boxes) box.checked = Boolean(this.options[k as keyof Options]);
   }
 
@@ -102,12 +102,12 @@ export class DebugPanel {
 
     this.heading('Options');
     this.check('easy', 'Easier parries');
-    this.check('arc', 'Enemy health arc');
     this.check('reducedShake', 'Reduced shake');
     this.check('reducedFlash', 'Reduced flashes');
     const vl = document.createElement('label'), v = document.createElement('input');
     v.type = 'range'; v.min = '0'; v.max = '1'; v.step = '0.05'; v.value = String(this.options.volume);
     v.addEventListener('input', () => { this.options.volume = +v.value; this.changed(); });
+    this.volume = v;
     vl.append('Volume', v);
     this.panel.append(vl);
 
@@ -155,12 +155,12 @@ export class DebugPanel {
     const f = (x: Duel['player']) => `${x.state}${x.state === 'recover' ? ` (${x.why})` : ''} ${Math.round(x.t)} ms`;
     const j = d.judgement, h = w.habits, pc = (v: number) => `${Math.round(v * 100)}%`;
     this.read.textContent = [
-      `Ivara   ${f(d.player)}`,
-      `  health ${Math.ceil(d.player.health)}  footing ${Math.round(d.player.footing)}`,
+      `Player  ${f(d.player)}`,
+      `  health ${Math.ceil(d.player.health)}  guard ${d.guard}, meter ${Math.round(d.meter * 100)}%`,
       `Warden  ${f(d.enemy)}`,
-      `  health ${Math.ceil(d.enemy.health)}  footing ${Math.round(d.enemy.footing)}`,
+      `  health ${Math.ceil(d.enemy.health)}  balance ${Math.round(d.enemy.poise)}`,
       `  phase ${w.phase}, attack ${w.last || 'none yet'}`,
-      `  sees parry ${pc(h.parry)} early ${pc(h.early)} step ${pc(h.step)}`,
+      `  sees parry ${pc(h.parry)} early ${pc(h.early)} dodge ${pc(h.dodge)}`,
       `       brace ${pc(h.brace)} cut ${pc(h.cut)}`,
       `Answer  ${j.text || 'none yet'}`,
       ...(j.offset !== null ? [`  window ${d.parryWindow} ms, you ${Math.round(j.offset)} ms`] : []),

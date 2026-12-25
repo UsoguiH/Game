@@ -87,8 +87,9 @@ export class Sound {
   /** The sound of danger: a scrape that rises until the blade goes. Heavy groans lower and longer. */
   windup(kind: SwingKind, ms: number): void {
     const s = ms / 1000;
-    if (kind === 'cut' || kind === 'hook' || kind === 'ring') return;
-    if (kind === 'heavy') {
+    if (kind === 'super') { this.rush(0.3, 140, 900, s, s * 0.9, 2.5); this.tone(70, 146, 0.2, s, 'triangle'); return; }
+    if (kind === 'cut' || kind === 'huge' || kind === 'cast') return;
+    if (kind === 'heavy' || kind === 'lock') {
       this.rush(0.22, 90, 420, s, s * 0.9, 3);
       this.tone(52, 88, 0.16, s, 'triangle');
     } else if (kind === 'feint') this.rush(0.12, 700, 1100, s * 0.8, s * 0.3, 3);
@@ -106,14 +107,14 @@ export class Sound {
     this.tone(210, 90, 0.4, 0.14, 'triangle');
     this.rush(0.4, 2400, 700, 0.12, 0.002, 2);
   }
-  /** `note` 1 to 4, or 0 when the enemy turned the player's cut. */
+  /** `note` 1 to 4, or 0 for bare steel. */
   parry(note: number): void {
     this.rush(0.5, 5200, 2600, 0.14, 0.001, 1.5);
     this.tone(1900, 1750, 0.1, 0.25, 'square');
     if (note) this.bell(CHORD[note - 1] * 2, 0.26);
     else this.tone(330, 300, 0.2, 0.4, 'triangle');
   }
-  step(): void { this.rush(0.22, 500, 1400, 0.18, 0.04, 0.8); }
+  dodge(): void { this.rush(0.22, 500, 1400, 0.18, 0.04, 0.8); }
   foot(hard: boolean): void { this.rush(hard ? 0.13 : 0.05, 1800, 500, 0.09, 0.004, 0.7); }
   stagger(): void {
     this.tone(74, 30, 0.8, 0.9);
@@ -134,6 +135,16 @@ export class Sound {
     for (let i = 0; i < (off ? 4 : 2); i++) this.tone(700 + i * 310, 640 + i * 300, 0.08, 0.3, 'square', i * 0.035);
     if (off) this.rush(0.5, 1600, 300, 0.3, 0.005, 1);
   }
+  /** Nothing left to guard with. */
+  guardBreak(): void { this.plate(true); this.tone(160, 60, 0.5, 0.35, 'sawtooth'); }
+  /** Pushing against his blade. */
+  press(k: number): void { this.tone(260 + 240 * k, 240 + 220 * k, 0.14, 0.09, 'square'); this.rush(0.2, 3200, 2200, 0.07, 0.002, 4); }
+  /** Water drawn back before a wave. */
+  draw(): void { this.rush(0.3, 1400, 180, 0.9, 0.5, 1.2); this.tone(220, 110, 0.12, 0.9); }
+  /** The wave itself. */
+  spell(): void { this.tone(82, 30, 0.9, 1.1); this.rush(0.7, 260, 2600, 0.5, 0.06, 0.6); this.rush(0.4, 5200, 1400, 1.1, 0.02, 0.7, 0.1); for (let i = 0; i < 6; i++) this.tone(1300 + i * 370, 1250 + i * 360, 0.05, 0.5, 'sine', 0.05 + i * 0.04); }
+  /** The blow that ends a combination. */
+  huge(): void { this.hit(true); this.bell(CHORD[0], 0.35); }
   slip(): void { this.rush(0.2, 1800, 900, 0.12, 0.01, 2); }
   clash(): void { this.parry(0); this.rush(0.24, 2600, 3400, 1.3, 0.3, 9); }
   ring(): void {

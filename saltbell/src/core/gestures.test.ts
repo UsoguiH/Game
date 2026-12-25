@@ -1,19 +1,13 @@
 import { expect, it } from 'vitest';
-import { Gesture } from './gestures';
+import { Gesture, isTrough } from './gestures';
 import type { Intent } from '../combat/types';
 
-function draw(g: Gesture, points: [number, number][], hold = 0): Intent[] {
-  const out: Intent[] = [];
-  g.begin(points[0][0], points[0][1], 0);
-  let t = hold;
-  if (hold) g.move(points[0][0], points[0][1], t);
-  for (const [x, y] of points) {
-    const i = g.move(x, y, (t += 8));
-    if (i) out.push(i);
-  }
-  return out;
+function draw(g: Gesture, points: [number, number][]): Intent[] {
+  g.begin(points[0][0], points[0][1]);
+  return points.map(([x, y]) => g.move(x, y)).filter((i): i is Intent => Boolean(i));
 }
 const line = (x: number, y: number, n = 12): [number, number][] => Array.from({ length: n }, (_, i) => [300 + (x * i) / (n - 1), 300 + (y * i) / (n - 1)]);
+const path = (...corners: [number, number][]) => corners.slice(1).flatMap((c, i) => Array.from({ length: 10 }, (_, k) => ({ x: corners[i][0] + ((c[0] - corners[i][0]) * k) / 9, y: corners[i][1] + ((c[1] - corners[i][1]) * k) / 9 })));
 
 it('reads one swipe with screen-up as up', () => {
   const r = draw(new Gesture(), line(0, -120));
@@ -27,29 +21,17 @@ it('reads a zig-zag without lifting as alternating cuts', () => {
   expect(r.map((i) => (i.type === 'swipe' ? Math.sign(i.dir.x) : 0))).toEqual([1, -1, 1]);
 });
 
-it('reads hold then down as hook', () => {
-  expect(draw(new Gesture(), line(0, 100), 250)).toEqual([{ type: 'hook' }]);
-  expect(draw(new Gesture(), line(100, 0), 250)[0].type).toBe('swipe');
+it('does nothing for a press that hardly moves', () => {
+  expect(draw(new Gesture(), line(9, 4))).toEqual([]);
 });
 
-it('notices a hold even when a still pointer sends nothing until it moves', () => {
-  const g = new Gesture();
-  g.begin(300, 300, 0);
-  const out = [320, 340, 360].map((y, i) => g.move(300, y, 280 + i * 8)).filter(Boolean);
-  expect(out).toEqual([{ type: 'hook' }]);
-});
-
-it('reads a circle as ring only when it is ready', () => {
-  const circle: [number, number][] = Array.from({ length: 60 }, (_, i) => [300 + Math.cos(i / 9) * 90, 300 + Math.sin(i / 9) * 90]);
-  const g = new Gesture();
-  g.ringReady = true;
-  expect(draw(g, circle).at(-1)).toEqual({ type: 'ring' });
-  expect(draw(new Gesture(), circle).some((i) => i.type === 'ring')).toBe(false);
-});
-
-it('reads a short press as a tap', () => {
-  const g = new Gesture();
-  g.begin(10, 10, 0);
-  g.move(12, 11, 60);
-  expect(g.end(120)).toBe(true);
+it('knows the spell mark either way round, and nothing else', () => {
+  expect(isTrough(path([100, 100], [180, 300], [260, 110]))).toBe(true);
+  expect(isTrough(path([260, 110], [170, 290], [100, 90]))).toBe(true);
+  expect(isTrough(path([100, 100], [130, 260], [190, 300], [250, 250], [280, 120]))).toBe(true);
+  expect(isTrough(path([100, 100], [300, 100]))).toBe(false);
+  expect(isTrough(path([100, 100], [100, 300]))).toBe(false);
+  expect(isTrough(path([100, 300], [180, 100], [260, 300]))).toBe(false);
+  expect(isTrough(path([100, 100], [150, 300], [200, 110], [250, 300], [300, 100]))).toBe(false);
+  expect(isTrough(path([100, 100], [106, 118], [112, 100]))).toBe(false);
 });

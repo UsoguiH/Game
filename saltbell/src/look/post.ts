@@ -230,14 +230,17 @@ export class LookPost {
     this.grade = new Screen(material(/* glsl */ `
       #include <common>
       #include <tonemapping_pars_fragment>
-      varying vec2 vUv; uniform sampler2D picture; uniform highp sampler3D lut; uniform float useLut;
+      varying vec2 vUv; uniform sampler2D picture; uniform highp sampler3D lut; uniform float useLut, drain;
       void main() {
-        vec3 c = AgXToneMapping(max(texture(picture, vUv).rgb, vec3(0.0)));
+        vec3 raw = max(texture(picture, vUv).rgb, vec3(0.0)), c = AgXToneMapping(raw);
         c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
         c = clamp(c, 0.0, 1.0);
         if (useLut > 0.5) c = texture(lut, c * (31.0 / 32.0) + 0.5 / 32.0).rgb;
+        // While he is stunned the colour goes out of the world, except from what is burning.
+        float grey = dot(c, vec3(0.30, 0.59, 0.11));
+        c = mix(c, vec3(grey * 0.80 + 0.07) * vec3(0.98, 1.0, 1.03), drain * (1.0 - smoothstep(2.4, 5.0, max(raw.r, raw.b))));
         gl_FragColor = vec4(c, 1.0);
-      }`, { picture: { value: null }, lut: { value: ribsLut() }, useLut: { value: 1 }, toneMappingExposure: { value: 1 } }));
+      }`, { drain: { value: 0 }, picture: { value: null }, lut: { value: ribsLut() }, useLut: { value: 1 }, toneMappingExposure: { value: 1 } }));
 
     this.grain = new Screen(material(/* glsl */ `
       ${NOISE}
@@ -264,6 +267,9 @@ export class LookPost {
     this.grain.shader.uniforms.aspect.value = w / h;
     this.fresh = true;
   }
+
+  /** 0 to 1: how much of the colour has gone. */
+  set drain(v: number) { this.grade.shader.uniforms.drain.value = v; }
 
   /** A cut to another view must not smear. */
   cut(): void { this.fresh = true; }
