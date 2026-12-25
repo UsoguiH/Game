@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Oath of the Seventh Wind</title>
+<style>
+html,body{margin:0;height:100%;background:#0d0906;overflow:hidden;color:#e9d9c1;font:14px/1.4 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 62%,#2a180d 0,#120b07 55%,#0b0705 100%);transition:opacity 1.4s ease .15s,visibility 0s 1.6s}
+#load.gone{opacity:0;visibility:hidden}
+#load h1{margin:0;font-weight:400;font-size:clamp(19px,4.4vw,36px);letter-spacing:.34em;text-indent:.34em;text-align:center;text-transform:uppercase;line-height:1.5}
+#load h1 small{display:block;font-size:.46em;letter-spacing:.5em;text-indent:.5em;opacity:.62;margin-bottom:.5em}
+#bar{width:min(300px,60vw);height:1px;background:#e9d9c122;margin:34px 0 12px}#bar i{display:block;height:1px;width:0;background:#f0b775;transition:width .25s}
+#msg{font-style:italic;opacity:.6}
+#dbg{position:fixed;left:10px;top:10px;padding:10px 12px;background:#120b07d9;border:1px solid #e9d9c126;border-radius:4px;font:12px/1.9 ui-monospace,Menlo,Consolas,monospace;touch-action:auto}#dbg[hidden]{display:none}#dbg label{display:flex;gap:8px;justify-content:space-between;align-items:center}#dbg select,#dbg input[type=range]{width:130px;background:#241710;color:inherit;border:1px solid #e9d9c133}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head>
+<body><canvas id="c"></canvas><div id="load"><h1><small>Oath of the</small>Seventh Wind</h1><div id="bar"><i></i></div><div id="msg">Raising the gorge</div></div>
+<div id="dbg" hidden><div id="stat">…</div><label>quality<select id="qsel"><option>auto<option>high<option>medium<option>low</select></label><label>camera<select id="vsel"><option>duel<option>hero<option>noon</select></label><label>tone map<select id="tsel"><option value="1">ACES<option value="0">AgX<option value="2">Neutral</select></label><label>exposure<input id="x" type="range" min=".2" max="1.2" step=".01"></label><label>dust on armour<input id="du" type="range" min="0" max="1.5" step=".01"></label><label>haze<input id="fo" type="range" min="0" max="2" step=".01"></label><label>depth of field<input id="kdof" type="checkbox" checked></label><label>motion blur<input id="kmb" type="checkbox" checked></label><label>ambient occlusion<input id="kao" type="checkbox" checked></label></div>
+<script type="module" src="src/main.js"></script></body></html>
