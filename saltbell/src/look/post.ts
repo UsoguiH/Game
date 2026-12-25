@@ -165,6 +165,7 @@ class ScenePass extends Pass {
 export class LookPost {
   readonly composer: EffectComposer;
   private readonly scenePass: ScenePass;
+  private readonly speed = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   private readonly blur: Screen;
   private readonly focus: Screen;
   private readonly bloom: UnrealBloomPass;
@@ -174,21 +175,36 @@ export class LookPost {
   private readonly now = new THREE.Matrix4();
   private fresh = true;
 
-  constructor(private readonly gl: THREE.WebGLRenderer, scene: THREE.Scene, private readonly camera: THREE.PerspectiveCamera, private readonly set: LookSettings, private readonly u: Uniforms, q: Quality) {
+  constructor(private readonly gl: THREE.WebGLRenderer, scene: THREE.Scene, private readonly camera: THREE.PerspectiveCamera, private readonly set: LookSettings, private readonly u: Uniforms, private readonly movers: THREE.Scene, q: Quality) {
+    u.viewBefore.value = this.before;
     Object.assign(u, { depthMap: { value: null }, unproject: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() }, nearFar: { value: new THREE.Vector2() }, texel: { value: new THREE.Vector2() }, focal: { value: 1 }, density: { value: 0.03 } });
     this.composer = new EffectComposer(gl, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
     this.scenePass = new ScenePass(scene, camera, set, u, q);
 
+    // Two sources of movement: the camera, worked out from depth, and the fighters, from their own velocity buffer.
     this.blur = new Screen(material(/* glsl */ `
       ${NOISE}${DEPTH}
-      varying vec2 vUv; uniform sampler2D picture; uniform mat4 previous; uniform float shutter;
+      varying vec2 vUv; uniform sampler2D picture; uniform highp sampler2D speedMap; uniform mat4 viewBefore; uniform float shutter, fighters, aspect;
+      vec4 moved(vec2 uv) { vec4 s = texture(speedMap, uv); return s.a > 0.5 ? vec4(s.xy / s.a, s.z / s.a, 1.0) : vec4(0.0); }
       void main() {
-        vec4 was = previous * vec4(worldAt(vUv, texture(depthMap, vUv).r), 1.0);
-        vec2 v = (vUv - (was.xy / was.w * 0.5 + 0.5)) * shutter; v *= min(1.0, 0.045 / max(length(v), 1e-5));
-        vec3 c = vec3(0.0); float j = ign(gl_FragCoord.xy);
-        for (int i = 0; i < TAPS; i++) c += texture(picture, vUv + v * ((float(i) + j) / float(TAPS) - 0.5)).rgb;
-        gl_FragColor = vec4(c / float(TAPS), 1.0);
-      }`, { ...u, picture: { value: null }, previous: { value: this.before }, shutter: { value: 0.5 } }, { TAPS: q.blurTaps }));
+        vec4 was = viewBefore * vec4(worldAt(vUv, texture(depthMap, vUv).r), 1.0);
+        vec2 mine = vUv - (was.xy / was.w * 0.5 + 0.5); float j = ign(gl_FragCoord.xy), phi = j * 6.2832;
+        vec4 own = moved(vUv); if (own.a > 0.5) mine = own.xy;
+        // Something fast nearby smears over this pixel too, so look around for it.
+        vec2 fast = mine; float most = dot(mine, mine);
+        if (fighters > 0.5) for (int i = 0; i < 9; i++) { vec4 s = moved(vUv + vogel(i, 9, phi) * vec2(1.0 / aspect, 1.0) * 0.060); float l = dot(s.xy, s.xy); if (l > most) { most = l; fast = s.xy; } }
+        vec2 v = fast * shutter; v *= min(1.0, 0.055 / max(length(v), 1e-5));
+        if (length(v) * 1080.0 < 0.5) { gl_FragColor = vec4(texture(picture, vUv).rgb, 1.0); return; }
+        vec3 c = vec3(0.0); float w = 0.0, reach = length(v), slow = length(mine * shutter);
+        for (int i = 0; i < TAPS; i++) {
+          float k = (float(i) + j) / float(TAPS) - 0.5; vec2 uv = vUv + v * k; vec4 s = moved(uv); float far = abs(k) * reach;
+          // A sample counts if it is moving fast enough to have crossed this pixel, or if this pixel itself is.
+          float theirs = smoothstep(far * 0.7, far + 1e-4, length((s.a > 0.5 ? s.xy : vec2(0.0)) * shutter)), ours = smoothstep(far * 0.7, far + 1e-4, slow), t = max(max(theirs, ours), 0.02);
+          c += texture(picture, uv).rgb * t; w += t;
+        }
+        float cover = clamp(w / float(TAPS), 0.0, 1.0);
+        gl_FragColor = vec4(mix(texture(picture, vUv).rgb, c / w, clamp(cover * 1.6, 0.0, 1.0)), 1.0);
+      }`, { ...u, picture: { value: null }, speedMap: { value: this.speed.texture }, shutter: { value: 0.5 }, fighters: { value: 1 }, aspect: { value: 1.78 } }, { TAPS: q.blurTaps }));
 
     this.focus = new Screen(material(/* glsl */ `
       ${NOISE}${DEPTH}
@@ -241,6 +257,8 @@ export class LookPost {
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(w, h);
     const pw = Math.floor(w * ratio), ph = Math.floor(h * ratio);
+    this.speed.setSize(Math.ceil(pw / 2), Math.ceil(ph / 2));
+    this.blur.shader.uniforms.aspect.value = w / h;
     this.u.texel.value.set(1 / pw, 1 / ph);
     this.grain.shader.uniforms.aspect.value = w / h;
     this.fresh = true;
@@ -259,8 +277,16 @@ export class LookPost {
     u.nearFar.value.set(c.near, c.far);
     u.focal.value = 0.5 / Math.tan((c.fov * Math.PI) / 360);
     // Half the time between film frames, whatever the display rate.
-    this.blur.shader.uniforms.shutter.value = Math.min(1, (1000 / 48) / Math.max(4, ms)) * 0.5;
+    this.blur.shader.uniforms.shutter.value = Math.min(1, (1000 / 90) / Math.max(4, ms));
     this.blur.enabled = this.set.motionBlur;
+    if (this.set.motionBlur) {
+      const tone = this.gl.getClearAlpha();
+      this.gl.setRenderTarget(this.speed);
+      this.gl.setClearColor(0x000000, 0);
+      this.gl.clear();
+      this.gl.render(this.movers, c);
+      this.gl.setClearColor(0x000000, tone);
+    }
     this.focus.enabled = this.set.dof;
     this.focus.shader.uniforms.focusAt.value = focusAt;
     this.focus.shader.uniforms.aperture.value = aperture;
@@ -275,6 +301,7 @@ export class LookPost {
 
   dispose(): void {
     for (const p of this.composer.passes) p.dispose();
+    this.speed.dispose();
     this.composer.dispose();
   }
 }

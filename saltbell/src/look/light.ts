@@ -25,7 +25,7 @@ export class SunMap {
 
   get range(): number { return this.camera.far - this.camera.near; }
 
-  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, depthOnly: THREE.Material): void {
+  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, depthOnly: THREE.Material | null): void {
     const before = scene.overrideMaterial;
     scene.overrideMaterial = depthOnly;
     gl.setRenderTarget(this.target);

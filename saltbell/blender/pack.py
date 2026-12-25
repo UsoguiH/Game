@@ -1,4 +1,4 @@
-"""Turns the raw renders and bakes into what the game loads. Usage: pack.py arena|ivara"""
+"""Turns the raw renders and bakes into what the game loads. Usage: pack.py [arena] [ivara] [warden] [clips]"""
 import os, sys, json, struct
 import numpy as np
 from PIL import Image
@@ -39,7 +39,45 @@ if 'arena' in sys.argv:
     # Blender looks along the middle of a panorama, three.js along its first quarter.
     turn = lambda a: np.roll(a, -a.shape[1] // 4, axis=1)
     save(curve(turn(exr('ribs_env_sun') + exr('ribs_env_fill')), RANGE['env']), 'env', 92); save(curve(turn(exr('ribs_sky')), RANGE['fill']), 'sky', 95)
-if 'ivara' in sys.argv:
-    for n, q in (('color', 90), ('orm', 86), ('normal', 92)): save(np.asarray(Image.open(f'{S}/ivara_{n}.png').convert('RGB')), f'ivara_{n}', q, True)
-    h = np.load(f'{S}/ivara_hair.npz'); v, n, uv, c, f = (h[k] for k in ('v', 'n', 'uv', 'c', 'f')); T = np.zeros_like(v); E = np.concatenate([f[:, [0, 2]], ]); a, b = f[0::2, 1], f[0::2, 2]; T[a] += v[b] - v[a]; T[b] += v[b] - v[a]; a, b = f[1::2, 0], f[1::2, 2]; T[a] += v[b] - v[a]; T[b] += v[b] - v[a]; T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9
-    glb(f'{S}/hair_raw.glb', dict(POSITION=v, NORMAL=n, TEXCOORD_0=uv, _TINT=c, _ALONG=T), f); print('hair triangles', len(f)); json.dump(json.load(open(f'{S}/ivara.json')), open(f'{D}/ivara.json', 'w'))
+
+# ------------------------------------------------------------------ fighters: skin, expressions, strands, shadow stand-in; and the clips, on the same bones
+class Gltf:
+    F, H, U = 5126, 5122, 5125
+    def __init__(s): s.blob = b''; s.j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[])], nodes=[], accessors=[], bufferViews=[])
+    def put(s, a, kind, target=None, norm=False, bounds=False):
+        a = np.ascontiguousarray(a); s.blob += b'\0' * (-len(s.blob) % 4); v = dict(buffer=0, byteOffset=len(s.blob), byteLength=a.nbytes); s.blob += a.tobytes(); s.j['bufferViews'].append({**v, **(dict(target=target) if target else {})})
+        c = {np.dtype('f4'): 5126, np.dtype('i2'): 5122, np.dtype('u2'): 5123, np.dtype('u4'): 5125}[a.dtype]; s.j['accessors'].append(dict(bufferView=len(s.j['bufferViews']) - 1, componentType=c, count=len(a) if kind != 'SCALAR' else a.size, type=kind, **(dict(normalized=True) if norm else {}), **(dict(min=np.atleast_1d(a.min(0)).tolist(), max=np.atleast_1d(a.max(0)).tolist()) if bounds else {}))); return len(s.j['accessors']) - 1
+    def save(s, path):
+        s.blob += b'\0' * (-len(s.blob) % 4); s.j['buffers'] = [dict(byteLength=len(s.blob))]; j = json.dumps(s.j).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(s.blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(s.blob), 0x004E4942) + s.blob)
+plain = lambda b: b.replace('.', '')
+def skeleton(g, rig):
+    B, H = rig['bones'], np.array(rig['head']); ix = {b: i for i, b in enumerate(B)}; g.j['nodes'] = [dict(name=plain(b), translation=(H[i] - (H[ix[p]] if p else 0)).tolist()) for i, (b, p) in enumerate(zip(B, rig['parent']))] + [dict(name=n) for n in ('stepL', 'stepR')]
+    for b, p in zip(B, rig['parent']):
+        if p: g.j['nodes'][ix[p]].setdefault('children', []).append(ix[b])
+    g.j['nodes'].append(dict(name='rig', children=[i for i, p in enumerate(rig['parent']) if not p] + [len(B), len(B) + 1])); g.j['scenes'][0]['nodes'].append(len(g.j['nodes']) - 1); return ix, H
+def fighter(who):
+    for n, q in (('color', 90), ('orm', 84), ('normal', 90)): im = Image.open(f'{S}/{who}_{n}.png').convert('RGB'); save(np.asarray(im if who == 'ivara' else im.resize((2048, 2048), 3)), f'{who}_{n}', q, True)
+    d = np.load(f'{S}/{who}.npz'); rig = json.load(open(f'{S}/{who}_rig.json')); g = Gltf(); ix, H = skeleton(g, rig); ib = np.tile(np.eye(4, dtype='f4'), (len(H), 1, 1)); ib[:, 3, :3] = -H; g.j['skins'] = [dict(joints=list(range(len(H))), inverseBindMatrices=g.put(ib.reshape(-1, 16), 'MAT4'))]; g.j['meshes'] = []
+    for m in ('body', 'hair', 'shade'):
+        a = {k[len(m) + 2:]: d[k] for k in d.files if k.startswith(m + '__')}; at = dict(POSITION=g.put(a['v'], 'VEC3', 34962, bounds=True), JOINTS_0=g.put(a['j'].astype('u2'), 'VEC4', 34962), WEIGHTS_0=g.put(a['w'], 'VEC4', 34962))
+        for k, n in (('n', 'NORMAL'), ('uv', 'TEXCOORD_0'), ('mask', '_MASK'), ('tint', '_TINT'), ('along', '_ALONG')):
+            if k in a: at[n] = g.put(a[k], f'VEC{a[k].shape[1]}', 34962)
+        pr = dict(attributes=at, indices=g.put(a['f'], 'SCALAR', 34963)); faces = [f for f in rig['faces'] if 'm_' + f in a]
+        if faces: pr['targets'] = [dict(POSITION=g.put(a['m_' + f], 'VEC3', 34962, bounds=True)) for f in faces]
+        g.j['meshes'].append(dict(name=m, primitives=[pr], **(dict(weights=[0.] * len(faces), extras=dict(targetNames=faces)) if faces else {}))); g.j['nodes'].append(dict(name=m, mesh=len(g.j['meshes']) - 1, skin=0)); g.j['scenes'][0]['nodes'].append(len(g.j['nodes']) - 1); print(who, m, len(a['v']), 'points', len(a['f']) // 3, 'triangles')
+    g.save(f'{S}/{who}_raw.glb'); json.dump({**{k: rig[k] for k in ('columns', 'rows', 'lamp', 'face', 'waist', 'eyes')}, 'tips': np.round(rig['tips'], 4).tolist(), 'grips': rig['grips']}, open(f'{D}/{who}.json', 'w'))
+def motion():
+    d = np.load(f'{S}/clips.npz'); t = json.load(open(f'{S}/clips.json')); rig = json.load(open(f'{S}/ivara_rig.json')); g = Gltf(); ix, H = skeleton(g, rig); n_ = len(H); g.j['animations'] = []; times = {}
+    for name, c in t['clips'].items():
+        n = len(d[name + '__hips']); times[n] = times.get(n) or g.put(np.arange(n, dtype='f4')[:, None] / t['fps'], 'SCALAR', bounds=True); sm, ch = [], []
+        def track(node, path, a, kind, norm=False): sm.append(dict(input=times[n], output=g.put(a, kind, norm=norm))); ch.append(dict(sampler=len(sm) - 1, target=dict(node=node, path=path)))
+        q = lambda a: np.round(a * 32767).astype('i2')
+        for i, b in enumerate(t['bones']): track(ix[b], 'rotation', q(d[name + '__rot'][:, i]), 'VEC4', True)
+        track(ix['hips'], 'translation', d[name + '__hips'].astype('f4'), 'VEC3'); track(ix['weapon'], 'translation', d[name + '__wt'].astype('f4'), 'VEC3'); track(ix['weapon'], 'rotation', q(d[name + '__wq']), 'VEC4', True); st = d[name + '__step']
+        for k in (0, 1): track(n_ + k, 'translation', st[:, k, :3].astype('f4'), 'VEC3'); a = st[:, k, 3] / 2; track(n_ + k, 'rotation', q(np.c_[a * 0, np.sin(a), a * 0, np.cos(a)]), 'VEC4', True)
+        g.j['animations'].append(dict(name=name, samplers=sm, channels=ch))
+    g.save(f'{S}/clips_raw.glb'); json.dump({k: {a: b for a, b in c.items() if a != 'source'} for k, c in t['clips'].items()}, open(f'{D}/clips.json', 'w'), separators=(',', ':'))
+    json.dump(t['clips'], open(f'{S}/clip_table.json', 'w')); print(len(t['clips']), 'clips')
+for who in ('ivara', 'warden'):
+    if who in sys.argv: fighter(who)
+if 'clips' in sys.argv: motion()

@@ -20,7 +20,7 @@ export class Effects {
   private waveAge = 9;
   private readonly plates: { mesh: THREE.Mesh | null; v: THREE.Vector3; spin: THREE.Vector3 }[] = [];
 
-  constructor(private readonly scene: THREE.Scene) {
+  constructor(private readonly scene: THREE.Scene, private readonly glow = 1) {
     this.sparks = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.009, 0.009, 1),
       new THREE.MeshBasicMaterial({ toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }), SPARKS);
@@ -103,7 +103,7 @@ export class Effects {
     // Flash: at its peak on the first frame, gone in 0.9 s.
     this.flashAge += dt;
     const f = Math.max(0, 1 - this.flashAge / 0.9);
-    this.light.intensity = this.flash * f * f * f;
+    this.light.intensity = (this.flash * f * f * f) / this.glow;
 
     const s = this.s;
     for (let n = 0; n < SPARKS; n++) {
@@ -127,7 +127,7 @@ export class Effects {
       tmp.updateMatrix();
       this.sparks.setMatrixAt(n, tmp.matrix);
       // White to orange to dark.
-      this.sparks.setColorAt(n, col.setRGB(4 * left + 0.1, 2.6 * left * left, 1.8 * left ** 5));
+      this.sparks.setColorAt(n, col.setRGB((4 * left + 0.1) * this.glow, 2.6 * left * left * this.glow, 1.8 * left ** 5 * this.glow));
     }
     this.sparks.instanceMatrix.needsUpdate = true;
     this.sparks.instanceColor!.needsUpdate = true;
@@ -177,7 +177,7 @@ export class Trail {
   private readonly hist = Array.from({ length: POINTS }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), t: -9, on: false }));
   private head = 0;
 
-  constructor(colour: number) {
+  constructor(colour: number, private readonly strength = 0.7) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
@@ -202,7 +202,7 @@ export class Trail {
       const life = p.on ? Math.max(0, 1 - (time - p.t) / 0.09) : 0;
       p.a.toArray(this.pos, i * 6);
       p.b.toArray(this.pos, i * 6 + 3);
-      this.alpha[i * 2] = life * 0.7;
+      this.alpha[i * 2] = life * this.strength;
       this.alpha[i * 2 + 1] = 0;
     }
     const g = this.mesh.geometry;

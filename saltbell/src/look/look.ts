@@ -1,20 +1,33 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { Duel } from '../combat/duel';
+import type { Fighter, PlateSlot } from '../combat/types';
+import { Effects, Trail } from '../fx/effects';
+import { Actor, PLATE, engage, type ActorInfo } from '../render/actor';
 import { SUN } from '../render/arena';
+import type { DuelCamera } from '../render/camera';
+import type { ClipMarks } from '../render/cues';
 import { ProjectedArena, type ArenaData, type Uniforms } from './arena';
-import { depthMaterial, fighterMaterial, hairMaterial } from './fighter';
+import { depthMaterial, fighterMaterial, hairMaterial, shadeMaterial, speedMaterial, type FighterTextures } from './fighter';
 import { SunMap } from './light';
 import { LookPost, type LookSettings, type Quality } from './post';
 import { NOISE, RANGE, SHADOW } from './shaders';
 
 export type LookView = 'duel' | 'close' | 'full';
-const HIGH: Quality = { fogSteps: 24, samples: 4, aoTaps: 12, blurTaps: 8, dofTaps: 28 };
-const LOW: Quality = { fogSteps: 12, samples: 0, aoTaps: 6, blurTaps: 4, dofTaps: 10 };
+const HIGH: Quality = { fogSteps: 24, samples: 4, aoTaps: 12, blurTaps: 14, dofTaps: 28 };
+const LOW: Quality = { fogSteps: 12, samples: 0, aoTaps: 6, blurTaps: 6, dofTaps: 10 };
 const SUN_COLOR = new THREE.Color(1.0, 0.60, 0.36), STAND = new THREE.Vector3(0, 0, -0.5);
+/** Heading of the player in the clash, a little toward the lens from square on. */
+const STAGED = THREE.MathUtils.degToRad(122);
 const CAMERA = new THREE.Vector3(3.2, 1.32, 3.85);
 
-/** Stage 2: one projected arena, one still fighter, sun, fog and the whole post chain. */
+/** One man standing in his guard, for the look test. */
+function posing(id: Fighter['id'], x: number, z: number): Fighter {
+  return { id, pos: { x, z }, state: 'idle', t: 0, dur: Infinity, why: 'swing', health: 100, maxHealth: 100, footing: 100, sinceFootingLoss: 9999, swing: null, dir: { x: 0, y: 0 }, from: { x, z }, to: { x, z } };
+}
+
+/** The Ribs: one projected arena, two skinned fighters, sun, fog and the whole post chain. The duel and the look test both draw through it. */
 export class Look {
   readonly settings: LookSettings = { fog: true, ao: true, motionBlur: true, dof: true, bloom: true, grade: true, grain: true, fogDensity: 1, exposure: 1 };
   readonly camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 1200);
@@ -22,9 +35,16 @@ export class Look {
   sway = true;
   /** Fixes the clock and the camera, for repeatable screenshots. */
   frozen: number | null = null;
+  actors!: { player: Actor; enemy: Actor };
+  readonly fx: Effects;
+  readonly trails = { player: new Trail(0xffc48a, 0.30), enemy: new Trail(0xd6e8ef, 0.30) };
+  /** Where the two weapons touch this frame, if they do. */
+  contact: THREE.Vector3 | null = null;
+  private readonly meet = new THREE.Vector3();
   private readonly scene = new THREE.Scene();
   private readonly casters = new THREE.Scene();
-  private readonly fighter = new THREE.Group();
+  private readonly movers = new THREE.Scene();
+  private readonly shades: Record<'player' | 'enemy', THREE.Object3D[]> = { player: [], enemy: [] };
   private readonly uniforms: Uniforms;
   private readonly quality: Quality;
   private readonly fighterSun = new SunMap(2048, 12, 6, new THREE.Vector3(0, 1.4, 0), 14);
@@ -35,10 +55,11 @@ export class Look {
   private readonly garbage: { dispose(): void }[] = [];
   private light!: ImageBitmap;
   private glow: THREE.WebGLRenderTarget | null = null;
-  private lamp = new THREE.Vector3();
-  private face = new THREE.Vector3(0, 1.62, 0);
+  private readonly lamp = new THREE.Vector3();
   private time = 0;
   private readonly look = new THREE.Vector3();
+  private readonly model = { player: posing('player', STAND.x, STAND.z), enemy: posing('enemy', STAND.x, STAND.z - 9) };
+  private readonly alone = { ...this.model, phase: 'fight', winner: null, finisher: null, plates: [], clash: { push: { x: 0, y: 0 }, value: 0 }, forward: () => ({ x: 0.34, z: 0.94 }) } as unknown as Duel;
 
   constructor(private readonly gl: THREE.WebGLRenderer, private readonly phone: boolean) {
     this.quality = phone ? LOW : HIGH;
@@ -48,16 +69,19 @@ export class Look {
       ambientUp: { value: new THREE.Vector3(0.36, 0.23, 0.33) }, ambientDown: { value: new THREE.Vector3(0.17, 0.115, 0.13) },
       fogUp: { value: new THREE.Vector3(0.23, 0.088, 0.105) }, fogLow: { value: new THREE.Vector3(0.34, 0.112, 0.078) },
       lamp: { value: this.lamp }, lampColor: { value: new THREE.Vector3(1.0, 0.50, 0.17) }, stir: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
+      flash: { value: new THREE.Vector4() }, viewBefore: { value: new THREE.Matrix4() },
       arenaMap: { value: this.arenaSun.target.depthTexture }, fighterMap: { value: this.fighterSun.target.depthTexture }, fighterDepth: { value: this.fighterSun.target.texture },
       arenaLight: { value: this.arenaSun.matrix }, fighterLight: { value: this.fighterSun.matrix }, fighterSize: { value: new THREE.Vector2(12, this.fighterSun.range) },
     };
-    this.depthOnly = depthMaterial(this.uniforms);
+    this.depthOnly = depthMaterial();
+    this.fx = new Effects(this.scene, 2.6);
+    this.scene.add(this.trails.player.mesh, this.trails.enemy.mesh);
   }
 
   async load(progress: (done: number) => void): Promise<void> {
     const size = this.phone ? '_2k' : '', base = './look/';
     let done = 0;
-    const names = 15;
+    const names = 21;
     const tick = <T>(p: Promise<T>) => p.then((v) => { progress(++done / names); return v; });
     const get = async (file: string) => { const r = await fetch(base + file); if (!r.ok) throw new Error(`${file}: ${r.status}`); return r; };
     const picture = async (file: string, srgb = false, mips = true) => {
@@ -72,53 +96,55 @@ export class Look {
       this.garbage.push(t);
       return t;
     };
-    const model = async (file: string) => {
-      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const gltf = await loader.parseAsync(await (await get(file)).arrayBuffer(), base);
-      let mesh: THREE.Mesh | undefined;
-      gltf.scene.updateMatrixWorld(true);
-      gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh; });
-      return mesh!;
-    };
-    const [data, info, hull, body, hair, sun, sunL, sunR, fill, fillL, fillR, sky, env, color, rest] = await Promise.all([
-      tick(get('ribs.json').then((r) => r.json() as Promise<ArenaData>)), tick(get('ivara.json').then((r) => r.json() as Promise<{ lamp: number[]; face: number[] }>)),
-      tick(model('ribs.glb')), tick(model('ivara.glb')), tick(model('ivara_hair.glb')),
-      tick(picture(`main_sun${size}.webp`)), tick(picture('left_sun.webp')), tick(picture('right_sun.webp')),
-      tick(picture(`main_fill${size}.webp`)), tick(picture('left_fill.webp')), tick(picture('right_fill.webp')),
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const model = async (file: string) => loader.parseAsync(await (await get(file)).arrayBuffer(), base);
+    const json = <T>(file: string) => tick(get(file).then((r) => r.json() as Promise<T>));
+    const suit = (n: string) => Promise.all([tick(picture(`${n}_color${size}.webp`, true)), tick(picture(`${n}_orm${size}.webp`)), tick(picture(`${n}_normal${size}.webp`))]).then(([color, orm, normal]): FighterTextures => ({ color, orm, normal }));
+    const [data, infoA, infoB, marks, hull, bodyA, bodyB, clips, suitA, suitB, sun, sunL, sunR, fill, fillL, fillR, sky, env] = await Promise.all([
+      json<ArenaData>('ribs.json'), json<ActorInfo>('ivara.json'), json<ActorInfo>('warden.json'), json<Record<string, ClipMarks>>('clips.json'),
+      tick(model('ribs.glb')), tick(model('ivara.glb')), tick(model('warden.glb')), tick(model('clips.glb')), suit('ivara'), suit('warden'),
+      tick(picture(`main_sun${size}.webp`)), picture('left_sun.webp'), picture('right_sun.webp'),
+      tick(picture(`main_fill${size}.webp`)), picture('left_fill.webp'), picture('right_fill.webp'),
       tick(picture('sky.webp', false, false)), tick(picture('env.webp', false, false)),
-      tick(picture(`ivara_color${size}.webp`, true)), tick(Promise.all([picture(`ivara_orm${size}.webp`), picture(`ivara_normal${size}.webp`)])),
     ] as const);
 
-    this.arena = new ProjectedArena(bake(hull), data, { sun: [sun, sunL, sunR], fill: [fill, fillL, fillR], sky }, this.uniforms, this.quality.samples > 0);
+    this.arena = new ProjectedArena(bake(find(hull)), data, { sun: [sun, sunL, sunR], fill: [fill, fillL, fillR], sky }, this.uniforms, this.quality.samples > 0);
     this.scene.add(this.arena.group);
     this.light = env.image as ImageBitmap;
-
-    // glTF textures run top to bottom; ours were turned on load, so turn the coordinates to match.
-    const skin = bake(body), uv = skin.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-    const mat = fighterMaterial({ color, orm: rest[0], normal: rest[1] }, this.uniforms), strands = hairMaterial(this.uniforms, this.quality.samples > 0);
-    const hairGeometry = bake(hair);
-    hairGeometry.setAttribute('along', hairGeometry.attributes._along);
-    hairGeometry.setAttribute('color', hairGeometry.attributes._tint);
-    for (const [g, m] of [[skin, mat], [hairGeometry, strands]] as const) {
-      const mesh = new THREE.Mesh(g, m), shade = new THREE.Mesh(g, m);
-      mesh.frustumCulled = shade.frustumCulled = false;
-      this.fighter.add(mesh);
-      shade.position.copy(STAND);
-      this.casters.add(shade);
-      this.garbage.push(g, m);
-    }
-    this.fighter.position.copy(STAND);
-    this.scene.add(this.fighter);
-    this.lamp.fromArray(info.lamp).add(STAND);
-    this.face.fromArray(info.face).add(STAND);
+    this.actors = { player: this.dress('player', 1, bodyA, infoA, suitA, clips, marks), enemy: this.dress('enemy', 1.12, bodyB, infoB, suitB, clips, marks) };
 
     const light = new THREE.DirectionalLight(SUN_COLOR, 9);
     light.position.copy(SUN);
     this.scene.add(light, this.motes());
-    this.post = new LookPost(this.gl, this.scene, this.camera, this.settings, this.uniforms, this.quality);
+    this.post = new LookPost(this.gl, this.scene, this.camera, this.settings, this.uniforms, this.movers, this.quality);
     this.restore();
-    await this.gl.compileAsync(this.scene, this.camera);
+    this.place(0);
+    // Compile everything now, so the first blow never stutters.
+    await Promise.all([this.gl.compileAsync(this.scene, this.camera), this.gl.compileAsync(this.casters, this.fighterSun.camera), this.gl.compileAsync(this.movers, this.camera)]);
+  }
+
+  /** Puts one skinned fighter together: his body, his hair, his shadow and his velocity all share one skeleton. */
+  private dress(id: Fighter['id'], scale: number, gltf: GLTF, info: ActorInfo, tex: FighterTextures, clips: GLTF, marks: Record<string, ClipMarks>): Actor {
+    gltf.scene.updateMatrixWorld(true);
+    const mesh = (n: string) => gltf.scene.getObjectByName(n) as THREE.SkinnedMesh, rig = gltf.scene.getObjectByName('rig')!;
+    const bones = mesh('body').skeleton.bones, heads = bones.map((b) => b.getWorldPosition(new THREE.Vector3()));
+    const actor = new Actor(id, scale, { rig, heads, bones }, info, clips.animations, marks), plates = { value: actor.plates };
+    const body = metres(mesh('body'), heads[0]), hair = metres(mesh('hair'), heads[0]), shade = metres(mesh('shade'), heads[0]);
+    // glTF textures run top to bottom; ours were turned on load, so turn the coordinates to match.
+    const uv = body.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+    const suit = fighterMaterial(tex, this.uniforms, { plates, hot: actor.hot }), strands = hairMaterial(this.uniforms, this.quality.samples > 0), dark = shadeMaterial(plates), speed = speedMaterial(plates, actor.previousBones, this.uniforms);
+    for (const [g, m, home] of [[body, suit, this.scene], [hair, strands, this.scene], [shade, dark, this.casters], [shade, speed, this.movers]] as const) {
+      const s = new THREE.SkinnedMesh(g, m);
+      s.bind(actor.skeleton, new THREE.Matrix4());
+      s.frustumCulled = false;
+      if (s.morphTargetInfluences) s.morphTargetInfluences = actor.face;
+      home.add(s);
+      this.shades[id].push(s);
+      this.garbage.push(g, m);
+    }
+    if (id === 'enemy') for (const slot of ['left', 'right', 'chest'] as PlateSlot[]) actor.thrown[slot] = torn(body, PLATE[slot].id, heads[bones.findIndex((b) => b.name === PLATE[slot].bone)], suit);
+    return actor;
   }
 
   /** Everything drawn once and kept: also run after a lost context. */
@@ -188,14 +214,71 @@ export class Look {
 
   setView(v: LookView): void { this.view = v; this.post.cut(); }
 
-  frame(ms: number): void {
-    this.time = this.frozen ?? this.time + ms / 1000;
-    const t = this.time, u = this.uniforms, cam = this.camera;
+  private place(dt: number): void {
+    const t = this.time, d = this.alone;
+    this.model.player.t += dt * 1000;
+    for (const k of ['player', 'enemy'] as const) { const f = this.model[k]; this.actors[k].update(d, f, f.pos.x, f.pos.z, f.t, t, dt, false); }
+  }
+
+  /** What every frame needs, whoever is directing it. */
+  private illuminate(): void {
+    const t = this.time, u = this.uniforms, { player, enemy } = this.actors, f = this.fx.light, stir = u.stir.value as THREE.Vector4[];
     u.time.value = t;
     u.lampColor.value.set(1.0, 0.50, 0.17).multiplyScalar(1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 14.7 + 1));
-    // Slow eddies, standing in for bodies until the fight moves in.
-    u.stir.value[0].set(-1.6 + Math.sin(t * 0.21) * 1.4, 0.4, -1.5 + Math.cos(t * 0.17), 0.9);
-    u.stir.value[1].set(1.2 + Math.cos(t * 0.13) * 1.2, 0.3, -3.2 + Math.sin(t * 0.19) * 1.5, 1.1);
+    this.lamp.copy(player.lampAt);
+    u.flash.value.set(f.position.x, f.position.y, f.position.z, f.intensity);
+    // Bodies and blades push the fog aside.
+    stir[0].set(player.root.position.x, 0.5, player.root.position.z, 0.75);
+    stir[1].set(enemy.root.position.x, 0.5, enemy.root.position.z, 0.85);
+    stir[2].set(player.tip.x, player.tip.y, player.tip.z, 0.45);
+    stir[3].set(enemy.tip.x, enemy.tip.y, enemy.tip.z, 0.5);
+    for (const k of ['player', 'enemy'] as const) for (const m of this.shades[k]) m.visible = this.actors[k].root.visible;
+  }
+
+  private draw(ms: number, focusAt: number, aperture: number, stop: number): void {
+    this.illuminate();
+    this.gl.info.autoReset = false;
+    this.gl.info.reset();
+    this.fighterSun.render(this.gl, this.casters, null);
+    this.post.render(ms, focusAt, aperture, stop);
+    this.gl.info.autoReset = true;
+  }
+
+  /** One frame of the duel. The caller has already moved the camera. */
+  fight(duel: Duel, at: Record<'player' | 'enemy', { x: number; z: number; t: number }>, ms: number, still: boolean, view: DuelCamera): void {
+    const dt = ms / 1000, { player, enemy } = this.actors;
+    this.time += dt;
+    // The close-up is a hard cut, so the pair can be turned about their middle on it: from the duel camera one of them would only show the back of his head.
+    if (view.cut) for (const a of [player, enemy]) { a.reset(); a.turned = 0; }
+    if (view.close) {
+      const { player: p, enemy: e } = at, mx = (p.x + e.x) / 2, mz = (p.z + e.z) / 2, fw = duel.forward(duel.player), turn = Math.atan2(fw.x, fw.z),
+        near = Math.min(1, duel.tune.clash.distance / Math.max(0.1, Math.hypot(p.x - e.x, p.z - e.z)));      // They stay in the picture while they rush in and fly apart.
+      // Always the same angle to the lens, wherever the fight has carried them.
+      player.turned = enemy.turned = STAGED - turn;
+      const c = Math.cos(STAGED - turn) * near, s = Math.sin(STAGED - turn) * near;
+      for (const w of [p, e]) { const x = w.x - mx, z = w.z - mz; w.x = mx + x * c + z * s; w.z = mz - x * s + z * c; }
+    }
+    for (const k of ['player', 'enemy'] as const) this.actors[k].pose(duel, duel[k], at[k].x, at[k].z, at[k].t, this.time, dt, still);
+    this.contact = engage(player, enemy, duel, this.meet);
+    player.finish();
+    enemy.finish();
+  }
+
+  shoot(view: DuelCamera, ms: number): void {
+    if (view.cut) this.post.cut();
+    this.draw(ms, this.camera.position.distanceTo(view.focus), view.aperture, view.stop);
+  }
+
+  /** Coming back to the fight, or leaving it: nothing may carry over. */
+  reset(): void { for (const a of Object.values(this.actors)) { a.reset(); a.root.visible = true; } this.fx.reset(); this.post.cut(); }
+
+  /** One frame of the look test. */
+  frame(ms: number): void {
+    const dt = this.frozen === null ? ms / 1000 : 0;
+    this.time = this.frozen ?? this.time + dt;
+    const t = this.time, cam = this.camera;
+    this.place(dt);
+    this.fx.update(dt);
 
     // The duel camera and its long lens share one position, which is where the arena was rendered from.
     const drift = this.sway ? 1 : 0, side = Math.sin(t * 0.16) * 0.42 * drift;
@@ -203,18 +286,13 @@ export class Look {
     let fov = 40, aperture = 0.0045, stop = 1;
     if (this.view === 'duel') this.look.set(-0.1 + side * 0.25, 1.08, -0.1);
     else if (this.view === 'full') { this.look.set(STAND.x - 0.05, 1.08, STAND.z); fov = 28; aperture = 0.010; stop = 0.86; }
-    else { this.look.copy(this.face).add(new THREE.Vector3(-0.06, -0.055, 0)); fov = 5.4; aperture = 0.05; stop = 0.78; }
+    else { this.look.copy(this.actors.player.faceAt).add(new THREE.Vector3(-0.03, -0.035, 0)); fov = 6.4; aperture = 0.05; stop = 0.78; }
     const least = (this.view === 'duel' ? 44 : fov * 1.05) * THREE.MathUtils.DEG2RAD;      // Tall screens keep the width.
     cam.fov = Math.max(fov, 2 * Math.atan(Math.tan(least / 2) / cam.aspect) * THREE.MathUtils.RAD2DEG);
     cam.lookAt(this.look);
     if (this.sway) { cam.rotateY((Math.sin(t * 0.53) + Math.sin(t * 1.13 + 1) * 0.5) * 0.0016); cam.rotateX((Math.sin(t * 0.41 + 2) + Math.sin(t * 0.97) * 0.5) * 0.0016); }
     cam.updateProjectionMatrix();
-
-    this.gl.info.autoReset = false;
-    this.gl.info.reset();
-    this.fighterSun.render(this.gl, this.casters, this.depthOnly);
-    this.post.render(ms, cam.position.distanceTo(this.view === 'close' ? this.face : STAND.clone().setY(1.2)), aperture, stop);
-    this.gl.info.autoReset = true;
+    this.draw(ms, cam.position.distanceTo(this.view === 'close' ? this.actors.player.faceAt : this.look.setY(1.2)), aperture, stop);
   }
 
   dispose(): void {
@@ -239,4 +317,48 @@ function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
     g.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize));
   }
   return g.applyMatrix4(mesh.matrixWorld);
+}
+
+function find(gltf: GLTF): THREE.Mesh {
+  let mesh: THREE.Mesh | undefined;
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh; });
+  return mesh!;
+}
+
+/** Undoes the compression of a skinned mesh: its scale sits in the bind matrices, and ours are plain offsets. */
+function metres(mesh: THREE.SkinnedMesh, firstHead: THREE.Vector3): THREE.BufferGeometry {
+  const g = mesh.geometry, back = new THREE.Matrix4().makeTranslation(firstHead).multiply(mesh.skeleton.boneInverses[0]), size = new THREE.Matrix3().setFromMatrix4(back), out = new THREE.BufferGeometry(), v = new THREE.Vector3();
+  const plain = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, fix?: (v: THREE.Vector3) => void) => {
+    const b = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) {
+      if (fix) { v.set(a.getX(i), a.getY(i), a.getZ(i)); fix(v); v.toArray(b, i * 3); } else for (let c = 0; c < a.itemSize; c++) b[i * a.itemSize + c] = a.getComponent(i, c);
+    }
+    return new THREE.BufferAttribute(b, a.itemSize);
+  };
+  for (const [k, a] of Object.entries(g.attributes)) {
+    const name = k === '_tint' ? 'tint' : k === '_along' ? 'along' : k;
+    if (k === 'skinIndex') { const b = new Uint16Array(a.count * 4); for (let i = 0; i < a.count; i++) for (let c = 0; c < 4; c++) b[i * 4 + c] = a.getComponent(i, c); out.setAttribute(name, new THREE.BufferAttribute(b, 4)); }
+    else out.setAttribute(name, plain(a, k === 'position' ? (p) => p.applyMatrix4(back) : undefined));
+  }
+  out.setIndex(g.index);
+  if (g.morphAttributes.position) { out.morphAttributes.position = g.morphAttributes.position.map((a) => plain(a, (p) => p.applyMatrix3(size))); out.morphTargetsRelative = true; }
+  return out;
+}
+
+/** One armour plate as a loose object, centred on itself so it tumbles properly once it is torn off. */
+function torn(body: THREE.BufferGeometry, id: number, bone: THREE.Vector3, material: THREE.Material): THREE.Mesh {
+  const mask = body.attributes._mask, index = body.index!, ids: number[] = [], map = new Map<number, number>(), order: number[] = [];
+  for (let i = 0; i < index.count; i += 3) if (Math.round(mask.getZ(index.getX(i))) === id) for (let k = 0; k < 3; k++) {
+    const v = index.getX(i + k);
+    if (!map.has(v)) { map.set(v, order.length); order.push(v); }
+    ids.push(map.get(v)!);
+  }
+  const g = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal', 'uv', '_mask']) { const a = body.attributes[k], b = new Float32Array(order.length * a.itemSize); order.forEach((v, i) => { for (let c = 0; c < a.itemSize; c++) b[i * a.itemSize + c] = k === '_mask' && c === 2 ? 0 : a.getComponent(v, c); }); g.setAttribute(k, new THREE.BufferAttribute(b, a.itemSize)); }
+  g.setIndex(ids);
+  g.computeBoundingBox();
+  const c = g.boundingBox!.getCenter(new THREE.Vector3()), m = new THREE.Mesh(g.translate(-c.x, -c.y, -c.z), material);
+  m.userData.rest = new THREE.Matrix4().makeTranslation(c.sub(bone));
+  return m;
 }

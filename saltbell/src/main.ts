@@ -9,8 +9,10 @@ import { Input } from './core/input';
 import { Loop, STEP } from './core/loop';
 import { Effects, Trail } from './fx/effects';
 import { buildArena } from './render/arena';
-import { DuelCamera } from './render/camera';
+import { DuelCamera, pictureHeight } from './render/camera';
+import type { Body } from './render/body';
 import { Mannequin } from './render/mannequin';
+import type { Look } from './look/look';
 import { tuning } from './tuning';
 import { DebugPanel, type Options, type Stats } from './ui/debug';
 import { Hud } from './ui/hud';
@@ -27,19 +29,50 @@ renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.25;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-const scene = new THREE.Scene();
-const { sun } = buildArena(scene);
-if (phone) sun.shadow.mapSize.set(1024, 1024);
-const view = new DuelCamera();
-const fx = new Effects(scene);
-const bodies = {
-  player: new Mannequin('player', { body: 0xb2552e, limb: 0x5a4a44, head: 0x8a5b45, metal: 0xa5794a }),
-  enemy: new Mannequin('enemy', { body: 0x4b5763, limb: 0x39424d, head: 0x6d7f86, metal: 0x7d9a94 }),
-};
-const trails = { player: new Trail(0xffc48a), enemy: new Trail(0xd6e8ef) };
-scene.add(bodies.player.root, bodies.enemy.root, trails.player.mesh, trails.enemy.mesh);
-const plateIndex = { left: 0, right: 0, chest: 0 };
-for (const slot of ['left', 'right', 'chest'] as const) plateIndex[slot] = fx.addPlate(bodies.enemy.plateMesh(slot)!);
+
+/** Everything that draws the fight. Both sets share the game's logic, sound and effects calls. */
+interface Stage {
+  bodies: Record<'player' | 'enemy', Body>; trails: Record<'player' | 'enemy', Trail>; fx: Effects; view: DuelCamera; look: Look | null;
+  plate: Record<'left' | 'right' | 'chest', number>;
+}
+function stageOf(bodies: Stage['bodies'], trails: Stage['trails'], fx: Effects, view: DuelCamera, look: Look | null): Stage {
+  const plate = { left: 0, right: 0, chest: 0 };
+  for (const slot of ['left', 'right', 'chest'] as const) plate[slot] = fx.addPlate(bodies.enemy.plateMesh(slot)!);
+  return { bodies, trails, fx, view, look, plate };
+}
+
+let grey: THREE.Scene | null = null;
+/** The Stage 1 capsules, kept for the day the pictures and models cannot be loaded. */
+function greyBox(): Stage {
+  grey = new THREE.Scene();
+  const { sun } = buildArena(grey);
+  if (phone) sun.shadow.mapSize.set(1024, 1024);
+  const bodies = {
+    player: new Mannequin('player', { body: 0x3a2a26, limb: 0x2c2624, head: 0x8a6b58, metal: 0xa5794a }),
+    enemy: new Mannequin('enemy', { body: 0x4b5763, limb: 0x39424d, head: 0x6d7f86, metal: 0x7d9a94 }),
+  };
+  const trails = { player: new Trail(0xffc48a), enemy: new Trail(0xd6e8ef) };
+  grey.add(bodies.player.root, bodies.enemy.root, trails.player.mesh, trails.enemy.mesh);
+  return stageOf(bodies, trails, new Effects(grey), new DuelCamera(), null);
+}
+
+const watching: ((done: number) => void)[] = [];
+async function loadStage(): Promise<Stage> {
+  if (new URLSearchParams(location.search).has('box')) return greyBox();
+  let look: Look | null = null;
+  try {
+    const { Look } = await import('./look/look');
+    look = new Look(renderer, phone);
+    await look.load((v) => { for (const f of watching) f(v); });
+    return stageOf(look.actors, look.trails, look.fx, new DuelCamera(look.camera, true), look);
+  } catch (e) {
+    console.error(e);
+    look?.dispose();
+    $('lead').textContent = 'The Ribs did not load, so the duel runs in the grey-box arena. Reload to try again.';
+    return greyBox();
+  }
+}
+let stage!: Stage;
 
 // ---------------------------------------------------------------- game
 
@@ -65,8 +98,7 @@ function applyOptions(): void {
   duel.unhurt = options.unhurt;
   warden.active = options.enemyActive && screen !== 'title';
   warden.only = options.only || null;
-  view.reducedShake = options.reducedShake;
-  fx.reducedFlash = options.reducedFlash;
+  if (stage) { stage.view.reducedShake = options.reducedShake; stage.fx.reducedFlash = options.reducedFlash; }
   hud.arc = options.arc;
   sound.setVolume(options.volume);
 }
@@ -75,7 +107,7 @@ function newDuel(): void {
   warden = new Warden();
   duel = new Duel(tuning, warden);
   bot = new Bot({ jitter: 38, read: 0.95, step: 0.2, reaction: 120 });
-  fx.reset();
+  if (stage?.look) stage.look.reset(); else stage?.fx.reset();
   remember();
   applyOptions();
 }
@@ -117,10 +149,13 @@ const at = new THREE.Vector3();
 const sceneTip = new THREE.Vector3();
 /** Where two blades meet, or where a blade meets a body. */
 function between(low = 0): THREE.Vector3 {
+  const { bodies, look } = stage;
+  if (look?.contact) return at.copy(look.contact);
   return at.addVectors(bodies.player.chestAt, bodies.enemy.chestAt).multiplyScalar(0.5).setY(at.y + low);
 }
 
 function react(e: DuelEvent): void {
+  const { bodies, fx, view, plate } = stage;
   switch (e.type) {
     case 'windup':
       if (e.who === 'enemy') {
@@ -180,7 +215,7 @@ function react(e: DuelEvent): void {
       break;
     case 'plateOff':
       sound.plate(true);
-      fx.throwPlate(plateIndex[e.slot], bodies.enemy.plateMesh(e.slot)!, bodies.player.root.position);
+      fx.throwPlate(plate[e.slot], bodies.enemy.plateMesh(e.slot)!, bodies.player.root.position);
       fx.spark(between(0.1), 40, 0, 0.4, 0.8, 3.4);
       break;
     case 'hookSlip':
@@ -219,10 +254,6 @@ function react(e: DuelEvent): void {
   }
 }
 
-for (const k of ['player', 'enemy'] as const) {
-  bodies[k].onFoot = (p, hard) => { sound.foot(hard); fx.salt(p, hard ? 5 : 2, hard ? 0.9 : 0.4, 0.014); };
-}
-
 // ---------------------------------------------------------------- loop
 
 function tick(dt: number): void {
@@ -236,7 +267,7 @@ function tick(dt: number): void {
   for (const e of duel.drain()) react(e);
 }
 
-const calmBlade = new THREE.Color(0x000000), hotBlade = new THREE.Color(0xffa040);
+const where = { player: { x: 0, z: 0, t: 0 }, enemy: { x: 0, z: 0, t: 0 } };
 let slowFrames = 0, scaling = true, frameBefore = 0;
 
 function frame(alpha: number, ms: number, now: number): void {
@@ -246,22 +277,27 @@ function frame(alpha: number, ms: number, now: number): void {
   const still = duel.freeze > 0;
   // Show state time slightly ahead of the last logic step, so a swipe moves on the very next frame.
   const ahead = still ? 0 : alpha * STEP * tuning.game.speed * (duel.phase === 'finisher' && duel.enemy.t < 240 ? 0.3 : 1);
+  const { bodies, trails, fx, view, look } = stage, ttc = duel.timeToContact(duel.enemy);
+  bodies.enemy.setHot(options.showWindow && ttc <= duel.parryWindow && duel.enemy.swing?.kind !== 'feint');
+  for (const k of ['player', 'enemy'] as const) {
+    const f = duel[k], w = where[k];
+    w.x = lerp(was[k].x, f.pos.x, alpha); w.z = lerp(was[k].z, f.pos.z, alpha); w.t = f.t + ahead;
+    if (!look) bodies[k].update(duel, f, w.x, w.z, w.t, time, dt, still);
+  }
+  view.update(duel, dt, time);
+  look?.fight(duel, where, ms, still, view);
   for (const k of ['player', 'enemy'] as const) {
     const f = duel[k], b = bodies[k];
-    b.update(duel, f, lerp(was[k].x, f.pos.x, alpha), lerp(was[k].z, f.pos.z, alpha), f.t + ahead, time, dt, still);
-    const cutting = f.state === 'strike' || (f.state === 'recover' && f.why === 'swing' && f.t < 130) || (f.state === 'finisher' && f.t < 400);
+    const cutting = f.state === 'strike' || (f.state === 'recover' && f.why === 'swing' && f.t < 130) || (f.state === 'finisher' && duel.winner === f.id && f.t > 180 && f.t < 460);
     trails[k].update(b.tip, b.mid, cutting && b.root.visible, time);
   }
-  const ttc = duel.timeToContact(duel.enemy);
-  bodies.enemy.blade.emissive.copy(options.showWindow && ttc <= duel.parryWindow && duel.enemy.swing?.kind !== 'feint' ? hotBlade : calmBlade);
-  if (duel.phase !== 'fight' && duel.winner === 'player' && duel.enemy.t > 900 && bodies.enemy.root.visible) {
+  if (duel.phase !== 'fight' && duel.winner === 'player' && duel.enemy.t > 1500 && bodies.enemy.root.visible) {
     at.copy(duel.enemy.pos as unknown as THREE.Vector3).setY(0.3);
     fx.salt(at, 3, 1.5, 0.028);
   }
   fx.update(dt);
-  view.update(duel, dt, time);
   hud.update(duel);
-  renderer.render(scene, view.camera);
+  if (look) look.shoot(view, ms); else renderer.render(grey!, view.camera);
 
   if (inputAt) { stats.latency = performance.now() - inputAt; inputAt = 0; }
   stats.frame += (ms - stats.frame) * 0.05;
@@ -287,39 +323,62 @@ function frame(alpha: number, ms: number, now: number): void {
 }
 
 function resize(): void {
-  const most = phone ? 1.5 : 2;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, most) * stats.scale);
-  renderer.setSize(innerWidth, innerHeight, false);
-  view.camera.aspect = innerWidth / innerHeight;
-  view.camera.updateProjectionMatrix();
+  const look = stage?.look, most = look ? (phone ? 1.25 : 1.5) : phone ? 1.5 : 2, ratio = Math.min(devicePixelRatio, most) * stats.scale;
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(innerWidth, pictureHeight(), false);
+  if (!stage) return;
+  stage.view.camera.aspect = innerWidth / pictureHeight();
+  stage.view.camera.updateProjectionMatrix();
+  look?.resize(innerWidth, pictureHeight(), ratio);
 }
 
 const loop = new Loop(tick, frame);
+let running = false;
+/** The one switch for the duel's loop: on only when it is loaded, in view and in front. */
+function run(): void {
+  const want = Boolean(stage) && !lookScreen.open && !document.hidden && $('lost').hidden === true;
+  if (want === running) return;
+  running = want;
+  if (want) loop.start(); else loop.stop();
+}
 addEventListener('resize', () => { resize(); lookScreen.resize(); });
-/** The look test runs on its own; the duel waits behind it. */
-const lookScreen = new LookScreen(renderer, phone, (open) => {
+const ready = loadStage();
+/** The look test shares the loaded arena and fighters; the duel waits behind it. */
+const lookScreen = new LookScreen(renderer, phone, ready.then((s) => s.look), watching, (open) => {
   input.release();
-  if (open) { loop.stop(); hud.show(false); $('title').hidden = true; $('again').hidden = true; panel.hide(true); return; }
+  if (open) { run(); hud.show(false); $('title').hidden = true; $('again').hidden = true; panel.hide(true); return; }
   screen = 'title';
   newDuel();
   resize();
   $('title').hidden = false;
   panel.hide(false);
-  loop.start();
+  run();
 });
 document.addEventListener('visibilitychange', () => {
   input.release();
   sound.suspend(document.hidden);
   if (lookScreen.open) lookScreen.pause(document.hidden);
-  else if (document.hidden) loop.stop();
-  else loop.start();
+  run();
 });
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); loop.stop(); lookScreen.pause(true); $('lost').hidden = false; });
-canvas.addEventListener('webglcontextrestored', () => { $('lost').hidden = true; if (lookScreen.open) lookScreen.restore(); else loop.start(); });
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('lost').hidden = false; run(); lookScreen.pause(true); });
+canvas.addEventListener('webglcontextrestored', () => { $('lost').hidden = true; stage?.look?.restore(); if (lookScreen.open) lookScreen.pause(false); run(); });
 
+const start = $('begin') as HTMLButtonElement, looks = $('lookOpen') as HTMLButtonElement, name = start.textContent!;
+start.disabled = looks.disabled = true;
+start.textContent = 'Loading';
+watching.push((v) => { start.textContent = `Loading ${Math.round(v * 100)}%`; });
 resize();
-// Compile every shader up front, so the first hit never stutters.
-void renderer.compileAsync(scene, view.camera).then(() => { if (!lookScreen.open) loop.start(); });
+void ready.then(async (s) => {
+  stage = s;
+  for (const k of ['player', 'enemy'] as const) s.bodies[k].onFoot = (p, hard) => { if (screen === 'title') return; sound.foot(hard); s.fx.salt(p, hard ? 5 : 2, hard ? 0.9 : 0.4, 0.014); };
+  newDuel();
+  resize();
+  if (grey) await renderer.compileAsync(grey, s.view.camera);
+  start.disabled = looks.disabled = false;
+  if (!s.look) looks.hidden = true;
+  start.textContent = name;
+  run();
+});
 
 // For the playtest script and the console.
-Object.assign(window, { saltbell: { get duel() { return duel; }, get warden() { return warden; }, options, tuning, begin, tick, stats, view, panel, renderer, lookScreen } });
+Object.assign(window, { saltbell: { get duel() { return duel; }, get warden() { return warden; }, get stage() { return stage; }, get view() { return stage.view; }, ready, options, tuning, begin, tick, frame, stats, panel, renderer, lookScreen, stop() { running = true; loop.stop(); } } });

@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { pictureHeight } from '../render/camera';
 import type { Look, LookView } from '../look/look';
 import type { LookSettings } from '../look/post';
 
@@ -7,7 +8,7 @@ const LAYERS: [keyof LookSettings, string][] = [
   ['fog', 'Fog and shafts'], ['ao', 'Contact shadow'], ['motionBlur', 'Motion blur'], ['dof', 'Focus'], ['bloom', 'Bloom'], ['grade', 'Colour grade'], ['grain', 'Grain and vignette'],
 ];
 
-/** Opens, draws and closes the look test. Its code and pictures load only when asked for. */
+/** Opens, draws and closes the look test, which borrows the duel's arena and fighters. */
 export class LookScreen {
   open = false;
   look: Look | null = null;
@@ -19,7 +20,7 @@ export class LookScreen {
   private before = 0;
   private numbers: HTMLElement | null = null;
 
-  constructor(private readonly gl: THREE.WebGLRenderer, private readonly phone: boolean, private readonly changed: (open: boolean) => void) {
+  constructor(private readonly gl: THREE.WebGLRenderer, private readonly phone: boolean, private readonly ready: Promise<Look | null>, private readonly watching: ((done: number) => void)[], private readonly changed: (open: boolean) => void) {
     $('lookOpen').addEventListener('click', () => { location.hash = 'look'; });
     $('lookClose').addEventListener('click', () => { location.hash = ''; });
     $('lookMore').addEventListener('click', () => {
@@ -43,29 +44,16 @@ export class LookScreen {
     this.changed(true);
     if (!this.look) {
       const bar = $('lookDone') as HTMLProgressElement;
-      bar.value = 0;
-      bar.hidden = false;
-      $('lookSay').textContent = 'Loading The Ribs';
       $('lookLoad').hidden = false;
-      let look: Look | null = null;
-      try {
-        const { Look } = await import('../look/look');
-        look = new Look(this.gl, this.phone);
-        await look.load((v) => { bar.value = v; });
-        this.look = look;
-      } catch (e) {
-        console.error(e);
-        look?.dispose();
-        bar.hidden = true;
-        $('lookSay').textContent = 'The look test did not load. Go back and try again.';
-        if (this.open) $('look').hidden = false;
-        return;
-      }
+      this.watching.push((v) => { bar.value = v; });
+      this.look = await this.ready;
+      if (!this.look) { location.hash = ''; return; }
       this.buildPanel();
     }
     if (!this.open) return;                 // Closed while loading.
     $('lookLoad').hidden = true;
     $('look').hidden = false;
+    this.look.reset();
     this.resize();
     this.pause(false);
   }
@@ -85,14 +73,12 @@ export class LookScreen {
     this.id = requestAnimationFrame(this.run);
   }
 
-  restore(): void { this.look?.restore(); this.pause(false); }
-
   resize(): void {
     if (!this.open || !this.look) return;
     const ratio = Math.min(devicePixelRatio, this.phone ? 1.25 : 1.5) * this.stats.scale;
     this.gl.setPixelRatio(ratio);
-    this.gl.setSize(innerWidth, innerHeight, false);
-    this.look.resize(innerWidth, innerHeight, ratio);
+    this.gl.setSize(innerWidth, pictureHeight(), false);
+    this.look.resize(innerWidth, pictureHeight(), ratio);
   }
 
   private readonly run = (now: number) => {

@@ -3,6 +3,7 @@ import type { Duel } from '../combat/duel';
 import type { Fighter, PlateSlot } from '../combat/types';
 import { Poser } from './pose';
 import type { Pose } from './pose';
+import type { Body } from './body';
 
 const D = THREE.MathUtils.DEG2RAD;
 const UPPER_ARM = 0.3, FOREARM = 0.29, THIGH = 0.45, SHIN = 0.45;
@@ -27,10 +28,9 @@ function bend(a: THREE.Vector3, b: THREE.Vector3, l1: number, l2: number, hint: 
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 
 /**
- * Stage 1 placeholder: a jointed capsule figure. It exists to prove that attacks read from the
- * body alone, and will be replaced by the real characters listed in ASSETS_NEEDED.md.
+ * The grey-box stand-in: a jointed capsule figure, used only when The Ribs and its fighters cannot be loaded.
  */
-export class Mannequin {
+export class Mannequin implements Body {
   readonly root = new THREE.Group();
   readonly poser = new Poser();
   /** World positions, refreshed each frame. */
@@ -122,6 +122,8 @@ export class Mannequin {
     this.kickV.x += x * own * amount;
     this.kickV.y += y * amount;
   }
+
+  setHot(on: boolean): void { this.blade.emissive.set(on ? 0xffa040 : 0x000000); }
 
   plateMesh(slot: PlateSlot): THREE.Mesh | undefined {
     return this.plates.get(slot);

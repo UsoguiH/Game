@@ -5,19 +5,30 @@ import { clamp } from '../combat/math';
 const HOME = new THREE.Vector3(3.2, 1.32, 3.85);
 const LOOK = new THREE.Vector3(-0.1, 1.08, -0.1);
 const HOME_FOV = 40;
+/** The picture is never taller than it is wide: the arena render ends there. The page behind shows above and below. */
+export const pictureHeight = () => Math.min(innerHeight, innerWidth);
 
 /** Low duel camera on the player's right. Moves little on purpose: Stage 2 projects a render from here. */
 export class DuelCamera {
-  readonly camera = new THREE.PerspectiveCamera(HOME_FOV, 16 / 9, 0.1, 400);
   reducedShake = false;
   private push = 0;
   private shake = new THREE.Vector2();
   private shakeTime = 1;
-  private close = 0;
+  close = 0;
   private closeHold = 0;
+  private pushIn = 0;
   private readonly follow = new THREE.Vector3();
   private readonly look = new THREE.Vector3();
   private readonly want = new THREE.Vector3();
+  /** Where the lens is focused, how open it is, and how much light it lets in. */
+  readonly focus = new THREE.Vector3(0, 1.2, 0);
+  aperture = 0.0045;
+  stop = 1;
+  /** True on the frame a close-up starts or ends. */
+  cut = false;
+
+  /** `projected`: the arena is a render seen from HOME, so the camera must stay near it and closes in with a longer lens instead. */
+  constructor(readonly camera = new THREE.PerspectiveCamera(HOME_FOV, 16 / 9, 0.1, 400), private readonly projected = false) {}
 
   /** Directional kick for a heavy hit, along the blade path. */
   kick(x: number, y: number, amount: number): void {
@@ -32,13 +43,28 @@ export class DuelCamera {
     // Return from the close-up only after the lock ends, held a moment so the break is seen.
     if (clash) this.closeHold = 0.22;
     else this.closeHold = Math.max(0, this.closeHold - dt);
-    this.close = clash || this.closeHold > 0 ? 1 : 0;
+    const close = clash || this.closeHold > 0 ? 1 : 0;
+    this.cut = close !== this.close;
+    this.close = close;
 
     const threat = enemy.state === 'windup' || enemy.state === 'strike' || duel.phase !== 'fight';
     this.push += ((threat ? 1 : 0) - this.push) * (1 - Math.exp(-dt * (threat ? 5 : 2.5)));
 
     const mx = (player.pos.x + enemy.pos.x) / 2, mz = (player.pos.z + enemy.pos.z) / 2;
-    if (this.close) {
+    this.focus.set(player.pos.x, 1.2, player.pos.z);
+    this.aperture = 0.0045;
+    this.stop = 1;
+    if (this.close && this.projected) {
+      // The same place, a long lens: the world behind stacks up and melts.
+      cam.position.copy(HOME);
+      this.look.set(mx, 1.36, mz);
+      this.focus.set(mx, 1.4, mz);
+      this.aperture = 0.024;
+      this.stop = 0.88;
+      const v = (15.5 - 1.5 * Math.min(1, this.pushIn += dt * 0.6)) * THREE.MathUtils.DEG2RAD;
+      cam.fov = Math.max(v, 2 * Math.atan(Math.tan(v * 0.62) / cam.aspect)) * THREE.MathUtils.RAD2DEG;
+      this.follow.set(clamp(mx * 0.35, -0.35, 0.35), 0, clamp(mz * 0.2, -0.3, 0.3));
+    } else if (this.close) {
       // 85 mm profile, on the camera's own side of the line.
       const f = duel.forward(player);
       const aspect = Math.min(1, cam.aspect / 1.2);
@@ -48,10 +74,12 @@ export class DuelCamera {
       cam.fov = 2 * Math.atan(Math.tan((16.5 * Math.PI) / 360) / aspect) * THREE.MathUtils.RAD2DEG;
       this.follow.set(mx * 0.35, 0, mz * 0.2);
     } else {
-      this.want.set(clamp(mx * 0.45, -0.5, 0.5), 0, clamp(mz * 0.25, -0.4, 0.4));
+      this.pushIn = 0;
+      const room = this.projected ? 0.35 : 0.5;
+      this.want.set(clamp(mx * 0.45, -room, room), 0, clamp(mz * 0.25, -0.35, 0.35));
       this.follow.lerp(this.want, 1 - Math.exp(-dt * 2.2));
       // Narrow screens: come round behind the player and widen, so both fighters still fit.
-      const narrow = clamp((1.5 - cam.aspect) / 1, 0, 1);
+      const narrow = this.projected ? 0 : clamp((1.5 - cam.aspect) / 1, 0, 1);
       cam.position.copy(HOME);
       cam.position.x -= narrow * 1.15;
       cam.position.z += narrow * 1.6;
@@ -67,7 +95,7 @@ export class DuelCamera {
     }
 
     // Handheld drift, under half a degree.
-    const drift = this.reducedShake ? 0.0015 : 0.0045;
+    const lens = this.close && this.projected ? 0.4 : 1, drift = (this.reducedShake ? 0.0015 : 0.0045) * lens;
     const dx = (Math.sin(time * 0.53) + Math.sin(time * 1.13 + 1) * 0.5) * drift;
     const dy = (Math.sin(time * 0.41 + 2) + Math.sin(time * 0.97) * 0.5) * drift;
     this.shakeTime += dt;

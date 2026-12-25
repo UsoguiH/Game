@@ -73,3 +73,9 @@ export const DEPTH = /* glsl */ `
   float depthAt(vec2 uv) { return linearDepth(texture(depthMap, uv).r); }
   vec3 worldAt(vec2 uv, float d) { vec4 p = unproject * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 `;
+
+/** Shared by everything that draws a fighter: loose plates hang off, torn ones are gone. The plate a point belongs to is in mask.z. */
+export const PLATES = /* glsl */ `
+  uniform vec4 plates[3];
+  vec3 plateAt(vec3 p, float which) { if (which < 0.5) return p; vec4 q = plates[int(which + 0.5) - 1]; return q.w < 0.5 ? vec3(0.0) : p + q.xyz; }
+`;

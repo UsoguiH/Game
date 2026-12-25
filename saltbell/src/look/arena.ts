@@ -53,7 +53,7 @@ export class ProjectedArena {
         uniform mat4 projectors[3];
         uniform sampler2D sun0, sun1, sun2, fill0, fill1, fill2;
         uniform highp sampler2D seen0, seen1, seen2;
-        uniform vec3 lamp, lampColor;
+        uniform vec3 lamp, lampColor; uniform vec4 flash;
         // Distance in front of a projector, and whether that projector could see this point.
         vec4 onto(mat4 m, vec3 p) { vec4 c = m * vec4(p, 1.0); return vec4(c.xy / c.w * 0.5 + 0.5, c.w, step(0.0, c.w)); }
         float visible(vec4 c, highp sampler2D seen) {
@@ -79,6 +79,8 @@ export class ProjectedArena {
           float s = fighterSunSoft(vWorld, ign(gl_FragCoord.xy) * 6.2832, 0.0006);
           vec3 toLamp = lamp - vWorld; float d2 = dot(toLamp, toLamp);
           vec3 col = fill * (1.0 + lampColor * 0.9 / (0.25 + d2)) + sun * mix(0.10, 1.0, s);
+          // Steel on steel lights the hull for a moment.
+          vec3 toFlash = flash.xyz - vWorld; col += min(fill * 2.6, vec3(0.7)) * vec3(1.0, 0.62, 0.34) * flash.w * 0.16 / (0.35 + dot(toFlash, toFlash));
           gl_FragColor = vec4(col, 1.0);
         }`,
     });
