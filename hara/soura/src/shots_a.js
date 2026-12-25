@@ -22,8 +22,8 @@ const shk=(t,a,k=.05,d=.5)=>t<a?0:k*Math.exp(-(t-a)/d*4);
 // ================= what time it is
 const TIM=[[A(0,9)-.05,'٢:٢٢',S(1)-.12,2,S(1)-.12],[S(5)-.05,'٢:٢٢',E(5)+.30,2,S(12)-.12],[S(12)-.10,'٢:٢٣',E(12)+.25,3,S(18)-.12],[S(18)-.10,'٢:٢٤',E(18)+.25,4,S(22)-.12],[S(22)-.10,'٢:٢٥',E(22)+.25,5,S(29)-.12],[S(29)-.10,'٢:٢٦',E(29)+.25,6,S(32)-.12],[S(32)-.10,'٢:٢٧',E(32)+.30,7,S(41)-.15],[S(52)-.10,'٢:٢٢',E(52)+.25,2,S(55)-.12],[S(55)-.10,'٢:٢٣',E(55)+.25,3,E(59)+9]];
 nocap(A(0,9)-.05,E(0)+.2);for(const i of[5,12,18,22,29,32,52,55])nocap(S(i)-.06,S(i+1)-.03);
-const minT=t=>{let v=2;for(const q of TIM)if(t>=q[0])v=q[3];return v;};
-const digT=t=>{let v='٢:٢٢';for(const q of TIM)if(t>=q[0])v=q[1];return v;};
+const minT=t=>{if(t>S(46)&&t<S(55)-.12)return 2;let v=2;for(const q of TIM)if(t>=q[0])v=q[3];return v;};
+const digT=t=>{if(t>S(46)&&t<S(55)-.12)return'٢:٢٢';let v='٢:٢٢';for(const q of TIM)if(t>=q[0])v=q[1];return v;};
 const TCOL={2:'#ffe9bc',3:'#ffd98a',4:'#ffc25a',5:'#ffa044',6:'#ff7a3a',7:'#ff4a34'};
 const clockHUD=(c,t)=>{TIM.forEach(([a,s,b,m,z],i)=>{if(t<a||t>z)return;const only=i===0,col=i>6?['#ffb04a','#ff4a34'][i-7]:TCOL[m],k=only?0:ss(b,b+.26,t),p=POP(t,a,.17)*(1-ss(z-.10,z,t)),y=lerp(430,150,k),q=lerp(400,104,k),be=1+.035*Math.exp(-7*((t-a)%1))*(1-k*.6);if(p<=.01)return;c.save();c.translate(540+(t<a+.35?Math.sin(t*88)*13*Math.exp(-8*(t-a)):0),y);c.scale(p*be,p*be);c.direction='ltr';c.textAlign='center';c.lineJoin='round';
  if(k>.02){c.globalAlpha=k;c.fillStyle='rgba(12,8,22,.86)';c.strokeStyle=col;c.lineWidth=7;c.beginPath();c.roundRect(-158,-62,316,124,62);c.fill();c.stroke();c.globalAlpha=1;}
