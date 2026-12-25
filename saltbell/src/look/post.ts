@@ -249,7 +249,7 @@ export class LookPost {
   /** A cut to another view must not smear. */
   cut(): void { this.fresh = true; }
 
-  render(ms: number, focusAt: number, aperture: number): void {
+  render(ms: number, focusAt: number, aperture: number, stop: number): void {
     const c = this.camera, u = this.u;
     c.updateMatrixWorld();
     this.now.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
@@ -266,7 +266,7 @@ export class LookPost {
     this.focus.shader.uniforms.aperture.value = aperture;
     this.bloom.enabled = this.set.bloom;
     this.grade.shader.uniforms.useLut.value = Number(this.set.grade);
-    this.grade.shader.uniforms.toneMappingExposure.value = this.set.exposure;
+    this.grade.shader.uniforms.toneMappingExposure.value = this.set.exposure * stop;
     this.grain.shader.uniforms.amount.value = Number(this.set.grain);
     this.composer.render(ms / 1000);
     this.gl.setRenderTarget(null);

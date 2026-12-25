@@ -200,10 +200,10 @@ export class Look {
     // The duel camera and its long lens share one position, which is where the arena was rendered from.
     const drift = this.sway ? 1 : 0, side = Math.sin(t * 0.16) * 0.42 * drift;
     cam.position.set(CAMERA.x + side * 0.77, CAMERA.y + Math.sin(t * 0.23) * 0.03 * drift, CAMERA.z - side * 0.64);
-    let fov = 40, aperture = 0.0045;
+    let fov = 40, aperture = 0.0045, stop = 1;
     if (this.view === 'duel') this.look.set(-0.1 + side * 0.25, 1.08, -0.1);
-    else if (this.view === 'full') { this.look.set(STAND.x - 0.05, 1.08, STAND.z); fov = 28; aperture = 0.010; }
-    else { this.look.copy(this.face).add(new THREE.Vector3(-0.06, -0.055, 0)); fov = 5.4; aperture = 0.05; }
+    else if (this.view === 'full') { this.look.set(STAND.x - 0.05, 1.08, STAND.z); fov = 28; aperture = 0.010; stop = 0.86; }
+    else { this.look.copy(this.face).add(new THREE.Vector3(-0.06, -0.055, 0)); fov = 5.4; aperture = 0.05; stop = 0.78; }
     const least = (this.view === 'duel' ? 44 : fov * 1.05) * THREE.MathUtils.DEG2RAD;      // Tall screens keep the width.
     cam.fov = Math.max(fov, 2 * Math.atan(Math.tan(least / 2) / cam.aspect) * THREE.MathUtils.RAD2DEG);
     cam.lookAt(this.look);
@@ -213,7 +213,7 @@ export class Look {
     this.gl.info.autoReset = false;
     this.gl.info.reset();
     this.fighterSun.render(this.gl, this.casters, this.depthOnly);
-    this.post.render(ms, cam.position.distanceTo(this.view === 'close' ? this.face : STAND.clone().setY(1.2)), aperture);
+    this.post.render(ms, cam.position.distanceTo(this.view === 'close' ? this.face : STAND.clone().setY(1.2)), aperture, stop);
     this.gl.info.autoReset = true;
   }
 
