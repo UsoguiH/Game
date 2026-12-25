@@ -22,7 +22,23 @@ export function fighterMaterial(tex: FighterTextures, shared: Uniforms): THREE.M
     const lights = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= sunVisible;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${NOISE}\n${SHADOW}\nuniform vec3 sunDir, sunColor, skyFill, lamp, lampColor; varying vec3 vMask, vWorld;
+        float grain(vec3 p) {
+          vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);
+          return mix(mix(mix(hash1(i), hash1(i + vec3(1, 0, 0)), f.x), mix(hash1(i + vec3(0, 1, 0)), hash1(i + vec3(1, 1, 0)), f.x), f.y),
+                     mix(mix(hash1(i + vec3(0, 0, 1)), hash1(i + vec3(1, 0, 1)), f.x), mix(hash1(i + vec3(0, 1, 1)), hash1(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }
+        float pore(vec3 p) { float a = grain(p * 1500.0), b = grain(p * 640.0 + 9.0); return 0.6 * a * a + 0.4 * b; }
         float lobe(float a, float nh, float nv, float nl) { float a2 = a * a * a * a, d = nh * nh * (a2 - 1.0) + 1.0, k = a * a * 0.5; return a2 / (12.566 * d * d * mix(nv, 1.0, k) * mix(nl, 1.0, k) + 1e-5) * nl; }`)
+      .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
+        // Pores: too fine for the texture, so they are made here and fade once they would shimmer.
+        float fine = step(0.75, vMask.x) * (1.0 - smoothstep(0.00022, 0.0009, length(fwidth(vWorld))));
+        if (fine > 0.01) {
+          vec3 q = vWorld; float h = 0.00025, o = pore(q);
+          vec3 g = vec3(pore(q + vec3(h, 0, 0)), pore(q + vec3(0, h, 0)), pore(q + vec3(0, 0, h))) - o;
+          normal = normalize(normal - (viewMatrix * vec4(g, 0.0)).xyz * fine * 0.85);
+          roughnessFactor = clamp(roughnessFactor + (o - 0.4) * 0.30 * fine, 0.2, 1.0);
+          diffuseColor.rgb *= 1.0 + (grain(q * 210.0) - 0.5) * 0.14 * fine + (grain(q * 55.0) - 0.5) * 0.12;
+        }`)
       .replace('#include <lights_fragment_begin>', /* glsl */ `
         vec3 worldN = inverseTransformDirection(normal, viewMatrix), worldV = normalize(cameraPosition - vWorld);
         float turn = ign(gl_FragCoord.xy) * 6.2832, skin = step(0.75, vMask.x), cloth = vMask.y;
@@ -51,9 +67,9 @@ export function fighterMaterial(tex: FighterTextures, shared: Uniforms): THREE.M
           reflectedLight.directDiffuse += edge * near * sunColor * (albedo * 0.55 + mix(0.05, 0.09, cloth)) * 1.7;
           // Open sky behind the camera: a fifth of the sun, high on the left, broad enough to model a face.
           vec3 skyDir = normalize(vec3(-0.42, 0.62, 0.66)), hs = normalize(skyDir + worldV); float ns = dot(worldN, skyDir), soft = clamp((ns + 0.25) / 1.25, 0.0, 1.0);
-          float open = mix(0.35, 1.0, texture2D(aoMap, vAoMapUv).r);
+          float eye = step(0.4, vMask.x) * step(vMask.x, 0.6), open = mix(0.35, 1.0, max(eye, texture2D(aoMap, vAoMapUv).r));
           reflectedLight.directDiffuse += albedo * (1.0 - metalnessFactor) * skyFill * (soft * soft + skin * vec3(0.10, 0.03, 0.02) * (1.0 - soft)) * open;
-          reflectedLight.directSpecular += mix(vec3(0.04), albedo, metalnessFactor) * skyFill * open * lobe(max(sqrt(roughnessFactor), 0.35), clamp(dot(worldN, hs), 0.0, 1.0), max(nv, 0.05), clamp(ns, 0.0, 1.0)) * 2.2;
+          reflectedLight.directSpecular += mix(vec3(0.04), albedo, metalnessFactor) * skyFill * open * (1.0 + skin * 1.2) * lobe(mix(max(sqrt(roughnessFactor), 0.35), 0.24, eye), clamp(dot(worldN, hs), 0.0, 1.0), max(nv, 0.05), clamp(ns, 0.0, 1.0)) * 2.2;
           // The lantern at the hip.
           vec3 toLamp = lamp - vWorld; float d2 = dot(toLamp, toLamp);
           reflectedLight.directDiffuse += albedo * lampColor * (clamp(dot(worldN, toLamp) / sqrt(d2 + 1e-4), 0.0, 1.0) * 0.8 + 0.1) * 0.055 / (0.012 + d2) * (1.0 - metalnessFactor * 0.6);
