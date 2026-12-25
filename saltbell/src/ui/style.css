@@ -46,3 +46,16 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--oil)}
 #panel summary{cursor:pointer;padding:7px 0;border-top:1px solid #efe6df22}
 #panel pre{margin:0;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;min-height:11.5em}
 #panel .row{gap:8px;margin:10px 0}
+#lookBar{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;opacity:.86}
+#lookBar div{display:flex}
+#lookBar button{min-height:44px}
+#lookBar div button{border-radius:0;margin-left:-1px}
+#lookBar div button:first-child{border-radius:4px 0 0 4px}
+#lookBar div button:last-child{border-radius:0 4px 4px 0}
+#lookBar [aria-pressed=true]{background:var(--salt);color:var(--ink)}
+#lookPanel{position:fixed;right:12px;bottom:70px;max-height:calc(100vh - 82px);overflow:auto;width:min(290px,calc(100vw - 24px));padding:10px 14px;background:#1d1628ee;border-radius:6px;font-size:14px}
+#lookPanel label{display:flex;justify-content:space-between;min-height:34px}
+#lookPanel input[type=range]{width:130px;accent-color:var(--oil)}
+#lookPanel p{margin:6px 0 0;font-variant-numeric:tabular-nums}
+#lookLoad{background:#2a2036;text-align:center;font-size:18px}
+#lookLoad progress{display:block;width:min(280px,70vw);margin:14px auto 0;accent-color:var(--oil)}

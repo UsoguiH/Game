@@ -33,6 +33,12 @@ export class DebugPanel {
     this.build();
   }
 
+  /** Puts the whole panel away while another screen is up. */
+  hide(on: boolean): void {
+    if (on) this.open(false);
+    this.toggle.hidden = on;
+  }
+
   open(on: boolean): void {
     this.panel.hidden = !on;
     this.toggle.setAttribute('aria-expanded', String(on));

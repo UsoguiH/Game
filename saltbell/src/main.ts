@@ -14,6 +14,7 @@ import { Mannequin } from './render/mannequin';
 import { tuning } from './tuning';
 import { DebugPanel, type Options, type Stats } from './ui/debug';
 import { Hud } from './ui/hud';
+import { LookScreen } from './ui/look';
 
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('view') as HTMLCanvasElement;
@@ -294,19 +295,31 @@ function resize(): void {
 }
 
 const loop = new Loop(tick, frame);
-addEventListener('resize', resize);
+addEventListener('resize', () => { resize(); lookScreen.resize(); });
+/** The look test runs on its own; the duel waits behind it. */
+const lookScreen = new LookScreen(renderer, phone, (open) => {
+  input.release();
+  if (open) { loop.stop(); hud.show(false); $('title').hidden = true; $('again').hidden = true; panel.hide(true); return; }
+  screen = 'title';
+  newDuel();
+  resize();
+  $('title').hidden = false;
+  panel.hide(false);
+  loop.start();
+});
 document.addEventListener('visibilitychange', () => {
   input.release();
   sound.suspend(document.hidden);
-  if (document.hidden) loop.stop();
+  if (lookScreen.open) lookScreen.pause(document.hidden);
+  else if (document.hidden) loop.stop();
   else loop.start();
 });
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); loop.stop(); $('lost').hidden = false; });
-canvas.addEventListener('webglcontextrestored', () => { $('lost').hidden = true; loop.start(); });
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); loop.stop(); lookScreen.pause(true); $('lost').hidden = false; });
+canvas.addEventListener('webglcontextrestored', () => { $('lost').hidden = true; if (lookScreen.open) lookScreen.restore(); else loop.start(); });
 
 resize();
 // Compile every shader up front, so the first hit never stutters.
-void renderer.compileAsync(scene, view.camera).then(() => loop.start());
+void renderer.compileAsync(scene, view.camera).then(() => { if (!lookScreen.open) loop.start(); });
 
 // For the playtest script and the console.
-Object.assign(window, { saltbell: { get duel() { return duel; }, get warden() { return warden; }, options, tuning, begin, tick, stats, view, panel, renderer } });
+Object.assign(window, { saltbell: { get duel() { return duel; }, get warden() { return warden; }, options, tuning, begin, tick, stats, view, panel, renderer, lookScreen } });

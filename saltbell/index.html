@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Saltbell</title>
-<meta name="claude:search" content="Saltbell, a browser sword-duel game. One armoured enemy at a time: watch the body, parry against the blade's path, step clear or brace, then punish the opening. This is the grey-box build with capsule figures on a salt flat at sunset, and a debug panel for the combat timings. Mouse, touch, keyboard and gamepad.">
+<meta name="claude:search" content="Saltbell, a browser sword-duel game. One armoured enemy at a time: watch the body, parry against the blade's path, step clear or brace, then punish the opening. The fight is a grey-box build with capsule figures and a debug panel for the combat timings. A separate look test shows the finished picture: a weathered bell-diver with a long glaive, standing inside the skeleton of a wooden galleon at sunset, with drifting fog and light shafts. Mouse, touch, keyboard and gamepad.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#2a2036">
 <link rel="stylesheet" href="./src/ui/style.css">
@@ -35,9 +35,17 @@
         <tr><th>Ring at four notes</th><td class="m">Draw a circle, or R</td><td class="t">Draw a circle</td></tr>
       </tbody>
     </table>
-    <div class="row"><button id="begin">Begin the duel</button><label><input type="checkbox" id="titleEasy"> Easier parries</label></div>
+    <div class="row"><button id="begin">Begin the duel</button><button id="lookOpen">Look test</button><label><input type="checkbox" id="titleEasy"> Easier parries</label></div>
   </div>
 </div>
+<div id="look" hidden>
+  <div id="lookBar">
+    <div role="group" aria-label="View"><button data-view="duel" aria-pressed="true">Duel camera</button><button data-view="full" aria-pressed="false">Figure</button><button data-view="close" aria-pressed="false">Face</button></div>
+    <button id="lookMore" aria-expanded="false" aria-controls="lookPanel">Layers</button><button id="lookClose">Back</button>
+  </div>
+  <div id="lookPanel" hidden></div>
+</div>
+<div id="lookLoad" class="screen" hidden><p><span id="lookSay">Loading The Ribs</span><progress id="lookDone" max="1" value="0"></progress></p></div>
 <div id="again" class="screen" hidden><p id="result"></p></div>
 <div id="lost" class="screen" hidden><p>The picture was lost. Restoring it.</p></div>
 <button id="panelToggle" aria-expanded="false" aria-controls="panel">Tune</button>
