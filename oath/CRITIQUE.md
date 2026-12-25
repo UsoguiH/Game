@@ -1,4 +1,4 @@
-# Phase 1 critique log
+# Critique log
 
 Every round: render the duel camera, one close shot of each fighter and a portrait frame, look at them, list the ten weakest things (worst first), fix, compare, undo what did not help. Frames are rendered in software (no GPU in the build machine), so they show the image, not the speed.
 
@@ -121,3 +121,24 @@ Measured at 60 steps a second: planted feet drift 0.0 mm, no invalid numbers, no
 - Out-of-focus foreground is only air: no object near the lens.
 - Undersides of the hero's armour are quiet from the duel camera, because the sun is behind him.
 - Real frame rate is not measured: this environment has no graphics card.
+
+# Phase 2: the swing
+
+Every cut was looked at as a strip of frames from the front and from the game camera, and measured without drawing: wrist and forearm angles, blade against body, feet against ground, for 8 cuts, 8 heavy cuts, 8 parries, guard, charge, steps and all 64 pairs of cuts.
+
+## Found and fixed
+1. Wrists bent up to 170 degrees and forearms flipped over in one frame. The arm was planned one moment at a time and ran into its own limits. It is now planned along the whole movement.
+2. The blade passed through head, chest, thigh and buckler arm between two cuts, because it avoided a standing body and not the leaning one.
+3. The back foot slid when the hips went forward. It is now drawn up at contact; measured slide is 0.0 mm at 20, 60, 144 and random frames per second.
+4. The thumb stood off the hilt and the fingers did not follow its slant.
+5. The upper edge of the cloak opened into black teeth. It is now a folded collar.
+6. From the game camera the blade could not be seen at the moment of the cut. Camera moved higher and to the sword side, lit edge of the wake made clearer.
+7. The first swipe after loading was lost under the fading title, and short flicks were lost on slow phones.
+8. The opponent walked faster than his feet.
+9. The lit edge of the wake broke into dashes when the blade's plane was seen edge-on, and nearly vanished in flat cuts. It is now its own line that always faces the camera.
+
+## Still weak
+- Three heavy cuts (up, up-right, down-left) brush a thigh by 1 to 2.5 cm; the trousers hide it. Up after down-right touches the back thigh by 3 cm.
+- The hero is still dark from behind against the sun.
+- From the game camera the hero's body hides the blade in the first part of the up-right and down-left cuts.
+- Sound was built and connected but never heard; speed was never measured on a real graphics card or phone.

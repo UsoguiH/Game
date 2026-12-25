@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Oath of the Seventh Wind</title><meta name="claude:search" content="Oath of the Seventh Wind, phase one of a realistic one-on-one sword duel game in the browser. Two armoured fighters stand in guard in a red sandstone gorge at low sun; cloth, dust and sand move in the wind. There is no gameplay yet: a person watches the scene and can open a hidden panel to change camera, quality and weather on the armour, and to play three test motions on the hero.">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Oath of the Seventh Wind</title><meta name="claude:search" content="Oath of the Seventh Wind, phase two of a realistic one-on-one sword duel game in the browser. The player swings the hero's sword: a swipe or mouse drag cuts in one of eight directions at the angle of the swipe, holding still first makes a heavy cut, tapping the left or right edge (A and D) sidesteps round the arena, a second finger or Space raises the guard, and swiping while guarding shows a parry. The opponent stands in guard and follows on foot but does not attack or get hit yet. A hidden panel has slow motion and a viewer for every move.">
 <style>
 html,body{margin:0;height:100%;background:#0d0906;overflow:hidden;color:#e9d9c1;font:14px/1.4 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;-webkit-user-select:none;user-select:none;touch-action:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #trace{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #hint{position:fixed;left:0;right:0;bottom:max(5vh,env(safe-area-inset-bottom));padding:0 24px;text-align:center;font-style:italic;font-size:clamp(14px,2.1vmin,18px);line-height:1.6;color:#f3e4cb;text-shadow:0 1px 10px #1a0c04,0 0 2px #1a0c04;pointer-events:none;transition:opacity 2.2s ease 5s}#hint.seen{opacity:0}#hint .t{display:none}@media(pointer:coarse){#hint .t{display:inline}#hint .m{display:none}}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 62%,#2a180d 0,#120b07 55%,#0b0705 100%);transition:opacity 1.4s ease .15s,visibility 0s 1.6s}
-#load.gone{opacity:0;visibility:hidden}
+#load.gone{pointer-events:none;opacity:0;visibility:hidden}
 #load h1{margin:0;font-weight:400;font-size:clamp(19px,4.4vw,36px);letter-spacing:.34em;text-indent:.34em;text-align:center;text-transform:uppercase;line-height:1.5}
 #load h1 small{display:block;font-size:.46em;letter-spacing:.5em;text-indent:.5em;opacity:.62;margin-bottom:.5em}
 #bar{width:min(300px,60vw);height:1px;background:#e9d9c122;margin:34px 0 12px}#bar i{display:block;height:1px;width:0;background:#f0b775;transition:width .25s}

@@ -15,7 +15,7 @@ export const CFG = {
     dof: { focusOn: 'noon', aperture: .0013, far: 1.6, max: 9, close: .011 },
     wind: { dir: [.86, 0, .51], speed: 5.2, gust: .75 },
   },
-  camera: { fov: 40, back: 2.75, side: 1.16, height: 1.54, lookSide: .04, lookHeight: 1.13, portrait: { fov: 50, back: 3.3, side: 1.0, height: 1.95, lookHeight: 1.04, lookSide: -.22 } },
+  camera: { fov: 40, back: 2.75, side: 1.34, height: 1.74, lookSide: .02, lookHeight: 1.08, portrait: { fov: 50, back: 3.3, side: 1.0, height: 1.95, lookHeight: 1.04, lookSide: -.22 } },
   // the hero's sword: seconds from the first frame of the swipe
   hero: {
     buffer: .12, blade: .83,
@@ -25,7 +25,7 @@ export const CFG = {
     draw: .046, lunge: .23, charge: { show: .18, draw: .34, full: .50 }, guard: { in: .13, out: .30 }, parry: { meet: .095, beat: .050, hold: .23, cancel: .24, end: .58 }, step: { dur: .44, dist: .78 },
     feet: { reach: .13, turn: .30, rest: .030, wait: .28, dur: .27, lift: .055 },
   },
-  noon: { feet: { reach: .16, turn: .26, rest: .045, wait: .60, dur: .44, lift: .060 }, walk: .85, turn: 1.6 },
-  swipe: { start: .042, minPx: 24, speed: .55, tapPx: 12, tapTime: .26, edge: .27, low: .72, long: .42 },          // shares of the shorter side of the screen
+  noon: { feet: { reach: .10, turn: .26, rest: .045, wait: .60, dur: .34, lift: .055 }, walk: .68, turn: 1.6 },
+  swipe: { start: .038, minPx: 18, speed: .45, window: 130, tapPx: 12, tapTime: .26, edge: .27, low: .72, long: .42 },          // shares of the shorter side of the screen
   duel: { hero: [0.05, 0, 1.55], noon: [-0.10, 0, -1.75] },
 };
