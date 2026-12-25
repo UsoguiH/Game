@@ -2,7 +2,7 @@
 usage: comp.py part nparts [frames a,b,c] [frames dir] [out dir]"""
 import sys,os,cv2,numpy as np
 from util import *; from cam import *; import grade
-from fight import HITS,NF,F as I2F
+from fight import HITS,NF,BL,F as I2F
 import pickle,OpenEXR
 HITS.update(pickle.load(open(DATA+'/keys.pkl','rb'))[2])
 PL=OUT+'/plates/'; W,H=1920,804; PW,PH=2220/1920,1144/1920; SIG=.055
@@ -78,6 +78,12 @@ class Comp:
         for sg,kw in ((2.,1.),(7.,1e-2),(28.,1e-4)): num=num+kw*cv2.GaussianBlur(md*wq,(0,0),sg); den=den+kw*cv2.GaussianBlur(wq,(0,0),sg)
         D=np.where(den>1e-9,num/np.maximum(den,1e-9),60.); D=np.clip(rs(D.astype(np.float32)),2.,60.).astype(np.float32)
         rgb=np.maximum(rs(C[...,:3]),0); l=rgb.max(-1,keepdims=True); top=.46+1.1*min(1.,sum(x[2] for x in flashes(f))*.6); hot=np.clip((l-top)/1.2,0,1); rgb=rgb*np.where(l>top,(top+.17*np.tanh((l-top)/1.5))/np.maximum(l,1e-6),1.)*(1-hot*(1-np.float32([.84,1.,.92])))
+        # the big sword is steel, not glass: broad reflections of the fog are held well under the fog itself, streaks and flashes still show
+        bm=np.zeros((H,W),np.float32)
+        for t in np.linspace(-.25,.25,5):
+            m=s.bone('warden','weapon',float(np.clip(f+t,0,NF-1))); c=np.array([m[:3,3]+m[:3,1]*y+m[:3,0]*x for x,y in ((-.14,.08),(.14,.08),(.14,BL+.07),(-.14,BL+.07))]); p,z=project(c,W,H,shot(f))
+            if (z>.2).all(): o_=np.zeros((H,W),np.uint8); cv2.fillConvexPoly(o_,cv2.convexHull(np.round(p).astype(np.int32)),1); bm=np.maximum(bm,o_)
+        bm=cv2.GaussianBlur(cv2.dilate(bm,np.ones((9,9))),(0,0),2.)[...,None]; l=rgb.max(-1,keepdims=True); kb=.075+.07*float(smooth(322,342,f))+.30*min(1.,sum(x[2] for x in flashes(f))*.6); rgb=rgb*(1-bm+bm*np.where(l>kb,(np.maximum(l,kb)/kb)**-.80,1.))
         Df=np.maximum(D-3.2,0)+.32; hz=np.exp(-Df*SIG*1.35); fg=rgb*hz[...,None]+fogc*1.05*((1-hz)*A)[...,None]
         # layers of dust and trails that live between the fighters
         pic=bg*(1-A[...,None])+fg; sd=np.where(A>.5,D,bd)
