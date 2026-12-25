@@ -55,7 +55,7 @@ def eyes(w,f): S=EY[w]; return [ (S['rest'][i]@S['M'][idx(f)][:3,:3].T+S['M'][id
 class Comp:
     def __init__(s): s.C=clouds()
     def frame(s,f):
-        si=shot(f); c,m=grade2.exr(f'{OUT}/fr/{f:04d}.exr'); m=(m if m.ndim==2 else m[...,0]); h0,w0=c.shape[:2]; c=cv2.resize(np.maximum(c,0),(W,H),interpolation=cv2.INTER_CUBIC); Z=cv2.resize(m,(W,H),interpolation=cv2.INTER_LINEAR)*25; Z[Z>24.9]=99
+        si=shot(f); c,m=grade2.exr(f'{OUT}/fr/{f:04d}.exr'); m=(m if m.ndim==2 else m[...,0]); m=cv2.morphologyEx(np.ascontiguousarray(m),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); h0,w0=c.shape[:2]; c=cv2.resize(np.maximum(c,0),(W,H),interpolation=cv2.INTER_CUBIC); Z=cv2.resize(m,(W,H),interpolation=cv2.INTER_LINEAR)*25; Z[Z>24.9]=99
         pt={w:bone(w,'head',f)[:3,3] for w in('hero','king')}; pt['mid']=(pt['hero']+pt['king'])/2
         def view(g): q={w:bone(w,'head',g)[:3,3] for w in('hero','king')}; q['mid']=(q['hero']+q['king'])/2; L,T,lens,roll,fs,fo=camera(si,g,q); L,R=fv.look(L,T,roll); return L,R,lens/36*W,fs,float(R[2]@(fo-L)),lens
         L,R,F,fs,zf,lens=view(f); L2,R2,F2,*_=view(f+.5); a_,b_,_=SHOTS[si][1],SHOTS[si][2],0
