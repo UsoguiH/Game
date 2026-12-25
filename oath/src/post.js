@@ -26,7 +26,7 @@ export class Post {
           for(int k=0;k<4;k++){ vec3 q=p-uKick[k].xyz; q.y*=1.6; den+=uKick[k].w*exp(-dot(q,q)*2.2)*(.35+n); }
           vec3 a=(uSAm*vec4(p,1.)).xyz,f=(uSFm*vec4(p,1.)).xyz; float v=cliffSun(p); if(all(greaterThan(a.xy,vec2(0.)))&&all(lessThan(a.xy,vec2(1.)))) v*=step(a.z-.0006,textureLod(uSA,a.xy,0.).r); if(all(greaterThan(f.xy,vec2(0.)))&&all(lessThan(f.xy,vec2(1.)))) v*=step(f.z-.001,textureLod(uSF,f.xy,0.).r);
           float ex=den*dt; s+=T*v*ex; T*=exp(-ex); }
-        gl_FragColor=vec4(s,T,0.,1.); }`, { uKick: U([0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0))) }, true);
+        gl_FragColor=vec4(s,T,min(lin(d),200.),1.); }`, { uKick: U([0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0))) }, true);
     this.comp = M(`${RECON} ${NOISE} uniform sampler2D tC,tI,tX,tAO,tV; uniform vec2 uRes; uniform float uTime,uFrame,uShaft,uFog,uAOk; uniform vec3 uSun,uSunCol; uniform mat4 uVP; ${IGN}
       void main(){ float d0=texture2D(tDepth,vUv).r; vec2 uv=vUv; float zl=lin(d0); float hz=smoothstep(16.,55.,zl)*(d0<1.?1.:.0); if(hz>0.) { vec2 q=vUv*vec2(26.,60.); uv+=hz*.0011*vec2(vn2(q+vec2(0.,-uTime*2.6))-.5,vn2(q*1.3+vec2(9.,-uTime*3.4))-.5); }
         float d=texture2D(tDepth,uv).r; vec3 w=wpos(uv,d), r=w-uCam; float D=length(r); r/=D; vec3 c=texture2D(tC,uv).rgb, i=texture2D(tI,uv).rgb; float cosS=dot(r,uSun);
@@ -37,7 +37,7 @@ export class Post {
         // aerial perspective: height fog, warm towards the sun, sky coloured away from it
         float g=${F.g.toFixed(3)}, pf=(1.-g*g)/pow(1.+g*g-2.*g*cosS,1.5)*.30; vec3 fc=mix(vec3(${F.sky}),vec3(${F.sun}),clamp(pf*.55,0.,1.))*(.72+.5*pf);
         float H=${F.height.toFixed(2)}, y0=uCam.y, dy=r.y, Df=min(D,320.), od=${F.density.toFixed(5)}*exp(-y0/H)*max(0.,(abs(dy)>1e-4?(1.-exp(-dy*Df/H))/(dy/H):Df)-${F.start.toFixed(1)}); if(d>=1.) od=min(od,.55); float ft=exp(-od*uFog); c=c*ft+fc*(1.-ft);
-        vec2 v=texture2D(tV,uv).rg; float pv=.10+pf*.75; c=c*mix(1.,v.y,.85*uFog)+uSunCol*vec3(1.,.80,.60)*v.x*pv*uShaft*uFog;
+        vec2 v; { vec2 ts=vec2(textureSize(tV,0)), g0=uv*ts-.5, f0=fract(g0); ivec2 i0=ivec2(floor(g0)), mx=ivec2(ts)-1; float zc=min(zl,200.), ws=0.; v=vec2(0.); for(int k=0;k<4;k++){ ivec2 o=ivec2(k&1,k>>1); vec3 q=texelFetch(tV,clamp(i0+o,ivec2(0),mx),0).rgb; float wt=(o.x==1?f0.x:1.-f0.x)*(o.y==1?f0.y:1.-f0.y)+.004; wt/=.02+abs(q.b-zc)/zc; v+=q.rg*wt; ws+=wt; } v/=ws; } float pv=.10+pf*.75; c=c*mix(1.,v.y,.85*uFog)+uSunCol*vec3(1.,.80,.60)*v.x*pv*uShaft*uFog;
         gl_FragColor=vec4(max(c,vec3(0.)),d<1.?zl:999.); }`, { tC: U(null), tI: U(null), tX: U(null), tAO: U(null), tV: U(null), uShaft: U(c.shaft), uFog: U(1), uAOk: U(1), uSun: G.uSun, uSunCol: G.uSunCol, uVP: U(new THREE.Matrix4()) });
     this.dof = M(`uniform sampler2D tC; uniform vec2 uRes; uniform float uFocus,uAp,uMax,uFrame; varying vec2 vUv; ${IGN} float coc(float z){ float k=uAp*(1.-uFocus/z)*uRes.y; return clamp(k>0.?k*${c.dof.far.toFixed(2)}:k,-uMax,uMax); }
       void main(){ vec4 c=texture2D(tC,vUv); float c0=coc(c.a), a=abs(c0); vec3 s=c.rgb; float w=1.; const int N=${Math.max(1, q.dof)}; float ph=ign2(gl_FragCoord.xy,uFrame)*6.283; float R=max(a,uMax*.75);
@@ -63,8 +63,10 @@ export class Post {
       void main(){ vec2 t=1./uRes; vec3 c=texture2D(tC,vUv).rgb,n=texture2D(tC,vUv+vec2(0,t.y)).rgb,s=texture2D(tC,vUv-vec2(0,t.y)).rgb,e=texture2D(tC,vUv+vec2(t.x,0)).rgb,w=texture2D(tC,vUv-vec2(t.x,0)).rgb; vec3 lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w))); vec3 k=c+(c*4.-n-s-e-w)*uSharp; c=clamp(k,mix(lo,k,.25),mix(hi,k,.25));
         vec2 q=vUv-.5; float asp=uRes.x/uRes.y; q*=vec2(min(asp,1.3),min(1./asp,1.)); c*=1.-${gr.vignette.toFixed(3)}*smoothstep(.12,.95,dot(q,q)*2.6); float g=h(vec3(gl_FragCoord.xy,mod(uFrame,61.)))+h(vec3(gl_FragCoord.yx+7.,mod(uFrame,61.)))-1.; c+=g*uGrain*(1.-.6*dot(c,vec3(.33))); gl_FragColor=vec4(c,1.); }`, { tC: U(null), uSharp: U(gr.sharpen), uGrain: U(gr.grain) });
   }
+  free() { for (const k of ['main', 'aoA', 'aoB', 'volT', 'hA', 'hB', 'ldr', 'tA', 'tB']) this[k]?.dispose(); this.bl?.forEach(b => b.forEach(x => x.dispose())); }
+  dispose() { this.free(); this.quad.geometry.dispose(); for (const v of Object.values(this)) if (v?.isMaterial) v.dispose(); }
   setSize(w, h) {
-    this.w = w; this.h = h; for (const k of ['main', 'aoA', 'aoB', 'volT', 'hA', 'hB', 'ldr', 'tA', 'tB']) this[k]?.dispose(); this.bl?.forEach(b => b.forEach(x => x.dispose()));
+    this.w = w; this.h = h; this.free();
     this.main = new THREE.WebGLRenderTarget(w, h, { count: 3, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); this.main.textures[2].minFilter = this.main.textures[2].magFilter = THREE.NearestFilter;
     this.aoA = RT(w, h); this.aoB = RT(w, h); const v = this.q.volScale; this.volT = RT(w * v, h * v); this.hA = RT(w, h); this.hB = RT(w, h); this.ldr = RT(w, h, THREE.UnsignedByteType); this.tA = RT(w, h); this.tB = RT(w, h); this.bl = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a /= 2; b /= 2; this.bl.push([RT(a, b), RT(a, b)]); } this.reset = true;
   }

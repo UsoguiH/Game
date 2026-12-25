@@ -39,9 +39,13 @@ layout(location=1) out highp vec4 gInd; layout(location=2) out highp vec4 gAux;
 varying vec3 vW; varying vec4 vCc; varying vec4 vCp;
 uniform vec3 uSunCol; uniform float uTime,uCapture,uBounce; uniform vec4 uWind;
 ${NOISE}${SHADOW()}
+#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+#define HAS_REFL
+#endif
 vec3 shE(vec3 c[9],vec3 n){ return max(vec3(0.),.886227*c[0]+1.023328*(c[1]*n.y+c[2]*n.z+c[3]*n.x)+.858086*(c[4]*n.x*n.y+c[5]*n.y*n.z+c[7]*n.x*n.z)+.247708*c[6]*(3.*n.z*n.z-1.)+.429043*c[8]*(n.x*n.x-n.y*n.y)); }
 `;
 const LIGHT = /* glsl */`
+vec3 aT=(viewMatrix*vec4(oAx,0.)).xyz, aN=normal; bool isAn=dot(oAx,oAx)>.5;
 vec3 sunV=normalize((viewMatrix*vec4(uSun,0.)).xyz);
 vec3 geometryPosition=-vViewPosition, geometryNormal=normal, geometryViewDir=(isOrthographic)?vec3(0,0,1):normalize(vViewPosition), geometryClearcoatNormal=vec3(0.);
 IncidentLight directLight;
@@ -53,13 +57,20 @@ IncidentLight directLight;
 #endif
 float sunVis=oSun*sunShadow(vW,oGeoN,gl_FragCoord.xy,oSelf);
 directLight.direction=sunV; directLight.color=uSunCol*sunVis; directLight.visible=true;
+vec3 spec0=reflectedLight.directSpecular;
 RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+if(isAn){   // steel ground across the blade: the highlight stretches along it
+  aT=normalize(aT-normal*dot(aT,normal)); vec3 aB=cross(normal,aT), H=normalize(sunV+geometryViewDir); float al=pow2(material.roughness), at=min(1.,al*2.6+.05), ab=max(.05,al*.8), nl=saturate(dot(normal,sunV)), nv=saturate(dot(normal,geometryViewDir)), nh=saturate(dot(normal,H)); float e=pow2(dot(aT,H)/at)+pow2(dot(aB,H)/ab)+nh*nh;
+  reflectedLight.directSpecular=spec0+directLight.color*nl*F_Schlick(material.specularColor,1.,saturate(dot(geometryViewDir,H)))*V_GGX_SmithCorrelated(al,nl,nv)*min(7.,RECIPROCAL_PI/(at*ab*e*e));
+  vec3 bn=normalize(cross(cross(aB,geometryViewDir),aB)); aN=normalize(mix(bn,normal,pow2(pow2(1.-.55*(1.-material.roughness))))); }
 float wrapL=clamp((dot(geometryNormal,sunV)+oWrap)/(1.+oWrap),0.,1.)-clamp(dot(geometryNormal,sunV),0.,1.);
 reflectedLight.directDiffuse+=uSunCol*sunVis*RECIPROCAL_PI*(diffuseColor.rgb*wrapL*(oWrap>0.?1.:0.)+oTrans*clamp(-dot(geometryNormal,sunV)*.8+.2,0.,1.));
 float fz=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.2); reflectedLight.directDiffuse+=uSunCol*sunVis*oFuzz*fz*clamp(dot(geometryNormal,sunV)+.35,0.,1.)*RECIPROCAL_PI;
-vec3 irradiance=oE*uBounce, iblIrradiance=vec3(0.), radiance=vec3(0.), clearcoatRadiance=vec3(0.);
+vec3 irradiance=oE*uBounce*vec3(.96,1.01,1.16), iblIrradiance=vec3(0.), radiance=vec3(0.), clearcoatRadiance=vec3(0.);
 #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
- radiance=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*oSpec;
+ { // box projection: the reflection depends on where in the gorge this point stands
+  vec3 rv=inverseTransformDirection(normalize(mix(reflect(-geometryViewDir,aN),aN,pow2(material.roughness))),viewMatrix), iv=1./(rv+vec3(1e-5)), tb=max((vec3(15.,26.,14.)-vW)*iv,(vec3(-15.,0.,-22.)-vW)*iv); vec3 bp=vW+rv*min(min(tb.x,tb.y),tb.z)-vec3(0.,1.25,0.);
+  radiance=textureCubeUV(envMap,envMapRotation*normalize(bp),material.roughness).rgb*envMapIntensity*oSpec; } radiance=mix(vec3(dot(radiance,vec3(.25,.6,.15)))*vec3(1.04,1.,.95),radiance,isAn?.45:.80); if(isAn) radiance*=.72;
 #endif
 RE_IndirectDiffuse(irradiance,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 RE_IndirectSpecular(radiance,iblIrradiance,clearcoatRadiance,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
@@ -90,7 +101,7 @@ export function patch(mat, h = {}, uniforms = {}) {
         wP=modelMatrix*wP; vW=wP.xyz; vCc=uVPc*wP; vCp=uVPp*${h.dynamic ? 'vec4(prevT,1.)' : 'wP'};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS()}\n${h.fpars || ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec3 oGeoN=inverseTransformDirection(nonPerturbedNormal,viewMatrix), oE=vec3(0.), oTrans=vec3(0.), oFuzz=vec3(0.); float oSun=1.,oAO=1.,oSelf=0.,oWrap=0.,oSpec=1.;
+        vec3 oGeoN=inverseTransformDirection(nonPerturbedNormal,viewMatrix), oE=vec3(0.), oTrans=vec3(0.), oFuzz=vec3(0.); vec3 oAx=vec3(0.); float oSun=1.,oAO=1.,oSelf=0.,oWrap=0.,oSpec=1.;
         ${h.surf || ''}`)
       .replace('#include <lights_fragment_begin>', LIGHT).replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <aomap_fragment>', '')
       .replace(/#include <opaque_fragment>[\s\S]*#include <dithering_fragment>/, OUT);

@@ -80,7 +80,7 @@ Bs = bvh([sash, tr]); o = strap(ring(1.004), .044, .0045, leather, Bs, off=.002,
 o = strap(ring(.972, tilt=-.035), .026, .004, leatherD, Bs, off=.004, closed=True); part([o] + buckle(5, .027, steelB), 'body', 2)
 o = strap([(.135, 1.46, .13), (.03, 1.36, .22), (-.08, 1.20, .24), (-.17, 1.05, .16), (-.20, 1.0, .02), (-.12, 1.06, -.16), (.0, 1.24, -.16), (.09, 1.40, -.14), (.13, 1.49, -.06), (.14, 1.51, .03)], .034, .0042, leather, bvh([cu, sl]), off=.0035, closed=True); part([o] + buckle(24, .036, brass), 'body', 2, 'baldric')
 # courier's scroll case across the lower back, satchel on the right hip
-m = frame((.02, 1.075, -.165), (1, .30, .06)); R = .034; sc = [lathe([(0, -.15), (R * .8, -.149), (R, -.143), (R, -.11), (R * .95, -.108), (R * .95, .108), (R, .11), (R, .143), (R * .8, .149), (0, .15)], leather, 28, m)]
+m = frame((-.045, 1.070, -.160), (.80, .06, .02)); R = .029; sc = [lathe([(0, -.15), (R * .8, -.149), (R, -.143), (R, -.11), (R * .95, -.108), (R * .95, .108), (R, .11), (R, .143), (R * .8, .149), (0, .15)], leather, 28, m)]
 for y in (-.127, -.06, .06, .127): sc.append(lathe([(R * .96, y - .006), (R * 1.09, y - .005), (R * 1.09, y + .005), (R * .96, y + .006)], brass if abs(y) > .1 else leatherD, 28, m))
 part(sc, 'hips', 2, 'scrollcase')
 q, n = HS.at(np.array([-100 * D2]), th(.95), .034)[0], HS.nor(np.array([-100 * D2]), th(.95))[0]; m = frame(q, (0, 1, 0), n)
@@ -136,14 +136,14 @@ def band(tilt, lat0, w, seed, amp=.0035, n=5, wob=.05, sm=(1.6, 3.), add=.0015, 
     n_ = norm(np.array([math.sin(tilt[0]), math.cos(tilt[0]) * math.cos(tilt[1]), math.sin(tilt[1])])); e1 = norm(np.array([0, 0, 1.]) - n_ * n_[2]); e2 = np.cross(n_, e1); B = bvh(LAY)
     def fn(a, b):
         A = a * 2 * np.pi; la = lat0 + (b - .5) * w * (1 + .13 * np.sin(A * 2 + seed)) + wob * np.sin(A + seed * 1.7) + (latf(A, b) if latf else 0); D = (np.cos(la) * np.cos(A))[..., None] * e1 + (np.cos(la) * np.sin(A))[..., None] * e2 + np.sin(la)[..., None] * n_
-        r = ray_in(B, hc, D.reshape(-1, 3), .30).reshape(a.shape); r = np.where(np.isnan(r), np.nanmedian(r), r)
-        if dil: from scipy.ndimage import maximum_filter; r = np.maximum(r, maximum_filter(r, (dil, dil * 2 + 1), mode=('nearest', 'wrap')) - .004)
-        rs = gaussian_filter(r, sm, mode=('nearest', 'wrap')); r = np.maximum(rs, r - .0015); r = gaussian_filter(r, (.8, 1.), mode=('nearest', 'wrap')) + add; return hc + D * r[..., None], D
+        r = ray_in(B, hc, D.reshape(-1, 3), .30).reshape(a.shape); r = np.where(np.isnan(r), np.nanmedian(r), r); raw = r; from scipy.ndimage import median_filter; r = median_filter(np.pad(r, ((0, 0), (4, 4)), mode='wrap'), (5, 5), mode='nearest')[:, 4:-4]
+        if dil: from scipy.ndimage import maximum_filter; r = np.maximum(r, maximum_filter(raw, (dil, dil * 2 + 1), mode=('nearest', 'wrap')) - .003)
+        rs = gaussian_filter(r, sm, mode=('nearest', 'wrap')); r = np.maximum(rs, r - .0015); r = gaussian_filter(r, (.8, 1.), mode=('nearest', 'wrap')); r = (np.maximum(r, gaussian_filter(raw, (1.4, 1.8), mode=('nearest', 'wrap')) + .0008) if dil else r) + add; return hc + D * r[..., None], D
     o = cwrap(fn, m, na, nb, pleats(seed, n, amp, drift, freq), name='band'); LAY.append(o); return o
-R_ = math.radians; ff = lambda A: np.clip(np.cos(A), 0, 1)
+R_ = math.radians; ff = lambda A: np.clip(np.cos(A), 0, 1); bk = lambda A: (lambda t: t * t * (3 - 2 * t))(np.clip((.50 - np.cos(A)) / .42, 0, 1))          # the eye slit closes beside the temples
 bands = [band((0, 0), R_(66), R_(62), 1, .0045, 4, nb=18, drift=.2), band((R_(3), R_(-4)), R_(-66), R_(44), 11, .0045, 5, sm=(3, 5), add=.003),
-    band((R_(-3), R_(4)), R_(-47), R_(47), 12, .0075, 6, sm=(4, 8), wob=.015, add=.004, dil=3, nb=30, freq=2, drift=.13, latf=lambda A, b: -R_(7) * (1 - b) * ff(A) + R_(3.5) * b * ff(A)), band((R_(13), R_(-14)), R_(17), R_(40), 13, .0045, 5), band((R_(-15), R_(-12)), R_(19), R_(38), 14, .0048, 5), band((R_(9), R_(-22)), R_(33), R_(30), 15, .0042, 4),
-    band((R_(-3), R_(-3)), R_(-3), R_(23), 16, .0036, 3, add=.002, wob=.012, latf=lambda A, b: -R_(6) * (1 - b) * ff(A))]
+    band((R_(-3), R_(4)), R_(-47), R_(47), 12, .0075, 6, sm=(4, 8), wob=.015, add=.004, dil=7, nb=30, freq=2, drift=.13, latf=lambda A, b: -R_(7) * (1 - b) * ff(A) + R_(3.5) * b * ff(A)), band((R_(13), R_(-14)), R_(17), R_(40), 13, .0045, 5), band((R_(-15), R_(-12)), R_(19), R_(38), 14, .0048, 5), band((R_(9), R_(-22)), R_(33), R_(30), 15, .0042, 4),
+    band((R_(-3), R_(-3)), R_(-3), R_(23), 16, .0036, 3, add=.002, wob=.012, latf=lambda A, b: -(R_(6) * ff(A) + R_(21) * bk(A)) * (1 - b))]
 hb = bands[2].copy(); hb.data = hb.data.copy(); link(hb); hide.append(hb); part(bands, 'body', 3, 'headwrap')
 # cowl: loose loops of the same cloth lying over the shoulders and tucked under the jaw
 nn, nq = (100, 22) if FAST else (170, 34); BASE = [sl, cu, hd] + [p['o'] for p in PARTS if p['o'].name.startswith(('band', 'headwrap'))]

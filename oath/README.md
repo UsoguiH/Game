@@ -6,7 +6,7 @@ A one-on-one sword duel for the browser. This is **Phase 1, one photograph**: Ar
 
 `python3 -m http.server` in this folder, then open the address it prints. Needs WebGL 2 and an internet connection for Three.js 0.170.0 (pinned, from jsDelivr). `tools/build.py` makes one self-contained page.
 
-F1, or a tap with four fingers, opens the hidden panel: quality, camera, tone curve, exposure, dust on the armour, haze, and switches for the main effects. `?q=high|medium|low` forces a quality level.
+F1, or a tap with four fingers, opens the hidden panel: quality, camera, tone curve, exposure, dust, wetness, snow and damage on the armour, haze, and switches for the main effects. `?q=high|medium|low` forces a quality level.
 
 ## Layout
 

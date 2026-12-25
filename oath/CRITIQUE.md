@@ -27,3 +27,79 @@ Result: kept. Tone curves compared on the same frame (AgX, ACES, Neutral): AgX p
 8. Sky is a dull grey after the white balance.
 9. Mid-distance sand is smooth, nothing breaks it.
 10. Background blur is stronger than a real lens at this distance; rock loses its relief.
+
+Result: kept. New tower, moved boulder, sand bounce on the fighters, blade turned to show its flat.
+
+## Round 3 (close shots and zoomed inspection)
+1. The cloak is a flat sheet with blocky holes; in the sun it turns sky blue instead of worn deep blue.
+2. Black blotches on hips, strips and trousers: occlusion baked in the modelling pose is fully black where parts overlapped.
+3. Noon's blade is a saturated blue, almost a light source.
+4. Noon's waist cloth has large scalloped bites instead of rips.
+5. The scroll case at the hero's hip looks like the hilt of a second sword; the scabbard sticks out too far.
+6. The eye slit runs round to the back of the head.
+7. Dust in the air is big flat discs.
+8. Thin light outline round heads against the blurred background.
+9. Headwrap and scarf look flat in the light: too much even fill.
+10. Dust on the cloth is a pink cloud, not dirt.
+
+Result: kept. Steel reads as steel, the cloak has folds and rips, black blotches gone.
+
+## Round 4
+1. The picture is slightly soft everywhere: focus falls off too fast on the hero and on the cliffs.
+2. The far cliff on the right looks melted: relief without crisp layers.
+3. Nothing between the lens and the hero; the depth starts at the hero.
+4. Dust on the cloak is a camouflage pattern.
+5. Inside of the cloak and collar gap are pure black.
+6. The hero's left hand hangs open beside the buckler instead of gripping.
+7. The loose end of the headwrap lies on the shoulder like a strap.
+8. Sky at the top is pale.
+9. The sun is bright but does not cut: contrast between lit sand and shadow could be stronger.
+10. Lit edges of the fighters towards the sun are weak, so the hero's left side sinks into the background.
+
+Result: kept, except the headwrap end: the wider ribbon looked worse than before, replaced in round 5. The cliffs are the clearest gain.
+
+## Round 5
+1. The loose end of the headwrap is a smooth tongue of cloth.
+2. Noon's armour turned to grey gunmetal; it must be sun-bleached bronze. His blade is still blue.
+3. Small round bumps on the hero's face cloth, and a black hole beside the temple.
+4. Haze on the left is mustard yellow.
+5. The sand close to the camera is smooth clay: no small stones, no grit where the fight happens.
+6. Undyed trousers on the forward thigh are the brightest cloth on the hero and pull the eye.
+7. The tent cloth and banner are flat colour with little wear.
+8. The hero's skirt is one plain brown.
+9. The far gap between the cliffs is empty.
+10. No sign of wind on the ground in a still frame.
+
+Result: kept. Bronze reads as bronze, two torn wrap ends show the wind, grit and small stones sit in the ring.
+
+## Round 6
+1. Portrait: the hero is cut in half by the left edge.
+2. The hero's face cloth is smooth and boxy, like a bucket.
+3. Still nothing between the lens and the hero.
+4. Grit is too white and grey for this sand.
+5. The hero's skirt is one plain brown surface in the middle of the frame.
+6. Blade highlights are round, not stretched along the steel.
+7. Reflections ignore where a fighter stands (no box projection).
+8. Wetness, snow and damage do not exist as parameters, only dust.
+9. Medium quality lowers the resolution before cheaper things.
+10. The cloak has no border or detail to show its scale.
+
+Result: kept: portrait framing, woven borders, folds in the face cloth, box-projected reflections, stretched blade highlights, wetness, snow and damage parameters, darker grit, quality order.
+Undone: tall reeds in front of the lens (one stalk looked like a laser line), so the near layer is only drifting sand and dust. Repaired on the way: blades had become too bright and speckled; the smoothed veil let the head underneath show at the nose, so the veil was modelled again.
+
+## Round 7 (measurements)
+1. Lit to shadow on the sand measured 9.4 to 1. Bounce light raised, slight blue edge added: now 6.7 to 1 (target about 6).
+2. Sand streams in a gust could not be seen in any frame. Made visible; they stay away in calm air.
+3. Switching quality leaked about 22 textures each time. Fixed: the count is flat over six switches.
+4. Eight simulated seconds: no broken cloth, breathing visible, no memory growth. Rotation to portrait works.
+
+5. Live mode threw the cloth about: the first frame could get a negative time step, and the cloth assumed even frame times. Fixed and tested at 20, 60 and 144 frames a second and with random frame times.
+
+Tone curve: ACES, AgX and Neutral were compared on the same frame (switch in the hidden panel). AgX turned the orange light pink, Neutral oversaturated the sand, ACES with a corrected white balance looked most like film.
+
+## Still weak
+- Out-of-focus foreground is only air: no object near the lens.
+- Undersides of the hero's armour are quiet from the duel camera, because the sun is behind him.
+- Noon's lower legs and boots are plain compared with his torso.
+- A thin light line is left around heads in close shots.
+- Real frame rate is not measured: this environment has no graphics card.

@@ -59,7 +59,7 @@ if 'nobake' not in sys.argv:
     tns = []
     for m in {ms.material for ms in jo.material_slots if ms.material}: t = m.node_tree.nodes.new('ShaderNodeTexImage'); m.node_tree.nodes.active = t; tns.append(t)
     s.cycles.use_denoising = False; s.render.bake.margin = 5; I = {}; act(jo); s.world = s.world or bpy.data.worlds.new('w'); s.world.light_settings.distance = .22
-    for k_, ty, mo, sp in (('c', 'EMIT', 1, 6), ('o', 'EMIT', 2, 6), ('n', 'NORMAL', 0, 4), ('a', 'AO', 0, 40)):
+    for k_, ty, mo, sp in (('c', 'EMIT', 1, 6), ('o', 'EMIT', 2, 6), ('n', 'NORMAL', 0, 4), ('a', 'AO', 0, 24)):
         im = bpy.data.images.new(k_, SIZE, SIZE, alpha=False, float_buffer=k_ == 'n'); im.colorspace_settings.name = 'sRGB' if k_ == 'c' else 'Non-Color'
         for t in tns: t.image = im
         mode(mo); s.cycles.samples = sp; bpy.ops.object.bake(type=ty, use_clear=True, use_selected_to_active=False, margin=5); a = np.zeros(SIZE * SIZE * 4, np.float32); im.pixels.foreach_get(a); I[k_] = (np.clip(a.reshape(SIZE, SIZE, 4)[::-1, :, :3], 0, 1) * 255).round().astype(np.uint8); print('bake', k_, round(time.time() - T0, 1), flush=True)
