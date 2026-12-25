@@ -78,7 +78,7 @@ let stage!: Stage;
 
 const options: Options = {
   easy: false, reducedShake: matchMedia('(prefers-reduced-motion: reduce)').matches, reducedFlash: false, arc: true,
-  enemyActive: true, only: '', unhurt: false, bot: false, showWindow: false, volume: 0.7,
+  enemyActive: true, only: '', phase: 1, unhurt: false, bot: false, showWindow: false, volume: 0.7,
 };
 const sound = new Sound();
 const input = new Input(canvas);
@@ -106,6 +106,7 @@ function applyOptions(): void {
 function newDuel(): void {
   warden = new Warden();
   duel = new Duel(tuning, warden);
+  if (options.phase > 1) duel.enemy.health = duel.enemy.maxHealth * (options.phase === 3 ? tuning.warden.phase3 : tuning.warden.phase2);
   bot = new Bot({ jitter: 38, read: 0.95, step: 0.2, reaction: 120 });
   if (stage?.look) stage.look.reset(); else stage?.fx.reset();
   remember();
@@ -204,7 +205,10 @@ function react(e: DuelEvent): void {
       break;
     case 'step':
       sound.step();
-      fx.salt(bodies.player.feet[1].at, 9, 1.2);
+      fx.salt(bodies[e.who].feet[1].at, 9, 1.2);
+      break;
+    case 'rouse':
+      sound.rouse();
       break;
     case 'stagger':
       sound.stagger();
@@ -265,7 +269,21 @@ function tick(dt: number): void {
   remember();
   duel.tick(dt);
   for (const e of duel.drain()) react(e);
+  // A new phase starts with the butt of his pole hitting the sand.
+  const e = duel.enemy;
+  if (e.state === 'recover' && e.why === 'rouse' && slam !== duel.time && e.t >= SLAM && e.t - dt * tuning.game.speed < SLAM && duel.freeze <= 0) {
+    slam = duel.time;
+    sound.slam();
+    // The butt is the lower end of the pole: beside him, on the side it is held.
+    const { bodies, fx } = stage, pole = at.copy(bodies.enemy.mid).lerp(bodies.enemy.tip, -1.2).setY(0.05);
+    fx.salt(pole, 110, 3.2, 0.02);
+    fx.salt(pole, 130, 1.7, 0.026);
+    stage.view.kick(0, -1, 0.016);
+  }
 }
+/** Milliseconds into the rouse clip at which the pole lands: its contact mark in clips.json. */
+const SLAM = 490;
+let slam = -1;
 
 const where = { player: { x: 0, z: 0, t: 0 }, enemy: { x: 0, z: 0, t: 0 } };
 let slowFrames = 0, scaling = true, frameBefore = 0;
@@ -304,7 +322,7 @@ function frame(alpha: number, ms: number, now: number): void {
   stats.worst = Math.max(ms, stats.worst * 0.995);
   stats.calls = renderer.info.render.calls;
   stats.triangles = renderer.info.render.triangles;
-  panel.update(duel, warden.last, stats, now);
+  panel.update(duel, warden, stats, now);
 
   // Lower the internal resolution before anything else, and only between blows.
   slowFrames = stats.frame > 18.5 ? slowFrames + 1 : 0;

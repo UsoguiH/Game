@@ -51,7 +51,8 @@ export class Cues {
         return one(name, 80, time, `swing#${this.count}`);
       }
       case 'recover':
-        if (f.why === 'swing' || f.why === 'whiff') return { key: 'same', parts: [], fade: 80 };
+        if (f.why === 'swing' || f.why === 'held' || f.why === 'whiff') return { key: 'same', parts: [], fade: 80 };
+        if (f.why === 'rouse') return one('rouse', 120);
         if (f.why === 'parry' || f.why === 'step') return settle(140);
         if (f.why === 'hit' || f.why === 'clash') return one(`hit_${side(f.dir.x, f.dir.y, own)}`, 80);
         return one(`recoil_${s ? side(s.path.x, s.path.y, own) : 'down'}`, 80);

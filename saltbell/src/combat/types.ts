@@ -12,7 +12,8 @@ export type State =
   | 'idle' | 'windup' | 'strike' | 'recover' | 'brace'
   | 'parry' | 'step' | 'stagger' | 'clash' | 'finisher';
 
-export type RecoverWhy = 'swing' | 'whiff' | 'parried' | 'blocked' | 'hit' | 'parry' | 'step' | 'clash';
+/** 'held': the blow was stopped by a guard, so he is back in balance quickly and never really open. */
+export type RecoverWhy = 'swing' | 'whiff' | 'parried' | 'blocked' | 'hit' | 'parry' | 'step' | 'clash' | 'rouse' | 'held';
 
 export type SwingKind = 'cut' | 'light' | 'heavy' | 'feint' | 'hook' | 'ring';
 
@@ -24,10 +25,17 @@ export interface Swing {
   contact: number;
   recover: number;
   resolved: boolean;
+  /** It landed on a guard. */
+  held?: boolean;
 }
 
 /** One blow in an enemy string. */
-export interface Blow { kind: 'light' | 'heavy' | 'feint'; path: Dir }
+export interface Blow {
+  kind: 'light' | 'heavy' | 'feint';
+  path: Dir;
+  /** Extra milliseconds the blade hangs before it comes. Only for blows after the first. */
+  late?: number;
+}
 
 export type PlateSlot = 'left' | 'right' | 'chest';
 export interface Plate { slot: PlateSlot; integrity: number; gone: boolean }
@@ -71,6 +79,7 @@ export type DuelEvent =
   | { type: 'whiff'; who: Fighter['id']; swing: Swing; stepped: boolean }
   | { type: 'step'; who: Fighter['id'] }
   | { type: 'stagger'; who: Fighter['id'] }
+  | { type: 'rouse' }
   | { type: 'plateLoose'; slot: PlateSlot }
   | { type: 'plateOff'; slot: PlateSlot }
   | { type: 'hookSlip' }

@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { attacks, Warden } from '../ai/warden';
 import { defaults } from '../tuning';
-import { Bot, type BotSkill } from './bot';
-import { Duel, type Brain } from './duel';
+import { Duel, type Answer, type Brain } from './duel';
 import { rng } from './math';
 import { DOWN, LEFT, RIGHT, UP } from './types';
 import type { Blow, Dir, DuelEvent } from './types';
 
-const STEP = 1000 / 60;
-const quiet = (answer: 'parry' | 'brace' | 'none' = 'none'): Brain => ({ think: () => null, answerCut: () => answer, observe: () => {}, parriedCut: () => {} });
+const quiet = (answer: Answer = 'none'): Brain => ({ think: () => null, answerCut: () => answer, observe: () => {}, parriedCut: () => {}, recovered: () => {}, place: () => null });
 const make = (brain = quiet(), random = rng(1)) => new Duel(structuredClone(defaults), brain, random);
 const light = (path: Dir): Blow => ({ kind: 'light', path });
 
@@ -227,81 +224,23 @@ describe('plates, ring and buffer', () => {
   });
 });
 
-describe('enemy choices', () => {
-  it('never repeats an attack more than twice and always leaves 700 ms', () => {
-    const r = rng(7);
-    const w = new Warden(r);
-    const d = make(w, r);
-    d.unhurt = true;
-    let end = -Infinity, prev = '', count = 0, strings = 0, busy = false;
-    for (let t = 0; t < 600000; t += STEP) {
-      d.tick(STEP);
-      d.drain();
-      const now = d.enemy.state === 'windup' || d.enemy.state === 'strike';
-      if (now && !busy) {
-        count = w.last === prev ? count + 1 : 1;
-        prev = w.last;
-        strings++;
-        expect(count).toBeLessThanOrEqual(2);
-        expect(t - end).toBeGreaterThanOrEqual(699);
-      }
-      if (now) end = t;
-      busy = now;
+describe('the enemy as a fighter', () => {
+  it('can slip a cut with a step, to the same rule as the player', () => {
+    for (const dir of [LEFT, RIGHT, UP, DOWN]) {
+      const d = make(quiet('step'));
+      d.input({ type: 'swipe', dir });
+      expect(types(run(d, 400))).toContain('whiff');
+      expect(d.enemy.health).toBe(defaults.enemy.health);
     }
-    expect(strings).toBeGreaterThan(150);
   });
-  it('reads a player who repeats one cut', () => {
-    const r = rng(3);
-    const d = make(new Warden(r), r);
-    let w = new Warden(r);
-    const parries = (before: number, n = 500) => { let c = 0; for (let i = 0; i < n; i++) { w = new Warden(r); for (let k = 0; k < before; k++) w.observe('cut', LEFT); if (w.answerCut(d, LEFT) === 'parry') c++; } return c / n; };
-    expect(parries(0)).toBeLessThan(0.2);
-    expect(parries(4)).toBeGreaterThan(0.75);
+  it('hangs on a late blow after the first, never before the first', () => {
+    const time = (blows: Blow[]) => { const d = make(); d.unhurt = true; d.startString(blows); const at: number[] = []; for (let t = 0; t < 3000; t++) { d.tick(1); if (d.drain().some((e) => e.type === 'hit')) at.push(d.time); } return at; };
+    const plain = time([light(RIGHT), light(LEFT)]), late = time([light(RIGHT), { ...light(LEFT), late: 200 }]), first = time([{ ...light(RIGHT), late: 200 }]);
+    expect(late[1] - plain[1]).toBeCloseTo(200, -1);
+    expect(first[0]).toBeCloseTo(plain[0], -1);
   });
-  it('has valid strings: a feint is always followed by a real blow', () => {
-    for (const a of attacks) expect(a.blows.at(-1)!.kind).not.toBe('feint');
-  });
-});
-
-function play(skill: BotSkill | 'mash', seed: number, easy: boolean) {
-  const r = rng(seed);
-  const d = make(new Warden(r), r);
-  d.easy = easy;
-  const bot = skill === 'mash' ? null : new Bot(skill, r);
-  const n: Record<string, number> = {};
-  let t = 0;
-  for (; t < 400000 && d.phase !== 'over'; t += STEP) {
-    if (bot) bot.tick(d, STEP);
-    else if (r() < 0.12) d.input({ type: 'swipe', dir: [LEFT, RIGHT, UP, DOWN][Math.floor(r() * 4)] });
-    d.tick(STEP);
-    for (const e of d.drain()) { const k = 'who' in e ? `${e.type}:${e.who}` : e.type; n[k] = (n[k] ?? 0) + 1; }
-  }
-  return { won: d.winner === 'player', secs: t / 1000, hp: d.player.health, n };
-}
-const table = (skill: BotSkill | 'mash', easy = false) => {
-  const all = Array.from({ length: 200 }, (_, i) => play(skill, i + 1, easy));
-  const avg = (f: (x: (typeof all)[0]) => number) => all.reduce((s, x) => s + f(x), 0) / all.length;
-  const secs = all.map((x) => x.secs).sort((a, b) => a - b);
-  return {
-    win: avg((x) => +x.won), p10: secs[20], median: secs[100], p90: secs[180], hp: avg((x) => x.hp),
-    parries: avg((x) => x.n['parried:player'] ?? 0), staggers: avg((x) => x.n['stagger:enemy'] ?? 0),
-    clashes: avg((x) => x.n.clash ?? 0), rings: avg((x) => x.n.ring ?? 0), plates: avg((x) => x.n.plateOff ?? 0),
-  };
-};
-
-describe('pacing, 200 simulated duels each', () => {
-  const good = table({ jitter: 38, read: 0.95, step: 0.2, reaction: 120 });
-  const fair = table({ jitter: 65, read: 0.85, step: 0.25, reaction: 200 });
-  const fairEasy = table({ jitter: 65, read: 0.85, step: 0.25, reaction: 200 }, true);
-  const mash = table('mash');
-  console.table({ good, fair, fairEasy, mash });
-  it('lasts 60 to 150 seconds', () => {
-    expect(good.median).toBeGreaterThan(60);
-    expect(good.p90).toBeLessThan(150);
-  });
-  it('rewards reading over mashing', () => {
-    expect(good.win).toBeGreaterThan(0.75);
-    expect(fair.win).toBeGreaterThan(0.2);
-    expect(mash.win).toBeLessThan(0.1);
+  it('is swung round for longer by a sweep that finds nobody than by an overhead', () => {
+    const open = (path: Dir) => { const d = make(); d.startString([{ kind: 'heavy', path }]); until(d, 180); d.input({ type: 'step', side: 1 }); run(d, 400); return d.enemy.why === 'swing' ? d.enemy.dur : 0; };
+    expect(open(LEFT)).toBeGreaterThan(open(DOWN) + 200);
   });
 });

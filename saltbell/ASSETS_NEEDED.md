@@ -56,6 +56,7 @@ All in `public/look/clips.glb`, 60 fps, written by `blender/animate.py`. Contact
 | step_left | 0.46 s | 0.46 s | hand-keyed |
 | step_right | 0.46 s | 0.46 s | hand-keyed |
 | stagger | 2.20 s | 2.20 s | CMU 137_15 (loss of balance) + hand-keyed |
+| rouse | none | 1.20 s, frame 29 | hand-keyed |
 | clash | 2.00 s loop | 2.00 s loop | hand-keyed |
 | clash_drive | 2.00 s loop | 2.00 s loop | hand-keyed |
 | clash_yield | 2.00 s loop | 2.00 s loop | hand-keyed |

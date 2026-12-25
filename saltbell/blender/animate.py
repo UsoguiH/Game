@@ -136,6 +136,12 @@ for who, sw in (('ivara', SW), ('warden', ID)):
         i = min(len(DR['hip']) - 1, int(t * FPS)); reel = math.exp(-t * 6.5); low = ss(t / .42); wake = ss((t - 1.78) / .42); b = P(G, hipU=.735, hipF=-.06, hipR=0, lean=36, side=0, twist=10, pyaw=26, nod=24, hyaw=-6, gripR=.20, gripU=.84, gripF=.46, dirR=-.10, dirU=.985, dirF=.10, eR=0, eU=0, eF=1, LR=-.19, RR=.23, RF=-.30)
         b = swayed(b, DR, i, 1.7); br = math.sin(t * 9.5); b = add(b, lean=2.4 * br, gripU=.010 * br, hipU=.008 * br); p = mix(G, b, low * (1 - wake)); return add(p, lean=-38 * reel * ss(t / .05), hipF=-.15 * reel * ss(t / .05), nod=-14 * reel, gripU=.16 * reel * ss(t / .05), side=9 * reel)
     clip(f'{who}_stagger', 2.2, stagger, dict(end=2.2), dict(head=-.05, grip=-.03, blade=-.06), src='CMU 137_15 (loss of balance) + hand-keyed')
+    if foe:
+        def rouse(t, G=G):          # He draws the pole up, drives the butt into the sand, and hauls himself upright on it.
+            up = eo(t / .34); hit_ = ss((t - .36) / .13); rise = ss((t - .66) / .50); jar = math.exp(-max(0, t - .49) * 10) * math.sin(max(0, t - .49) * 52)
+            hi = P(G, hipU=.868, hipF=-.05, lean=-9, twist=16, pyaw=24, nod=-12, gripR=.21, gripU=1.36, gripF=.42, dirR=-.10, dirU=.985, dirF=.08, eR=0, eU=0, eF=1, LF=.30); lo = P(hi, hipU=.735, hipF=.03, lean=27, nod=20, gripU=.83, gripF=.47, LF=.44)
+            p = mix(mix(G, hi, up), lo, hit_); p = add(p, lean=2.2 * jar, gripU=.012 * jar, nod=5 * jar); return mix(p, G, rise)
+        clip('warden_rouse', 1.2, rouse, dict(contact=.49, end=1.2), dict(hip=.02, head=-.05, grip=.01))
     def clash(t, v=0.):          # v: -1 being driven back, +1 driving.
         sh = math.sin(t * 2 * math.pi * 9) * .005; br = math.sin(t * math.pi); return P(**{**STANCE, 'LF': .40, 'RF': -.52, 'LR': -.14}, hipR=0, hipU=.775 - .02 * abs(v) - .035 * (v < 0), hipF=.06 + .13 * v, pyaw=24, ptilt=6 + 4 * v, lean=21 + 11 * v, side=2 * br, twist=14 + 5 * br, nod=-6 - 6 * v, hyaw=6, gripR=.13 + sh, gripU=1.17 + sh * 1.4 - .05 * (v < 0), gripF=.35 + .05 * v, dirR=-.30, dirU=.86, dirF=.40 + .12 * v, eR=0, eU=-.4, eF=1)
     clip(f'{who}_clash', 2, clash, loop=True); clip(f'{who}_clash_drive', 2, lambda t, f=clash: f(t, 1.), loop=True); clip(f'{who}_clash_yield', 2, lambda t, f=clash: f(t, -1.), loop=True)

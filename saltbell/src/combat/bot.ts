@@ -10,6 +10,10 @@ export interface BotSkill {
   read: number;
   /** Chance to answer with a step instead of a parry. */
   step: number;
+  /** Chance to answer with the guard instead. */
+  brace?: number;
+  /** Chance to answer a follow-up by rhythm instead of by eye, and so be early when it hangs. */
+  rhythm?: number;
   /** Delay before punishing an opening. */
   reaction: number;
 }
@@ -18,7 +22,7 @@ export interface BotSkill {
 export class Bot {
   private seen: object | null = null;
   private at = 0;
-  private plan: 'parry' | 'step' = 'parry';
+  private plan: 'parry' | 'step' | 'brace' = 'parry';
   private dir: Dir = UP;
   private openFor = 0;
   private cuts = 0;
@@ -39,13 +43,18 @@ export class Bot {
     const s = e.swing;
     if (s && !s.resolved && e.state === 'windup' && this.seen !== s) {
       this.seen = s;
-      this.plan = this.random() < this.skill.step ? 'step' : 'parry';
+      const r = this.random(), b = this.skill.brace ?? 0;
+      this.plan = r < b ? 'brace' : r < b + this.skill.step ? 'step' : 'parry';
       // A person learns the rhythm, aims for the middle of the window and misses by a bit.
       const aim = this.plan === 'step' ? 170 : duel.parryWindow * 0.5;
-      this.at = aim + this.gauss() * this.skill.jitter;
+      const T = duel.tune.enemy, usual = s.kind === 'heavy' ? T.heavyWindup : T.followWindup;
+      const hung = s.kind !== 'feint' && s.windup > usual && s.windup !== T.lightWindup && s.windup !== T.afterFeintWindup ? s.windup - usual : 0;
+      this.at = aim + this.gauss() * this.skill.jitter + (hung && this.random() < (this.skill.rhythm ?? 0) ? hung : 0);
       this.dir = this.random() < this.skill.read ? opposite(s.path) : [LEFT, RIGHT, UP, DOWN][Math.floor(this.random() * 4)];
     }
-    if (s && !s.resolved && this.seen === s && s.kind !== 'feint' && duel.timeToContact(e) <= this.at) {
+    // The guard goes up early and comes down once the string is over.
+    duel.braceHeld = this.plan === 'brace' && Boolean(s) && !s!.resolved;
+    if (this.plan !== 'brace' && s && !s.resolved && this.seen === s && s.kind !== 'feint' && duel.timeToContact(e) <= this.at) {
       this.at = -Infinity;
       if (this.plan === 'step') duel.input({ type: 'step', side: this.random() < 0.5 ? -1 : 1 });
       else duel.input({ type: 'swipe', dir: this.dir });

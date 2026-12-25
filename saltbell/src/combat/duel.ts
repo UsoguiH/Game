@@ -5,16 +5,24 @@ import type {
   Blow, Dir, DuelEvent, Fighter, FinisherKind, Intent, Judgement, Plate, PlateSlot, Pos, RecoverWhy, State, Swing,
 } from './types';
 
+export type Answer = 'parry' | 'brace' | 'step' | 'none';
+/** Where the enemy would like to stand: metres from the player, and off the line between them. */
+export interface Place { gap: number; x: number }
+
 /** The mind that drives the enemy. Lives in ai/, so combat stays free of behaviour. */
 export interface Brain {
-  /** Called each step while the enemy is idle or braced. Return a string of blows to start it. */
-  think(duel: Duel, dt: number): Blow[] | null;
+  /** Called each step while the enemy is idle or braced. Return a string of blows to start it, or 'rouse' to gather himself for a new phase. */
+  think(duel: Duel, dt: number): Blow[] | 'rouse' | null;
+  /** Where to stand while ready. Null keeps to the default spot. */
+  place(duel: Duel, dt: number): Place | null;
   /** The player has started a cut at a ready enemy. */
-  answerCut(duel: Duel, dir: Dir): 'parry' | 'brace' | 'none';
+  answerCut(duel: Duel, dir: Dir): Answer;
   /** The player did something. Feeds the habit memory. */
   observe(action: string, dir?: Dir): void;
   /** The enemy has turned the player's cut aside and may answer at once. */
   parriedCut(): void;
+  /** The enemy is back on his feet after a stagger. */
+  recovered(): void;
 }
 
 export type Phase = 'fight' | 'finisher' | 'over';
@@ -133,7 +141,10 @@ export class Duel {
 
       if (this.enemy.state === 'idle' || this.enemy.state === 'brace') {
         const blows = this.brain.think(this, dt);
-        if (blows?.length) this.startString(blows);
+        if (blows === 'rouse') {
+          this.set(this.enemy, 'recover', this.tune.enemy.rouse, 'rouse');
+          this.emit({ type: 'rouse' });
+        } else if (blows?.length) this.startString(blows);
       }
       this.regen(this.player, dt);
       this.regen(this.enemy, dt);
@@ -196,9 +207,15 @@ export class Duel {
         recover: T.player.cutRecover, resolved: false,
       });
       if (threat <= T.parry.intent) this.judge('cut into the blow (wrong way to parry)', null);
-      if (e.state === 'idle' || e.state === 'brace') {
+      if (e.state === 'idle' || e.state === 'brace' || (e.state === 'recover' && e.why === 'held')) {
         const answer = this.brain.answerCut(this, path);
-        if (answer !== 'none') {
+        if (answer === 'step') {
+          // Straight back from a flat cut, sideways from a vertical one: the way that really clears it.
+          // Always to the player's right, the open side of the picture. To the left he would be hidden behind them.
+          const W = T.warden;
+          this.startStep(e, 1, path.x ? 0.2 : W.slipSide, path.x ? W.slipBack : 0.2);
+        }
+        else if (answer !== 'none') {
           this.set(e, answer, answer === 'parry' ? T.player.cutWindup + T.player.cutContact + 60 : 420);
           e.dir = opposite(path);
         }
@@ -208,19 +225,10 @@ export class Duel {
     }
     if (intent.type === 'step') {
       const e = this.enemy;
-      const f = this.forward(p);
-      const right = { x: -f.z, z: f.x };
-      this.set(p, 'step', T.step.duration);
-      p.dir = intent.side < 0 ? LEFT : RIGHT;
-      p.from = { ...p.pos };
-      p.to = this.inside({
-        x: p.pos.x + right.x * T.step.side * intent.side - f.x * T.step.back,
-        z: p.pos.z + right.z * T.step.side * intent.side - f.z * T.step.back,
-      });
+      this.startStep(p, intent.side);
       const threat = this.timeToContact(e);
       if (threat < 1000) this.judge(`step ${Math.round(threat)} ms before contact`, threat);
       this.brain.observe('step', p.dir);
-      this.emit({ type: 'step', who: 'player' });
       return true;
     }
     if (intent.type === 'hook') {
@@ -240,11 +248,23 @@ export class Duel {
     return true;
   }
 
+  /** A diagonal step back. `side` is from the player's point of view, like every direction. */
+  private startStep(f: Fighter, side: -1 | 1, across = this.tune.step.side, back = this.tune.step.back): void {
+    const fw = this.forward(f), own = f.id === 'player' ? side : -side;
+    const right = { x: -fw.z, z: fw.x };
+    this.set(f, 'step', this.tune.step.duration);
+    f.dir = side < 0 ? LEFT : RIGHT;
+    f.to = this.inside({
+      x: f.pos.x + right.x * across * own - fw.x * back,
+      z: f.pos.z + right.z * across * own - fw.z * back,
+    });
+    this.emit({ type: 'step', who: f.id });
+  }
+
   private tickBrace(): void {
     const p = this.player;
     if (p.state === 'idle' && this.braceHeld) {
       this.set(p, 'brace', Infinity);
-      this.brain.observe('brace');
     } else if (p.state === 'brace' && !this.braceHeld) this.set(p, 'idle');
   }
 
@@ -289,8 +309,9 @@ export class Duel {
       : blow.kind === 'feint' ? E.feintWindup
       : after === 'feint' ? E.afterFeintWindup
       : first ? E.lightWindup : E.followWindup;
+    const late = first ? 0 : blow.late ?? 0;
     this.startSwing(this.enemy, {
-      kind: blow.kind, path: blow.path, windup,
+      kind: blow.kind, path: blow.path, windup: windup + late,
       contact: heavy ? E.heavyContact : E.lightContact,
       recover: heavy ? E.heavyRecover : E.lightRecover, resolved: false,
     });
@@ -322,11 +343,13 @@ export class Duel {
           break;
         case 'strike':
           if (f.id === 'enemy' && this.string.length) this.nextBlow(false);
+          else if (s!.held) this.set(f, 'recover', this.tune.enemy.heldRecover, 'held');
           else this.set(f, 'recover', s!.recover, 'swing');
           break;
         case 'parry':
           this.set(f, 'recover', this.tune.parry.whiffRecover, 'whiff');
           this.emit({ type: 'parryMiss', who: f.id });
+          if (f.id === 'player') this.brain.observe('early');
           break;
         case 'step':
           this.set(f, 'recover', this.tune.step.recover, 'step');
@@ -363,7 +386,11 @@ export class Duel {
     if (d.state === 'brace' && (d.id === 'enemy' || d.t >= T.brace.raise)) {
       this.freeze = heavy ? T.freeze.heavy : T.freeze.light;
       this.emit({ type: 'blocked', who: d.id, swing: s });
-      if (d.id === 'player') this.judge('braced', null);
+      if (d.id === 'player') {
+        this.judge('braced', null);
+        this.brain.observe('brace');
+        s.held = true;
+      }
       this.push(d, 0.18);
       this.loseFooting(d, T.footing.brace);
       if (a.id === 'player') this.set(a, 'recover', T.player.blockedRecover, 'blocked');
@@ -388,7 +415,7 @@ export class Duel {
     this.emit({ type: 'whiff', who: a.id, swing: s, stepped });
     if (a.id === 'enemy') {
       this.judge('stepped clear', null);
-      s.recover += this.tune.enemy.whiffExtra;
+      s.recover += this.tune.enemy.whiffExtra + (s.path.x ? this.tune.warden.overreach : 0);
     }
   }
 
@@ -414,7 +441,7 @@ export class Duel {
     const glance = d.id === 'enemy' && (d.state === 'windup' || d.state === 'strike');
     let damage: number;
     if (a.id === 'player') {
-      const slot = Duel.slotFor(s.path);
+      const slot = this.slotFor(s.path);
       const plate = this.plates.find((p) => p.slot === slot)!;
       damage = T.player.cutDamage * (plate.gone ? 1 + T.plates.exposed : 1) * (glance ? T.player.glance : 1);
       if (wasStaggered) {
@@ -455,7 +482,7 @@ export class Duel {
   }
 
   /** The side of the body a blade path arrives at. A cut to the right lands on the left. */
-  static slotFor(path: Dir): PlateSlot {
+  slotFor(path: Dir): PlateSlot {
     if (Math.abs(path.y) > Math.abs(path.x)) return 'chest';
     return path.x > 0 ? 'left' : 'right';
   }
@@ -509,7 +536,10 @@ export class Duel {
     this.set(f, 'idle');
     f.footing = this.tune.footing.afterStagger;
     f.sinceFootingLoss = Infinity;
-    if (f.id === 'enemy') this.combo = 0;
+    if (f.id === 'enemy') {
+      this.combo = 0;
+      this.brain.recovered();
+    }
   }
 
   private regen(f: Fighter, dt: number): void {
@@ -636,8 +666,9 @@ export class Duel {
         // Settle back to the duel line at fighting distance.
         const side = f.id === 'player' ? 1 : -1;
         const speed = (f.id === 'player' ? T.move.playerWalk : T.move.enemyWalk) * (f.state === 'brace' ? 0.4 : 1);
-        const tz = (side * T.move.distance) / 2;
-        const dx = -f.pos.x, dz = tz - f.pos.z;
+        const place = f.id === 'enemy' && this.phase === 'fight' ? this.brain.place(this, dt) : null;
+        const tz = place ? Math.max(this.player.pos.z - place.gap, -2.6) : (side * T.move.distance) / 2;
+        const dx = (place?.x ?? 0) - f.pos.x, dz = tz - f.pos.z;
         const l = Math.hypot(dx, dz);
         if (l < 0.02) return;
         const m = Math.min(l, (speed * clamp(l / 0.35, 0.25, 1) * dt) / 1000);

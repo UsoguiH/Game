@@ -1,4 +1,5 @@
-import { attacks } from '../ai/warden';
+import type { Warden } from '../ai/warden';
+import { netwarden } from '../ai/netwarden';
 import type { Duel } from '../combat/duel';
 import { defaults, resetTuning, tuning } from '../tuning';
 import type { Tuning } from '../tuning';
@@ -11,6 +12,8 @@ export interface Options {
   arc: boolean;
   enemyActive: boolean;
   only: string;
+  /** Phase the duel starts in. */
+  phase: number;
   unhurt: boolean;
   bot: boolean;
   showWindow: boolean;
@@ -79,10 +82,15 @@ export class DebugPanel {
 
     this.heading('Practice');
     const l = document.createElement('label'), s = document.createElement('select');
-    s.append(new Option('Any', ''), ...attacks.map((a) => new Option(a.id, a.id)));
+    s.append(new Option('Any', ''), ...netwarden.attacks.map((a) => new Option(a.id, a.id)));
     s.addEventListener('change', () => { this.options.only = s.value; s.blur(); this.changed(); });
     l.append('Enemy attack', s);
     this.panel.append(l);
+    const pl = document.createElement('label'), ps = document.createElement('select');
+    ps.append(...[1, 2, 3].map((n) => new Option(String(n), String(n))));
+    ps.addEventListener('change', () => { this.options.phase = +ps.value; ps.blur(); this.restart(); });
+    pl.append('Start in phase', ps);
+    this.panel.append(pl);
     this.check('enemyActive', 'Enemy fights');
     this.check('unhurt', 'Take no damage');
     this.check('showWindow', 'Light the blade in the parry window');
@@ -141,17 +149,19 @@ export class DebugPanel {
     this.panel.append(row2);
   }
 
-  update(d: Duel, attack: string, s: Stats, now: number): void {
+  update(d: Duel, w: Warden, s: Stats, now: number): void {
     if (this.panel.hidden || now < this.next) return;
     this.next = now + 100;
     const f = (x: Duel['player']) => `${x.state}${x.state === 'recover' ? ` (${x.why})` : ''} ${Math.round(x.t)} ms`;
-    const j = d.judgement;
+    const j = d.judgement, h = w.habits, pc = (v: number) => `${Math.round(v * 100)}%`;
     this.read.textContent = [
       `Ivara   ${f(d.player)}`,
       `  health ${Math.ceil(d.player.health)}  footing ${Math.round(d.player.footing)}`,
       `Warden  ${f(d.enemy)}`,
       `  health ${Math.ceil(d.enemy.health)}  footing ${Math.round(d.enemy.footing)}`,
-      `  attack ${attack || 'none yet'}`,
+      `  phase ${w.phase}, attack ${w.last || 'none yet'}`,
+      `  sees parry ${pc(h.parry)} early ${pc(h.early)} step ${pc(h.step)}`,
+      `       brace ${pc(h.brace)} cut ${pc(h.cut)}`,
       `Answer  ${j.text || 'none yet'}`,
       ...(j.offset !== null ? [`  window ${d.parryWindow} ms, you ${Math.round(j.offset)} ms`] : []),
       `Frame   ${s.frame.toFixed(1)} ms, worst ${s.worst.toFixed(0)}`,

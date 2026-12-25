@@ -2,11 +2,11 @@
 
 A one-on-one sword-duel game for the browser. Three.js and WebGL 2, TypeScript, Vite.
 
-**Stage 3 of 10: animation.** The duel now runs in The Ribs with two skinned, animated fighters. The opponent is a placeholder body until Stage 5, and still the Stage 1 practice AI until Stage 4. "Look test" on the title screen, or `#look` in the address, shows the figure, the face and each layer of the picture. Add `?box` to the address for the old grey box, which also takes over if the models cannot be loaded.
+**Stage 4 of 10: the Netwarden.** The first enemy now has his own moves, footwork, habits and three phases. He still wears a placeholder body until Stage 5. "Look test" on the title screen, or `#look` in the address, shows the figure, the face and each layer of the picture. Add `?box` to the address for the old grey box, which also takes over if the models cannot be loaded.
 
     npm install
     npm run dev      # play at the address it prints
-    npm test         # combat rules, gestures and 800 simulated duels, clip timing and planted feet
+    npm test         # combat rules, gestures the enemy's choices and over 1,500 simulated duels, clip timing and planted feet
     npm run build    # static files in dist/
 
 ## Controls
@@ -33,11 +33,23 @@ The brief left these open. They came out of simulated duels, where button mashin
 - Overhead and rising blows are cleared sideways, sweeps by distance. A step moves diagonally back, so it clears both if timed.
 - Five cuts to one side loosen the plate there. Once hooked off, that side takes 35% more damage.
 
+## The Netwarden
+
+His attacks are in `src/ai/netwarden.ts`, how he thinks is in `src/ai/warden.ts`, and his numbers are the `enemy` and `warden` groups in `src/tuning.ts`.
+
+- **Phase 1** slow single sweeps from a distance, always opening with the same three. **Phase 2**, from 72% health: feints, blows that hang before they fall, two-part strings. **Phase 3**, from 40%: three-part strings, less waiting. Each phase starts with him driving his pole into the sand.
+- **Habits.** From your last eight actions: parry a lot and he feints; swipe early and he hangs; step or guard a lot and his strings get longer; repeat a cut and he reads it.
+- **Distance.** He drifts between 2.5 and 3.4 m. Long sweeps come from far, short ones from near.
+- **Openings.** A sweep that hits nothing swings him round for longer, so stepping is worth as much as parrying. A blow caught on the guard leaves almost no opening.
+- From phase 2 he sometimes slips a cut instead of blocking it.
+
+`src/ai/play.ts` plays whole duels without a picture. The tests hold the balance: careful play wins, mashing, one repeated cut, or hiding behind the guard does not.
+
 ## Motion
 
 The rules own the clock; the picture follows it.
 
-1. **Clips.** 64 clips, 60 fps, listed in `ASSETS_NEEDED.md`. `render/cues.ts` turns the state of the fight into clips and a time inside them, so the contact frame of a clip always falls on the frame the rules call contact.
+1. **Clips.** 65 clips, 60 fps, listed in `ASSETS_NEEDED.md`. `render/cues.ts` turns the state of the fight into clips and a time inside them, so the contact frame of a clip always falls on the frame the rules call contact.
 2. **Layers.** Lower and upper body are separate `AnimationMixer` actions with 80 to 150 ms cross-fades (`render/layers.ts`).
 3. **Feet.** A foot is planted in the world and only moves by stepping (`render/planter.ts`). Two-bone IK carries the hip, knee and rolling heel.
 4. **Hands and blade.** The shaft leads and both hands are fitted to it. It is run through the hands until the tip reaches its target, brought onto the other weapon for parries, blocks and clashes, and held off both bodies the rest of the time (`render/actor.ts`).
@@ -75,7 +87,7 @@ A screen held upright shows a square picture, because the arena render ends ther
 
 - `src/tuning.ts`: every combat number
 - `src/combat/`: rules only, no Three.js, tested; `bot.ts` is the simulated player
-- `src/ai/`: the warden's choices and habit memory
+- `src/ai/`: the Netwarden's attack list, choices, footwork and habit memory; `play.ts` runs whole duels for the tests
 - `src/look/`: the finished picture, used by the duel and the look test: projected arena, fighter materials, light maps, fog and post
 - `src/render/`: fighters in motion, camera; `mannequin.ts`, `pose.ts` and `arena.ts` are the old grey box
 - `blender/`: arena, character, animation and packing scripts

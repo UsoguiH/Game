@@ -119,6 +119,17 @@ export class Sound {
     this.tone(74, 30, 0.8, 0.9);
     this.rush(0.3, 500, 120, 0.7, 0.02, 0.8);
   }
+  /** A long breath through water as he draws the pole up. */
+  rouse(): void {
+    this.tone(46, 78, 0.3, 0.5, 'sawtooth');
+    this.rush(0.34, 160, 620, 0.5, 0.42, 2.5);
+  }
+  /** The butt of the pole driven into the sand, and the net shaking after it. */
+  slam(): void {
+    this.tone(96, 28, 0.9, 0.7);
+    this.rush(0.5, 600, 120, 0.35, 0.004, 0.7);
+    for (let i = 0; i < 5; i++) this.rush(0.09, 3200 - i * 260, 1500, 0.07, 0.004, 4, 0.08 + i * 0.055);
+  }
   plate(off: boolean): void {
     for (let i = 0; i < (off ? 4 : 2); i++) this.tone(700 + i * 310, 640 + i * 300, 0.08, 0.3, 'square', i * 0.035);
     if (off) this.rush(0.5, 1600, 300, 0.3, 0.005, 1);
