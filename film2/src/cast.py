@@ -10,6 +10,7 @@ class Part:
     def copy(s,**k): q=Part(s.name,s.mat,s.P.copy(),[f.copy() for f in s.F],s.U.copy()); q.W=s.W.copy(); [setattr(q,a,b) for a,b in k.items()]; return q
 def weld(P,F,U,tol):
     q=np.round(P/tol).astype(np.int64); _,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); return P[ix],[inv[f] for f in F],U
+HS=1.05
 def glb(name,scale=1.,off=(0,0,0),tol=1e-4):
     old=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G+name+'.glb'); bpy.context.view_layer.update(); R=[]
     for o in [o for o in bpy.data.objects if o not in old]:
@@ -61,7 +62,7 @@ def newton(J,xR,xL):
         y=J['grip.'+S]-J['elbow.'+S]; x=nrm(x); y=nrm(y-x*(y@x)); b.rest['hand.'+S]=frame(J['wrist.'+S],y,x)
     return b
 def hero():
-    A=glb('e2208bdc4630',.01); f=lambda *n:[p for p in A if any(q in p.name for q in n)]; c=lambda p:p.P.mean(0); J={k:np.array(v)/100. for k,v in {'pelvis':(.5,2,98),'belly':(.6,3,108),'chest':(.7,4,122),'neck':(0,5,157),'head':(-1,2,165),'headtop':(-1,0,183),'clav.L':(4,4,151),'clav.R':(-3,8,151),'shoulder.L':(20,2,147),'shoulder.R':(-18.5,12.5,147),'elbow.L':(31,1.5,122),'elbow.R':(-24.5,18.5,122),
+    A=glb('e2208bdc4630',.01*1.0); f=lambda *n:[p for p in A if any(q in p.name for q in n)]; c=lambda p:p.P.mean(0); J={k:np.array(v)/100. for k,v in {'pelvis':(.5,2,98),'belly':(.6,3,108),'chest':(.7,4,122),'neck':(0,5,157),'head':(-1,2,165),'headtop':(-1,0,183),'clav.L':(4,4,151),'clav.R':(-3,8,151),'shoulder.L':(20,2,147),'shoulder.R':(-18.5,12.5,147),'elbow.L':(31,1.5,122),'elbow.R':(-24.5,18.5,122),
       'wrist.L':(33,-4,98),'wrist.R':(-29,15.5,98),'hip.L':(9,-1,93),'hip.R':(-9,5,93),'knee.L':(13,-7,54),'knee.R':(-12,10,54),'ankle.L':(14,-5,9),'ankle.R':(-11.5,12.5,9),'ball.L':(18.5,-18,3),'ball.R':(-19.5,4.,3)}.items()}
     sw=f('Merged_Sword'); B=[p for p in sw if '62261' in p.name][0]; m=B.P.mean(0); _,_,vt=np.linalg.svd(B.P-m,full_matrices=False); d=vt[0]; pom=c([p for p in sw if '26170' in p.name][0]); d=d*np.sign((m-pom)@d); e=vt[1]
     gl=[p for p in f('Gloves_Gloves') if c(p)[0]<0][0]; gp=[p for p in f('Glove_MainPlate') if c(p)[0]<0]; fz=gl.P[gl.P[:,2]<.915].mean(0); grip=pom+d*((fz-pom)@d); J['grip.R']=grip
@@ -70,6 +71,8 @@ def hero():
     b0=newton({**J,'grip.L':J['wrist.L']+V(0,-.02,-.09)},d,V(0,-1,0)); HR=b0.rest['hand.R']; g=np.linalg.inv(HR)@np.append(grip,1); J['grip.L']=(b0.rest['hand.L']@np.array([g[0],g[1],-g[2],1]))[:3]; b=newton(J,d,V(0,-1,0))
     fist=[p.copy(P=(np.c_[p.P,np.ones(len(p.P))]@np.linalg.inv(HR).T)[:,:3]) for p in [gl]+gp]
     out=[]
+    for p in f('Crown'):      # taller, sharper spikes
+        z=p.P[:,2]; q=p.P; cx=q[:,:2].mean(0); up=np.maximum(z-1.772,0); q[:,2]+=up*2.1; q[:,:2]+=nrm(q[:,:2]-cx)*(up*.55)[:,None]
     for p in f('Crown','Head_Mask'): out.append(to(p,head=1))
     for p in f('Padded_Cover','NeckStrap'): out.append(auto(p,J,['head','neck','chest'],4))
     for p in f('Hood_Hood'): t=smooth(1.63,1.50,p.P[:,2]); w=p.W; w[:,BI['head']]=1-t; w[:,BI['chest']]=t*.75; w[:,BI['neck']]=t*.25; out.append(p)
@@ -81,6 +84,7 @@ def hero():
         if 'Rings_low4:Group50309' in p.name or 'Straps_low3:Group57527' in p.name:      # one mesh, two arms
             for q in comps(p): S='L' if c(q)[0]>0 else 'R'; out.append(to(q,**{'cop.'+S:1}))
             continue
+        if p.P[:,0].min()<-.15 and p.P[:,0].max()>.15: to(p,chest=1); out.append(p) if p not in out else None; continue   # the collar over both shoulders
         if 'Shoulder_Right' in p.name or 'Shoulder_Left' in p.name: to(p,**{'pauld.'+S:1})
         elif 'Elbow' in p.name: to(p,**{'cop.'+S:1})
         elif 'Bracer' in p.name: to(p,**{'farm2.'+S:1})

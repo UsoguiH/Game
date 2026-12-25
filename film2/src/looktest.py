@@ -6,4 +6,5 @@ K=dict(px=.62,py=1.35,pz=.92,yaw=-14,cyaw=-14,cpitch=10,wx=.02,wy=1.12,wz=1.52,w
 M={}
 for who,q in(('hero',H),('king',K)): M[who]=s.F[who]['rig'].solve(q); print(who,{k:round(float(np.linalg.norm(v)),3) for k,v in s.F[who]['rig'].ov.items()}); s.put(who,M[who]); s.settle(who,M[who],(-2.6,-1.6,.5))
 C={'wide':((-1.25,-4.1,.62),(.18,.4,1.18),32,-2,2.0,(.4,1.2,1.4)),'ots':((-1.75,-2.35,1.62),(.45,1.3,1.38),42,2,1.8,(.62,1.35,1.8)),'king':((-.05,-.95,.95),(.62,1.35,1.50),38,-4,1.8,(.62,1.2,1.7)),'hero':((.35,1.35,1.30),(-.52,-.75,1.52),50,3,1.6,(-.5,-.85,1.6)),'low':((-2.3,-1.9,.22),(.1,.6,1.25),26,-5,2.2,(-.4,-.5,1.2))}[which]
+s.glow({'hero':(-.35,-1,.12)}.get(which,(.10,1.,.155)))
 s.cam(C[0],C[1],C[2],C[3],C[4],C[5]); t=time.time(); out=f'/tmp/fs/v3/lt_{which}'; s.render(out+'.exr'); print('render',time.time()-t); import grade2; grade2.main(out+'.exr',out+'.png')
