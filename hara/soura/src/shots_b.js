@@ -34,14 +34,14 @@ function b0(t,a,b){clkS(t,2.37,{on:0,ck:2.3,c:[-1.6,1.4,1.5]});kc([[a,[-1.0,-.5,
 const PIL=[['door',-.10,-70,-60],['hall',.08,60,-10],['drj',-.04,-30,40],['krd',.11,40,70]];
 function b1(t,a,b){povS(t);dim(.45);const dT=(b-a-.35)/4;over.push(c=>PIL.forEach(([k,r,x,y],i)=>{const u=a+.02+i*dT,q=lin(u,u+.20,t);if(t<u)return;const s=lerp(2.1,.64+.03*i,eo(q));c.save();c.translate(540+x,690+y);c.rotate(r*(2-eo(q)));c.scale(s,s);c.globalAlpha=Math.min(1,q*3);c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=50;c.fillStyle='#f2efe8';c.beginPath();c.roundRect(-570,-770,1140,1640,30);c.fill();c.shadowColor='transparent';c.drawImage(PHO[k],-520,-720,1040,1387);c.font='900 130px Cairo';c.textAlign='center';c.direction='ltr';c.fillStyle='#34344e';c.fillText(['٢:٢٢','٢:٢٣','٢:٢٤','٢:٢٥'][i],0,812);c.restore();}));}
 // nearer, and nearer
-function c1(t,a,b){front(t,{lamp:.9,z:38,win:1.3});kc([[a,[4.6,4.4,27],[-.3,2.6,44],52],[b,[1.6,2.4,35],[-.7,2.2,44],50,x=>x*x]],t,.05,t,.008);near(t,.6);}
+function c1(t,a,b){front(t,{lamp:.9,z:38,win:1.3});kc([[a,[2.6,3.6,29.5],[-.4,2.6,44],52],[b,[1.6,2.4,35],[-.7,2.2,44],50,x=>x*x]],t,.05,t,.008);near(t,.6);}
 function c2(t,a,b){drjS(t,{h:2.4,veil:.5,moon:8});w.hemi.intensity*=2.4;phAt(V(.2,1.2,.7),t,1.4,0);kc([[a,[.0,1.35,1.4],[0,2.4,-3.6],56],[b,[0,2.35,-.9],[0,3.0,-4.6],56,x=>x*x]],t,.03,t,.010);near(t,.6);}
 function c3(t,a,b){krN(t,{moon:9,k:7});kc([[a,[.2,1.6,2.4],[.02,1.75,-4],52],[b,[.02,1.80,-2.35],[.02,1.98,-4],50,x=>x*x*x]],t,-.03,t,.010,shk(t,b-.35,.04,.6));near(t,.75);heart(t,.8);}
 // ================= 2  last night
 const SLO=(t,o={},hi=0)=>P('rim',t,RB,{...slpR,y:-3*Math.sin(two(t)*2.2),...o},hi);
 function d1(t,a,b){const h=A(4,3)-.05,k=t>h?1:0;rmS(t,'rmN',{ph:k,bz:k});SLO(t);if(k)phAt(vh(w.ph3.position,.25),t,1.1,.9);kc([[a,[2.15,3.75,2.6],[-.55,.95,-1.9],54],[b,[1.55,3.15,1.7],[-.45,1.0,-2.0],52,L1]],t,.04,t,.005);}
 function d2(t,a,b){rmS(t,'rmN',{ph:1,bz:t<a+1.0?1:0});const o=t>a+.35,q=ss(a+.35,a+.6,t);P('rim',t,RB,{...slpR,eyes:o?(blink(two(t),.2)?'closed':q<1?'half':'open'):'closed',mouth:o?'flat':'smile',look:[.8*q,.3],f:.12+.2*q,d:{lt:[1,'rgba(150,200,255,.62)',NV]}},1);phAt(vh(w.ph3.position,.25),t,1.2,.3);cl(t,a,b,RHH,[.55,.05,1.75],[.42,.02,1.42],42,41,.05);}
-function d3(t,a,b){rmS(t,'rmN',{ph:1});phAt(vh(w.ph3.position,.25),t,.35,.2);kc([[a,[1.15,1.36,-.95],[.62,1.18,-2.55],42],[b,[1.0,1.28,-1.25],[.64,1.18,-2.55],40,L1]],t,-.05,t,.004,shk(t,a,.03,.4));}
+function d3(t,a,b){rmS(t,'rmN',{ph:1});phAt(vh(w.ph3.position,.25),t,.35,.2);kc([[a,[1.10,1.38,-.75],[.57,1.20,-2.55],42],[b,[.96,1.30,-1.08],[.59,1.20,-2.55],41,L1]],t,-.05,t,.004,shk(t,a,.03,.4));}
 function e1(t,a,b){rmS(t);const q=ss(a,a+.35,t);rimP(t,{eyes:'half',mouth:'flat',brow:.2,browLift:0,py:lerp(-330,-398,q),head:.06*(1-q)});kc([[a,[.9,2.0,1.9],[-.85,1.35,-1.7],48],[b,[.55,1.85,1.3],[-.92,1.42,-1.7],46,L1]],t,.03,t,.006);}
 function e2(t,a,b){povS(t);const M0=[{n:'sal',s:'تصبحون على خير',z:52},{n:'um',s:'وأنتم من أهله',z:52},LK('door',A(6,3)-.05,{bl:A(6,4)+.1})];chat(t,M0,{bz:A(6,3)-.05,s:lerp(1.0,1.06,lin(a,b,t))});}
 function e3(t,a,b){phoS(t,'door',[a,.5,.5,1.0],[b,.48,.52,1.16]);}
