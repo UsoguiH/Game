@@ -97,9 +97,27 @@ Undone: tall reeds in front of the lens (one stalk looked like a laser line), so
 
 Tone curve: ACES, AgX and Neutral were compared on the same frame (switch in the hidden panel). AgX turned the orange light pink, Neutral oversaturated the sand, ACES with a corrected white balance looked most like film.
 
+## Round 8 (after review: the points scored 7, and the new skeleton)
+Fixed first:
+1. Hero's left hand was an open claw beside the buckler. Now a closed fist round the grip bar; the buckler has a real forearm strap and moves with the arm.
+2. Flaw above the eye slit gone. At the far temple one could see through the slit to the rock: a dark lining now closes it.
+3. Noon's lower legs: greaves with a keel, rolled bands and raised chevrons, knee plates, lames over the foot. His belt no longer looks melted.
+4. Jagged sword edge: smaller nicks, calmer edge. The blade is a clean line at 1080p.
+5. The light line around heads no longer shows in the close shots.
+
+New skeleton: both fighters use the 65 joints of Universal Animation Library 2 (same names and parents), with our own bone lengths. Helpers for forearm twist, plates and weapons hang on it. The mannequin is not in the project.
+
+Found while playing `Idle_Shield_Loop`, `Sword_Regular_A` (and its recovery) and `Sword_Block`, all fixed:
+- The front knee bent the wrong way in the lunge (ankle 119 degrees, now 68 at most).
+- The face wrap melted when he looked over his shoulder. It now rides rigidly on the head, and a look stops at 65 degrees (the clip asks for 97).
+- Skirt and cloak floated up like a hoop, trousers came through the tunic, shoulder blades and scabbard came through the cloak, hip plates flew up. Collision shapes were fitted to the measured clothing.
+- The scabbard dug into the ground in the low lunge.
+
+Measured at 60 steps a second: planted feet drift 0.0 mm, no invalid numbers, no memory growth; also stable at 20, 144 and random frame rates.
+
 ## Still weak
+- In the fastest frames of the cut (about 0.2 to 0.3 s) the front of the tunic falls between the legs and trouser shows through it, and the ends of the head wrap can touch the head by about 2 cm.
+- The guard in the duel picture is still our own pose on the new skeleton, not a library clip.
 - Out-of-focus foreground is only air: no object near the lens.
 - Undersides of the hero's armour are quiet from the duel camera, because the sun is behind him.
-- Noon's lower legs and boots are plain compared with his torso.
-- A thin light line is left around heads in close shots.
 - Real frame rate is not measured: this environment has no graphics card.

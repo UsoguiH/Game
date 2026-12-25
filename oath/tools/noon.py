@@ -48,10 +48,11 @@ for s in (1, -1):                # shoulder straps and side buckles
 HS = Cyl((0, .84, .02), (0, 1.18, .02), bvh([tr, torsoO, bk]), far=.42, nt=96, nh=30, sm=(2, 4)); th = lambda y: (y - .84) / .34; ring = lambda y, r=.32, z=.02, n=12, tilt=0.: [(r * math.sin(a), y + tilt * math.sin(a), z + r * math.cos(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
 def sashfn(a, b): t = th(1.115 - b * .13) + .014 * np.sin(a * 2 * np.pi + 1); return HS.at(a * 2 * np.pi, t, .010), HS.nor(a * 2 * np.pi, t, .003)
 sash = cwrap(sashfn, bleach, 110, 22, pleats(23, 6, .0075, .10), name='sash'); part(sash, 'body', 3); Bs = bvh([sash, tr])
-o = strap(ring(1.045), .072, .0055, leather, Bs, off=.003, closed=True); S_, N_, T_, X_ = strap.last; o = [o]
+form = plate(lambda a, b: HS.at(a * 2 * np.pi, th(1.10 - b * .13), .024), leather, 96, 12, thick=.002, lip=0, wrapa=True); Bf = bvh(form); hide.append(form)          # the belt lies on a smooth form over the sash
+o = strap(ring(1.045), .072, .0055, leather, Bf, off=.003, closed=True); S_, N_, T_, X_ = strap.last; o = [o]
 for k in range(0, len(S_), 6):
     m = frame(S_[k], N_[k], (0, 1, 0)); o.append(lathe([(0, .0045), (.010, .0042), (.0135, .0028), (.0145, .0035), (.0165, .001), (.017, -.002)], bronze, 16, m))
-mid = frame(HS.at(np.array([0.]), th(1.045), .026)[0], (0, 0, 1), (0, 1, 0)); o.append(lathe([(0, .012), (.014, .0115), (.020, .008), (.024, .0055), (.044, .004), (.049, .0055), (.053, .003), (.054, -.004)], bronze, 40, mid)); o += [xf(obj('ray', [(-.0035, .0048, .026), (.0035, .0048, .026), (0, .0075, .026), (0, .0042, .043)], [(0, 1, 2), (1, 3, 2), (3, 0, 2)], bronze, smooth=False), mid @ Mat.Rotation(a_, 4, 'Y')) for a_ in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
+mid = frame(HS.at(np.array([0.]), th(1.045), .034)[0], (0, 0, 1), (0, 1, 0)); o.append(lathe([(0, .012), (.014, .0115), (.020, .008), (.024, .0055), (.044, .004), (.049, .0055), (.053, .003), (.054, -.004)], bronze, 40, mid)); o += [xf(obj('ray', [(-.0035, .0048, .026), (.0035, .0048, .026), (0, .0075, .026), (0, .0042, .043)], [(0, 1, 2), (1, 3, 2), (3, 0, 2)], bronze, smooth=False), mid @ Mat.Rotation(a_, 4, 'Y')) for a_ in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
 part(o, 'body', 2, 'belt')
 o = strap(ring(.995, tilt=.03), .030, .0045, leatherD, Bs, off=.005, closed=True); part([o] + buckle(9, .030, bronze), 'body', 2)
 HP = Cyl((0, .66, .02), (0, 1.06, .02), bvh([tr]), far=.45, nt=96, nh=30, sm=(6, 8)); hp = lambda y: (y - .66) / .40
@@ -94,10 +95,24 @@ for sd, sx in (('.L', 1), ('.R', -1)):
     for k in range(5):
         t0 = .80 - k * .13; wr.append(cwrap(lambda a, b, t0=t0, k=k: (lambda t: (CS.at(a * 2 * np.pi, t, .003 + .0016 * (k % 2)), CS.nor(a * 2 * np.pi, t)))(t0 + (b - .5) * .19 + .03 * np.sin(a * 2 * np.pi + k)), bleach, 56, 11, pleats(140 + k + 20 * (sx > 0), 3, .003, .08), name='wr'))
     part(wr, 'body', 3, 'shinwrap'); plate.center = (J['shin' + sd] + ft) / 2
-    g1 = lambda a, b: CS.at((a - .5) * (205 - 60 * np.abs(b - .45) ** 1.2) * D2, .07 + .80 * b + .05 * np.cos((a - .5) * np.pi) * (b - .6), .0125 + .010 * np.exp(-((a - .5) / .10) ** 2) * (1 - .5 * b) + .006 * (1 - b) ** 3); o = [plate(g1, bronze, 30, 18, thick=.0028, lip=.0040, lipw=.0065, jitter=.0014)] + surf_rivets(g1, [(.06, .2), (.94, .2), (.06, .75), (.94, .75)], .005, bronze); part(o, 'body', 1, 'greave')
-    kc = J['shin' + sd] + np.array([0, .010, .052]); k1 = lambda a, b: kc + np.stack([np.sin((a - .5) * 2.5) * .070 * np.sin(.5 + b * 2.2), (.5 - b) * .125, np.cos((a - .5) * 2.5) * .038 * np.sin(.35 + b * 2.45) ** .8 + .014 * np.exp(-((a - .5) / .12) ** 2)], -1); plate.center = kc - np.array([0, 0, .1]); part([plate(k1, bronzeD, 16, 10, thick=.0026, lip=.0034, lipw=.006)] + surf_rivets(k1, [(.12, .5), (.88, .5)], .005, bronze), {'shin' + sd: .55, 'thigh' + sd: .45}, 1, 'knee')
+    g1 = lambda a, b: CS.at((a - .5) * (205 - 60 * np.abs(b - .45) ** 1.2) * D2, .07 + .80 * b + .05 * np.cos((a - .5) * np.pi) * (b - .6), .0125 + .016 * np.exp(-(np.abs(a - .5) / .075) ** 1.4) * (1 - .45 * b) + .006 * (1 - b) ** 3); o = [plate(g1, bronze, 30, 18, thick=.0028, lip=.0040, lipw=.0065, jitter=.0014)] + surf_rivets(g1, [(.06, .2), (.94, .2), (.06, .75), (.94, .75)], .005, bronze); e = lambda x, t, h: g1(np.asarray(x), np.asarray(t)) + CS.nor((np.asarray(x) - .5) * 3.4, .07 + .8 * np.asarray(t)) * h
+    xs = np.linspace(.03, .97, 26); rib = [tube(e(xs, np.full(26, t), .0016), r, bronzeD, 8, 1) for t, r in ((.055, .0052), (.115, .0030), (.90, .0046), (.84, .0028))]          # rolled bands at the knee and the ankle
+    for t in (.30, .44, .58): x = np.linspace(.20, .80, 25); rib.append(tube(e(x, t + .13 * (1 - np.abs(x - .5) / .3), .0012), lambda u: .0034 * (1 - .75 * abs(u * 2 - 1) ** 3), bronzeD, 8, 1))          # raised chevrons
+    o += rib + surf_rivets(g1, [(x, .085) for x in (.2, .35, .65, .8)] + [(x, .87) for x in (.25, .4, .6, .75)], .0042, bronze); part(o, 'body', 1, 'greave')
+    # sabaton: overlapping lames down the foot
+    Bb = bvh(bo); tz, tx = J['toe' + sd][2], J['toe' + sd][0]
+    for k in range(6):
+        z0 = ft[2] + .052 + k * .0255; tw = np.clip((z0 - tz + .012) / .03, 0, 1); hw_ = .050 + .004 * min(k, 3) - .006 * max(0, k - 4)
+        def fs(a, b, z0=z0, hw_=hw_, k=k):
+            z = z0 + b * .038 - .012 * (np.abs(a - .5) * 2) ** 2 * (1 - .4 * b); th_ = (a - .5) * 2.5; q = np.zeros(a.shape + (3,)); cx = ft[0] + (tx - ft[0]) * np.clip((z - ft[2]) / (tz - ft[2]), 0, 1.3)
+            for i_ in np.ndindex(a.shape):
+                d_ = Vec((math.sin(th_[i_]), math.cos(th_[i_]), 0)); c_ = Vec((cx[i_], .030, z[i_])); h_, n_, _, _ = Bb.ray_cast(c_ + d_ * .16, -d_, .16); q[i_] = np.array(h_ if h_ is not None else c_ + d_ * hw_) + np.array(d_) * (.0055 + .0022 * (5 - k) * .5 + .0035 * b[i_])
+            q = gaussian_filter(q, (0, 1.2, 0), mode='nearest') if q.ndim == 3 else q; return q
+        plate.center = np.array([ft[0], 0, z0]); part([plate(fs, bronzeD if k % 2 else bronze, 13, 4, thick=.0022, lip=.0026, lipw=.005, jitter=.0008)], {'toe' + sd: float(tw), 'foot' + sd: float(1 - tw)}, 1, 'sabaton')
+    plate.center = (J['shin' + sd] + ft) / 2
+    kc = J['shin' + sd] + np.array([0, .034, .052]); h_ = bvh(tr).ray_cast(Vec(kc + np.array([0, 0, .3])), Vec((0, 0, -1)), .4)[0]; kc[2] = max(kc[2], (h_[2] if h_ is not None else 0) - .028); k1 = lambda a, b: kc + np.stack([np.sin((a - .5) * 2.5) * .070 * np.sin(.5 + b * 2.2), (.5 - b) * .125, np.cos((a - .5) * 2.5) * .038 * np.sin(.35 + b * 2.45) ** .8 + .014 * np.exp(-((a - .5) / .12) ** 2)], -1); plate.center = kc - np.array([0, 0, .1]); part([plate(k1, bronzeD, 16, 10, thick=.0026, lip=.0034, lipw=.006)] + surf_rivets(k1, [(.12, .5), (.88, .5)], .005, bronze) + [tube(kc + np.stack([np.sin(np.linspace(-1.15, 1.15, 20)) * .066 * .97, np.full(20, y), np.cos(np.linspace(-1.15, 1.15, 20)) * .038 * f + .0035 + .014 * np.exp(-(np.linspace(-.46, .46, 20) / .12) ** 2)], 1), .0032, bronze, 8, 1) for y, f in ((.022, .95), (-.022, .97))], {'shin' + sd: .55, 'thigh' + sd: .45}, 1, 'knee')
     Bg = bvh(o[0]); 
-    for t in (.24, .62): c_ = CS.a0 + CS.ax * CS.L * t; st = strap([CS.at(np.array([a]), t, .016 + .004 * max(0, math.cos(a)))[0] for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)], .022, .004, leather, bvh([PARTS[-3]['o'], PARTS[-2]['o']]), off=.002, closed=True); part([st] + buckle(48 if sx > 0 else 40, .022, bronze), 'body', 2, 'shinstrap')
+    for t in (.24, .62): c_ = CS.a0 + CS.ax * CS.L * t; st = strap([CS.at(np.array([a]), t, .016 + .004 * max(0, math.cos(a)))[0] for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)], .022, .004, leather, bvh([q_['o'] for q_ in PARTS if q_['o'].name.split('.')[0] in ('greave', 'shinwrap')]), off=.002, closed=True); part([st] + buckle(48 if sx > 0 else 40, .022, bronze), 'body', 2, 'shinstrap')
 del plate.center
 # ================================================================== helmet
 hc = np.array([0, eye[1] + .015, .045]); hd = grab(V, bodyF, lambda f: isb(f, 'head', 'neck') and cen(f)[1] > neck[1] - .02, dark, 'headm'); mod(hd, 'DECIMATE', ratio=.3); p = verts(hd); k_ = p[:, 1] > neck[1] + .02; p[k_] = hc + (p[k_] - hc) * np.array([.92, .97, .74]); setv(hd, p); part(hd, 'body', 0, 'headm')
@@ -134,6 +149,6 @@ print('tris', sum(sum(len(p.vertices) - 2 for p in q['o'].data.polygons) for q i
 if __name__ == '__main__':
     O = sys.argv[-1] if sys.argv[-1].endswith('/') else './'
     if FAST:
-        vs = dict(a=((0, 1.0, 0), 3.9, 28, 4, (560, 860)), b=((0, 1.0, 0), 3.9, 205, 8, (560, 860)), c=((0, 1.62, .03), 1.45, 25, 0, (640, 640)))
+        vs = dict(a=((0, 1.0, 0), 3.9, 28, 4, (560, 860)), b=((0, 1.0, 0), 3.9, 205, 8, (560, 860)), c=((0, 1.62, .03), 1.45, 25, 0, (640, 640)), d=((0, .32, .05), 1.9, 20, 8, (640, 640)), e=((0, 1.05, .05), 1.3, 20, 4, (640, 640)))
         for k in (os.environ.get('VIEWS') or 'abc'): t, d, az, el, r = vs[k]; studio(t, d, O + 'n_' + k + '.png', az, el, r, 16)
     else: exec(open(HERE + '/export.py').read())

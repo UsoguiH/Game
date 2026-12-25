@@ -48,11 +48,15 @@ sc = sc[:, None]; uv = ce[L_] + (uv - ce[L_]) * sc[L_]; me.uv_layers[0].uv.forea
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=2.2 / SIZE, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); me.uv_layers[0].uv.foreach_get('vector', b_ := np.zeros(nl * 2, np.float32)); uv = b_.reshape(-1, 2).astype(float)
 me.calc_loop_triangles(); tri = np.zeros(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('loops', tri); a, b, c = (uv[tri[i::3]] for i in range(3)); print('uv fill', round(float(np.abs(np.cross(np.c_[b - a, np.zeros(len(a))], np.c_[c - a, np.zeros(len(a))])[:, 2]).sum() / 2), 3), round(time.time() - T0, 1), flush=True)
 co = verts(jo); no = np.zeros(nl * 3); me.corner_normals.foreach_get('vector', no); no = no.reshape(-1, 3)
-ix = np.argsort(-Wt, 1)[:, :4]; ww = np.take_along_axis(Wt, ix, 1); ww /= ww.sum(1, keepdims=True)
+# the skeleton is the library's 65-joint rig; our own helpers (forearm twist, plates, weapons) are appended after it
+import rig; RN, RP, RJ, RC = rig.rig(J, TIP); XB = [b for b in BN if rig.UP.get(b) not in RN]; RP += [rig.UP.get(PAR[b], PAR[b]) for b in XB]; RJ = np.concatenate([RJ, [J[b] for b in XB]]); RN = RN + [rig.UP.get(b, b) for b in XB]; assert len(RN) == 65 + len(XB) and all(p in RN or not p for p in RP)
+W2 = np.zeros((len(Wt), len(RN)))
+for i, b in enumerate(BN): W2[:, RN.index(rig.UP.get(b, b))] += Wt[:, i]
+Wt = W2; ix = np.argsort(-Wt, 1)[:, :4]; ww = np.take_along_axis(Wt, ix, 1); ww /= ww.sum(1, keepdims=True)
 key = np.concatenate([lv[tri][:, None], np.round(uv[tri] * 8192), np.round(no[tri] * 40)], 1); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); L = tri[first]; vi = lv[L]
 P = co[vi]; lo, hi = P.min(0), P.max(0); q16 = np.round((P - lo) / (hi - lo) * 65535).astype('<u2'); q16 = np.c_[q16, MI[vi]].astype('<u2'); n8 = np.c_[np.round(norm(no[L]) * 127), np.zeros(len(L))].astype(np.int8); u16 = np.round(np.clip(np.c_[uv[L][:, 0], 1 - uv[L][:, 1]], 0, 1) * 65535).astype('<u2'); w8 = np.round(ww[vi] * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
 blob = q16.tobytes() + n8.tobytes() + u16.tobytes() + ix[vi].astype(np.uint8).tobytes() + w8.astype(np.uint8).tobytes() + inv.ravel().astype('<u4').tobytes()
-hd = dict(nv=len(u), ni=len(tri), lo=lo.tolist(), hi=hi.tolist(), bones=BN, par=[PAR[b] or '' for b in BN], J=[np.round(J[b], 5).tolist() for b in BN], tips={k: np.round(v, 5).tolist() for k, v in TIP.items()}, **EXTRA)
+hd = dict(nv=len(u), ni=len(tri), lo=lo.tolist(), hi=hi.tolist(), bones=RN, par=RP, J=np.round(RJ, 5).tolist(), C=np.round(RC, 6).tolist(), **EXTRA)
 os.makedirs(OUT, exist_ok=True); gz = gzip.compress(blob, 9); open(f'{OUT}/{WHO}.bin', 'wb').write(gz); json.dump(hd, open(f'{OUT}/{WHO}.json', 'w')); print('mesh', len(u), 'verts', len(tri) // 3, 'tris', len(gz) // 1024, 'KB', round(time.time() - T0, 1), flush=True)
 if 'nobake' not in sys.argv:
     if 'ground' in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects['ground'])

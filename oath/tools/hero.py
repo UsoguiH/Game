@@ -141,10 +141,12 @@ def band(tilt, lat0, w, seed, amp=.0035, n=5, wob=.05, sm=(1.6, 3.), add=.0015, 
         rs = gaussian_filter(r, sm, mode=('nearest', 'wrap')); r = np.maximum(rs, r - .0015); r = gaussian_filter(r, (.8, 1.), mode=('nearest', 'wrap')); r = (np.maximum(r, gaussian_filter(raw, (1.4, 1.8), mode=('nearest', 'wrap')) + .0008) if dil else r) + add; return hc + D * r[..., None], D
     o = cwrap(fn, m, na, nb, pleats(seed, n, amp, drift, freq), name='band'); LAY.append(o); return o
 R_ = math.radians; ff = lambda A: np.clip(np.cos(A), 0, 1); bk = lambda A: (lambda t: t * t * (3 - 2 * t))(np.clip((.50 - np.cos(A)) / .42, 0, 1))          # the eye slit closes beside the temples
+UPF = lambda A, b: R_(4.5) * (1 - b) * ff(A)          # upper turns stop above the last one, so nothing hangs into the slit
+lin = band((0, 0), R_(-15), R_(32), 18, .0004, 2, add=.0006, wob=.0, m=dark); part(lin, 'head', 2, 'liner')          # dark lining behind the slit: no daylight through the temples
 bands = [band((0, 0), R_(66), R_(62), 1, .0045, 4, nb=18, drift=.2), band((R_(3), R_(-4)), R_(-66), R_(44), 11, .0045, 5, sm=(3, 5), add=.003),
-    band((R_(-3), R_(4)), R_(-47), R_(47), 12, .0075, 6, sm=(4, 8), wob=.015, add=.004, dil=7, nb=30, freq=2, drift=.13, latf=lambda A, b: -R_(7) * (1 - b) * ff(A) + R_(3.5) * b * ff(A)), band((R_(13), R_(-14)), R_(17), R_(40), 13, .0045, 5), band((R_(-15), R_(-12)), R_(19), R_(38), 14, .0048, 5), band((R_(9), R_(-22)), R_(33), R_(30), 15, .0042, 4),
-    band((R_(-3), R_(-3)), R_(-3), R_(23), 16, .0036, 3, add=.002, wob=.012, latf=lambda A, b: -(R_(6) * ff(A) + R_(21) * bk(A)) * (1 - b))]
-hb = bands[2].copy(); hb.data = hb.data.copy(); link(hb); hide.append(hb); part(bands, 'body', 3, 'headwrap')
+    band((R_(-3), R_(4)), R_(-47), R_(47), 12, .0075, 6, sm=(4, 8), wob=.015, add=.004, dil=7, nb=30, freq=2, drift=.13, latf=lambda A, b: -R_(7) * (1 - b) * ff(A) + R_(3.5) * b * ff(A)), band((R_(13), R_(-14)), R_(17), R_(40), 13, .0045, 5, latf=UPF), band((R_(-15), R_(-12)), R_(19), R_(38), 14, .0048, 5, latf=UPF), band((R_(9), R_(-22)), R_(33), R_(30), 15, .0042, 4, latf=UPF),
+    band((R_(-3), R_(-3)), R_(-3), R_(23), 16, .0036, 3, add=.0032, wob=.012, dil=3, latf=lambda A, b: -(R_(6) * ff(A) + R_(21) * bk(A)) * (1 - b))]
+hb = bands[2].copy(); hb.data = hb.data.copy(); link(hb); hide.append(hb); part(bands, 'head', 3, 'headwrap')
 # cowl: loose loops of the same cloth lying over the shoulders and tucked under the jaw
 nn, nq = (100, 22) if FAST else (170, 34); BASE = [sl, cu, hd] + [p['o'] for p in PARTS if p['o'].name.startswith(('band', 'headwrap'))]
 c1 = drape_ring([sl, cu], (.0, 1.55, .020), .070, .168, pleats(61, 7, .0125, .10, freq=3, sharp=1.5), sand, nn, nq, sx=1.13, sz=.92, front=.10, sm=(2, 3), lift=.009, tilt=.55, ragged=.12)
@@ -160,6 +162,6 @@ print('tris', sum(sum(len(p.vertices) - 2 for p in q['o'].data.polygons) for q i
 if __name__ == '__main__':
     O = sys.argv[-1] if sys.argv[-1].endswith('/') else './'
     if FAST:
-        vs = dict(a=((0, .95, 0), 3.7, 28, 4, (520, 860)), b=((0, .95, 0), 3.7, 205, 8, (520, 860)), c=((0, 1.58, .03), 1.15, 25, 0, (640, 640)))
+        vs = dict(a=((0, .95, 0), 3.7, 28, 4, (520, 860)), b=((0, .95, 0), 3.7, 205, 8, (520, 860)), c=((0, 1.58, .03), 1.15, 25, 0, (640, 640)), d=((0, 1.66, .03), .75, -38, 0, (640, 640)), e=((0, 1.66, .03), .75, 38, 0, (640, 640)))
         for k in (os.environ.get('VIEWS') or 'abc'): t, d, az, el, r = vs[k]; studio(t, d, O + 'h_' + k + '.png', az, el, r, 16)
     else: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'export.py')).read())

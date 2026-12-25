@@ -1,5 +1,5 @@
 # Weapons are modelled at the origin (grip axis +Y to the tip, edge towards +Z) and live on their own bones.
-def blade(L, w0, w1, th, curve, mat_, fuller=.45, fdepth=.35, single=True, tip=.12, nick=.0006, seed=3, n=46, ric=.05):
+def blade(L, w0, w1, th, curve, mat_, fuller=.45, fdepth=.35, single=True, tip=.12, nick=.00025, seed=3, n=46, ric=.05):
     V = []; F = []; ys = np.concatenate([np.linspace(0, L * (1 - tip), n), L * (1 - tip) + L * tip * np.sin(np.linspace(0, np.pi / 2, 14))[1:]]); r = np.random.default_rng(seed)
     for i, y in enumerate(ys):
         t = y / L; w = (w0 + (w1 - w0) * t); q = np.clip((y - L * (1 - tip)) / (L * tip), 0, 1); h = th * (1 - .45 * t); f = np.clip((y - ric) / .02, 0, 1) * np.clip((L * .78 - y) / .06, 0, 1); zc = -curve * t * t
@@ -16,7 +16,7 @@ def blade(L, w0, w1, th, curve, mat_, fuller=.45, fdepth=.35, single=True, tip=.
 def grip(y0, y1, r, mat_, matc, z=.78, turns=15):
     g = lathe([(r * .92, y0), (r * 1.0, y0 + .02), (r * 1.06, (y0 + y1) / 2), (r * .94, y1 - .02), (r * .98, y1)], mat_, 18); xf(g, Mat.Diagonal((z, 1, 1.12, 1))); n = turns * 12; a = np.linspace(0, turns * 2 * np.pi, n); yy = np.linspace(y0 + .006, y1 - .006, n)
     c = tube([(math.cos(q) * r * 1.03 * z, y, math.sin(q) * r * 1.03 * 1.12) for q, y in zip(a, yy)], .0017, matc, 5, 1); return [g, c]
-bladeM = mat('blade', (.50, .49, .475), (.17, .30), 1., col2=(.36, .34, .32), n_scale=7, edge=(.78, .76, .73), edge_rough=.12, edge_w=.0016, dirt=(.18, .12, .08), dirt_amt=.35, cav_d=.004, scratch=.9, bump=.00006, bump_s=60, stretch=(1, .25, 1), vary=0)
+bladeM = mat('blade', (.50, .49, .475), (.17, .30), 1., col2=(.36, .34, .32), n_scale=7, edge=(.66, .64, .61), edge_rough=.17, edge_w=.0011, dirt=(.18, .12, .08), dirt_amt=.35, cav_d=.004, scratch=.9, bump=.00006, bump_s=60, stretch=(1, .25, 1), vary=0)
 def place(os_, bone, parent, at, mid, name):
     o = join(os_, name); xf(o, Mat.Translation(Vec(at)))
     if bone not in BN: BN.append(bone); PAR[bone] = parent; J[bone] = np.array(at, float)
@@ -37,16 +37,19 @@ if WHO == 'hero':
     sb.append(xf(join(grip(-.0, .0001, .001, cord, cord, turns=1)), Mat.Identity(4)))
     if 'scab' not in BN: BN.append('scab'); PAR['scab'] = 'hips'; J['scab'] = q
     o = join(sb[:-1]); bpy.data.objects.remove(sb[-1]); xf(o, m); part(o, 'scab', 2, 'scabbard')
+    def strapU(y, hx, z, w, th):          # flat leather loop round the forearm
+        P = spline([(-hx, y, -.003), (-hx * 1.02, y, z * .5), (-hx * .72, y, z * .93), (0, y, z), (hx * .72, y, z * .93), (hx * 1.02, y, z * .5), (hx, y, -.003)], 8); T = np.gradient(P, axis=0); N_ = norm(np.cross(T, (0, 1., 0))); L = len(P); Vv = np.concatenate([[p + np.array([0, s * w / 2, 0]) + n * t for s, t in ((-1, 0), (1, 0), (1, th), (-1, th))] for p, n in zip(P, N_)])
+        return obj('loop', Vv, [(i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k) for i in range(L - 1) for k in range(4)], leather, angle=.6)
     # buckler: facing +Z, straps behind
-    BA = (-1.4, 1.2, 0); R = .152; pr = [(.0, .056), (.018, .054), (.034, .044), (.043, .026), (.046, .017), (.056, .0145), (.09, .012), (.125, .006), (.140, .001), (.146, .0035), (R, .001), (R - .001, -.004), (.144, -.004), (.12, .001), (.05, .009), (0, .010)]
+    BA = (-1.4, 1.2, 0); R = .160; pr = [(.0, .056), (.018, .054), (.034, .044), (.043, .026), (.046, .017), (.056, .0145), (.09, .012), (.125, .006), (.140, .001), (.153, .0035), (R, .001), (R - .001, -.004), (.151, -.004), (.12, .001), (.05, .009), (0, .010)]
     disc = lathe([(r, y) for r, y in pr], steelB, 64); p = verts(disc); p[:, 1] += .0022 * noise3(p, 24, 2) * (p[:, 1] > .0) - .005 * np.exp(-((p[:, 0] - .07) ** 2 + (p[:, 2] + .05) ** 2) / .0004) - .004 * np.exp(-((p[:, 0] + .09) ** 2 + (p[:, 2] - .03) ** 2) / .0003); setv(disc, p); bk_ = [disc]
     for a_ in np.linspace(0, 2 * np.pi, 12, endpoint=False): bk_ += rivets_at([(.132 * math.cos(a_), .0045, .132 * math.sin(a_))], [(0, 1, 0)], .0052, brass, 10)
     for a_ in np.linspace(0, 2 * np.pi, 8, endpoint=False): bk_.append(xf(obj('ray', [(-.0045, .0126, .060), (.0045, .0126, .060), (0, .0166, .060), (0, .0086, .116)], [(0, 1, 2), (1, 3, 2), (3, 0, 2)], brass, smooth=False), Mat.Rotation(a_, 4, 'Y')))
     for o_ in bk_: xf(o_, Mat.Rotation(math.pi / 2, 4, 'X'))
-    place(bk_, 'buckler', 'fotw.L', BA, 1, 'bucklerm'); place([box((.24, .10, .004), leather, .0015, Mat.Translation((0, 0, -.004))), tube([(-.05, -.05, -.004), (-.05, -.03, -.05), (-.05, .03, -.05), (-.05, .05, -.004)], .009, leatherD, 8, 5), tube([(.07, -.05, -.004), (.07, -.03, -.045), (.07, .03, -.045), (.07, .05, -.004)], .006, leatherD, 8, 5)], 'buckler', 0, BA, 2, 'bucklerin')
+    place(bk_, 'buckler', 'fotw.L', BA, 1, 'bucklerm'); place([box((.24, .10, .004), leather, .0015, Mat.Translation((0, 0, -.004))), strapU(-.055, .060, -.112, .030, .0045), tube([(-.062, .100, -.004), (-.060, .110, -.060), (-.050, .118, -.089), (0, .120, -.0915), (.050, .118, -.089), (.060, .110, -.060), (.062, .100, -.004)], .0115, leatherD, 12, 6)], 'buckler', 0, BA, 2, 'bucklerin')
 else:
     AT = (1.6, .4, 0); G0 = .165
-    place([xf(blade(1.02, .070, .054, .0092, 0, bladeM, single=False, fdepth=.42, tip=.085, nick=.0011, seed=5, n=52, ric=.10), Mat.Translation((0, G0, 0)))], 'sword', 'hand.R', AT, 5, 'swblade')
+    place([xf(blade(1.02, .070, .054, .0092, 0, bladeM, single=False, fdepth=.42, tip=.085, nick=.0005, seed=5, n=52, ric=.10), Mat.Translation((0, G0, 0)))], 'sword', 'hand.R', AT, 5, 'swblade')
     gq = [box((.017, .022, .235), bronze, .005, Mat.Translation((0, G0 - .004, 0)), 3)] + [lathe([(0, -.012), (.012, -.010), (.0155, 0), (.012, .010), (0, .012)], bronze, 14, Mat.Translation((0, G0 - .004, s * .122))) for s in (1, -1)]
     gq += [xf(lathe([(0, .0115), (.012, .011), (.020, .0065), (.026, .0075), (.030, .003), (.031, 0)], bronze, 28), Mat.Translation((s * .006, G0 - .002, 0)) @ Mat.Rotation(-s * math.pi / 2, 4, 'Z')) for s in (1, -1)]
     gq += [lathe([(0, -.200), (.016, -.198), (.026, -.186), (.029, -.172), (.022, -.156), (.015, -.150)], bronze, 8, angle=.3)]; place(gq, 'sword', 0, AT, 1, 'swguard'); place(grip(-.152, G0 - .014, .0165, leatherD, cord, turns=30), 'sword', 0, AT, 2, 'swgrip')
