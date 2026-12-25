@@ -186,7 +186,8 @@ export class Actor implements Body {
     this.weaponAt.x -= this.kick.x * 0.10;
     if (f.state === 'clash') {
       const own = f.id === 'player' ? 1 : -1, c = duel.clash, free = 0.6 - c.value * 0.5 * own;
-      this.want.set(-c.push.x * own * free * 0.20, c.push.y * free * 0.16, 0);
+      // The hands stay below the chin: this is the one shot that is about the faces.
+      this.want.set(-c.push.x * own * free * 0.16, c.push.y * free * (c.push.y > 0 ? 0.03 : 0.10) - 0.10, 0.03);
     } else this.want.set(0, 0, 0);
     this.shift.lerp(this.want, 1 - Math.exp(-dt * 9));
     this.weaponAt.add(this.shift);

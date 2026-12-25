@@ -113,7 +113,7 @@ export function hairMaterial(shared: Uniforms, coverage: boolean): THREE.ShaderM
         float len = 0.60 + 0.40 * r, k = vUv.y;
         float a = (1.0 - smoothstep(0.50, 1.0, across * (0.70 + 0.7 * k))) * (1.0 - smoothstep(len - 0.14, len, k));
         // Once strands are finer than a pixel they are averaged instead of sampled, or they would sparkle.
-        float small = smoothstep(0.35, 1.1, fwidth(s)); a = mix(a, 0.95 * (1.0 - smoothstep(0.62, 0.95, k)), small); r = mix(r, 0.5, small);
+        float small = smoothstep(2.0, 5.0, fwidth(s)); a = mix(a, 0.95 * (1.0 - smoothstep(0.62, 0.95, k)), small); r = mix(r, 0.5, small);
         ${coverage ? 'if (a < 0.08) discard;' : 'if (a < ign(gl_FragCoord.xy) * 0.8 + 0.1) discard;'}
         float white = smoothstep(0.26, 0.92, vC.x + (r - 0.5) * 0.75 + (vC.z - 0.5) * 0.18 * small);
         vec3 base = mix(mix(vec3(0.016, 0.013, 0.012), vec3(0.045, 0.036, 0.032), r), vec3(0.40, 0.385, 0.38), white) * mix(0.30, 1.0, smoothstep(0.0, 0.55, k));
