@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+out/
+*.pyc
+audio/*.wav
+node_modules
+rec/
