@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saltbell</title>
+<meta name="claude:search" content="Saltbell, a browser sword-duel game. One armoured enemy at a time: watch the body, parry against the blade's path, step clear or brace, then punish the opening. This is the grey-box build with capsule figures on a salt flat at sunset, and a debug panel for the combat timings. Mouse, touch, keyboard and gamepad.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#2a2036">
+<link rel="stylesheet" href="./src/ui/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" aria-hidden="true">
+  <svg id="arc" viewBox="0 0 400 34"><path class="under" d="M8 6 Q200 48 392 6" pathLength="100"/><path id="arcFill" d="M8 6 Q200 48 392 6" pathLength="100"/></svg>
+  <div id="vitals">
+    <svg id="lantern" viewBox="0 0 60 96">
+      <defs><clipPath id="glass"><path d="M15 32h30l5 14v28l-5 10H15l-5-10V46z"/></clipPath></defs>
+      <path class="frame" d="M22 18a8 9 0 0 1 16 0M18 20h24l4 10H14zM15 32h30l5 14v28l-5 10H15l-5-10V46zM12 86h36v6H12z"/>
+      <g clip-path="url(#glass)"><rect id="oil" x="6" y="32" width="48" height="54"/><path id="surface" d="M6 32q12-3 24 0t24 0"/></g>
+    </svg>
+    <div id="notes"><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+<div id="title" class="screen">
+  <div class="sheet">
+    <h1>Saltbell</h1>
+    <p id="lead">Watch the body. Answer the blade. Punish the opening.</p>
+    <table>
+      <tbody>
+        <tr><th>Cut</th><td class="m">Drag with the left button, or arrow keys</td><td class="t">Swipe</td></tr>
+        <tr><th>Parry</th><td class="m">Drag against the blade’s path as it lands</td><td class="t">Swipe against the blade’s path as it lands</td></tr>
+        <tr><th>Step</th><td class="m">A or D</td><td class="t">Tap the left or right edge</td></tr>
+        <tr><th>Brace</th><td class="m">Hold the right button, or Space</td><td class="t">Hold two fingers</td></tr>
+        <tr><th>Hook a loose plate</th><td class="m">Hold still, then drag down, or E</td><td class="t">Hold still, then swipe down</td></tr>
+        <tr><th>Ring at four notes</th><td class="m">Draw a circle, or R</td><td class="t">Draw a circle</td></tr>
+      </tbody>
+    </table>
+    <div class="row"><button id="begin">Begin the duel</button><label><input type="checkbox" id="titleEasy"> Easier parries</label></div>
+  </div>
+</div>
+<div id="again" class="screen" hidden><p id="result"></p></div>
+<div id="lost" class="screen" hidden><p>The picture was lost. Restoring it.</p></div>
+<button id="panelToggle" aria-expanded="false" aria-controls="panel">Tune</button>
+<aside id="panel" hidden></aside>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
