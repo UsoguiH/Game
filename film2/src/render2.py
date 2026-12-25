@@ -3,7 +3,7 @@ import sys,time; from show import *; from cams import *
 from comp2 import heroglow,kinglow,eyeglow,charge,flashes,bone as cbone
 GL={'leap':((.10,1,.155),1.),'ignite':((.10,1,.155),.95),'eyes':((-.30,-1,.13),1.),'combo':((.16,1,.155),1.05),'lock':((.35,1,.12),1.05),'parry':((-.35,1,.14),1.05),'dodge':((.12,1,.155),1.05),'smash':((-.45,1,.20),1.05),'end':((-.35,-1,.14),1.10)}
 def main():
-    w,spp,th=map(int,sys.argv[1:4]); fs=[int(x) for x in sys.argv[4].split(',')] if len(sys.argv)>4 else None; out=os.path.join(D2,'..','out','fr'); os.makedirs(out,exist_ok=True); s=Show(w,spp,th); s.sc.cycles.adaptive_threshold=.05; s.sc.cycles.max_bounces=2; s.sc.cycles.glossy_bounces=1; s.sc.cycles.use_light_tree=False
+    w,spp,th=map(int,sys.argv[1:4]); fs=[int(x) for x in sys.argv[4].split(',')] if len(sys.argv)>4 else None; out=os.environ.get('OUT',os.path.join(D2,'..','out','fr')); os.makedirs(out,exist_ok=True); s=Show(w,spp,th); s.sc.cycles.adaptive_threshold=.05; s.sc.cycles.max_bounces=2; s.sc.cycles.glossy_bounces=1; s.sc.cycles.use_light_tree=False
     A={k:dict(np.load(f'{D2}/anim_{k}.npz')) for k in('hero','king')}; CL={k:np.load(f'{D2}/cloth_{k}.npz') for k in A}; CL={k:[z[f'c{i}'] for i in range(len(z.files))] for k,z in CL.items()}; B=list(A['hero']['bones']); t=A['hero']['t']; si=A['hero']['si']; KE=bsdf(s.mt['SWORD_K']).inputs['Emission Strength']; hb=bsdf(s.mt['MAT_SWORD']); hb.inputs['Emission Color'].default_value=(1.,.72,.38,1); eye=[n for n in s.eye.node_tree.nodes if n.type=='EMISSION'][0].inputs[1] if any(n.type=='EMISSION' for n in s.eye.node_tree.nodes) else bsdf(s.eye).inputs['Emission Strength']; last=None
     order=fs or [f for k in(8,4,2,1) for f in range(0,NF,k) if k==8 or f%(2*k)]
     for f in order:

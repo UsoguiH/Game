@@ -5,6 +5,10 @@ def main(who):
     t0=time.time(); z=np.load(f'{D2}/anim_{who}.npz'); r,d=rigof(who); B=list(z['bones']); si=z['si']; t=z['t']; S=np.array([r.skinmats({b:m[j] for j,b in enumerate(B)}) for m in z['M']]); caps=np.array([capsules({b:m[j] for j,b in enumerate(B)},who) for m in z['M']]); C=panels(who)+([DressCloth(d['dress'])] if who=='hero' else []); sub=8; dt=1/24/sub; out=[[] for _ in C]; hx=pickle.load(open(D2+'/hits.pkl','rb'))['hits']; wind=V(1.5,-1.3,.25); gust={BURST:26,SMASH:30,LAND:12,**{h:7 for h in hx}}
     carry={}
     def step(k,S_,c_,f):
+        if who=='hero' and nm=='dodge':       # the quick turn: the cape is dragged round with the shoulders in part, it does not bunch up behind the neck
+            Q=S_[BI['chest']]; O=carry.get('Q',Q); carry['Q']=Q; D=Q@np.linalg.inv(O)
+            for p in C[:-1]:
+                for n_ in('X','Xp'): x=getattr(p,n_); setattr(p,n_,x+(x@D[:3,:3].T+D[:3,3]-x)*.55)
         if who=='king' and nm=='leap':        # in the leap the air moves with him in part: the cape streams behind, not over his head
             q=S_[BI['chest']][:3,3]+S_[BI['chest']][:3,:3]@V(0,0,1.4); d=q-carry.get('q',q); carry['q']=q
             for p in C: p.X+=d*.86; p.Xp+=d*.86
@@ -15,7 +19,9 @@ def main(who):
         for p in C:
             if isinstance(p,DressCloth): p.step(S_,c_,dt,14,np.clip(w*.10,-.9,.9),f/24); v=p.X-p.Xp; p.Xp=p.X-v*.985
             else: p.step(p.pins(S_,BI),c_,dt,14,w,f/24)
+    only=sys.argv[2:]; old=dict(np.load(f'{D2}/cloth_{who}.npz')) if only else {}     # sim2.py hero dodge: that shot alone, the rest is kept
     for n,(nm,a,b) in enumerate(SHOTS):
+        if only and nm not in only: m=si==n; [o.extend(old[f'c{i}'][m]) for i,o in enumerate(out)]; continue
         i0=int(np.flatnonzero(si==n)[0]); 
         for p in C: p.reset(S[i0]) if isinstance(p,DressCloth) else p.reset(S[i0],BI)
         for k in range(26*sub): step(k,S[i0],caps[i0],a-26+k/sub)

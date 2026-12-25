@@ -77,6 +77,9 @@ class Comp:
         add=np.zeros((3,H,W,3),np.uint8); dark=np.zeros((3,H,W),np.uint8); SC=np.array([16.,8.,4.])
         def bucket(c_): return 0 if c_<2.2 else 1 if c_<9 else 2
         def stroke(buf,p,q,th,col): cv2.line(buf,tuple(int(v*16) for v in np.clip(p,-4000,6000)),tuple(int(v*16) for v in np.clip(q,-4000,6000)),col,max(1,int(round(th))),cv2.LINE_AA,4)
+        def chip(buf,p,d,r,co,i,age,al):      # a tumbling splinter of stone, smeared along its flight
+            g=np.random.default_rng(7000+i); n=5+i%3; an=np.sort(g.uniform(0,2*np.pi,n)); rr=r*g.uniform(.55,1.25,n)+co*.4; t=g.uniform(0,6.3)+age*g.uniform(-14,14); w=.35+.65*abs(np.cos(age*g.uniform(5,12)+i)); x=np.stack([rr*np.cos(an),rr*np.sin(an)*w],1)@np.array([[np.cos(t),np.sin(t)],[-np.sin(t),np.cos(t)]])
+            h=cv2.convexHull(np.concatenate([p+x,p+d*.6+x]).astype(np.float32)); cv2.fillConvexPoly(buf,np.int32(np.clip(h,-4000,6000)*16),al,cv2.LINE_AA,4)
         for C in s.C:
             if isinstance(C,tuple):
                 kind,p0,sz,ph,v=C; T=f/24; box=V(10,13,4.6); lo=V(-5,-4,0); wob=lambda T: np.stack([np.sin(T*1.3+ph[:,0]),np.sin(T*1.1+ph[:,1]),np.sin(T*1.7+ph[:,2])],1)*.07; q=(p0+v*T+wob(T)-lo)%box+lo; q2=q+v/48+wob(T+1/48)-wob(T); p,z=proj(q); p2,_=proj(q2,L2,R2,F2); k=vis(p,z)&(z>.35)&(front(p,z)>.5)
@@ -96,7 +99,7 @@ class Comp:
             q2,_=C.at(f+(.5 if C.kind=='chip' else .75)); p,z=proj(q); p2,z2=proj(q2,L2,R2,F2); k=on&vis(p,z)&(z2>.12); k[k]&=front(p[k],z[k],.15)>.4
             for i in np.flatnonzero(k):
                 co=coc(z[i]); b=bucket(co); r=min(C.size[i]*F/z[i],3.2 if C.kind=='spark' else 60); th=2*r+co*(.5 if C.kind=='spark' else 1.); d=p2[i]-p[i]; d*=min(1,260/max(np.linalg.norm(d),1e-6)); u=a[i]/C.life[i]
-                if C.kind=='chip': stroke(dark[b],p[i],p[i]+d,th,int(255*min(1,(2*r/max(th,1))**1.*1.6)*min(1,(1-u)*4)*fogz(z[i])))
+                if C.kind=='chip': chip(dark[b],p[i],d,r,co,i,a[i],int(255*min(1,(2*r/max(th,1))**1.*1.6)*min(1,(1-u)*4)*fogz(z[i])))
                 else: cc=C.col[i]*(1-u)**1.5*min(1,2*r/max(th,1)*1.6)*np.array([1,(1-u*.5),(1-u*.8)])/SC[b]; stroke(add[b],p[i],p[i]+d,min(th,40),tuple(np.clip(cc*255,0,255).tolist()))
         for b,sg in enumerate((0,2.5,7.)):
             A=dark[b].astype(np.float32)/255; A=cv2.GaussianBlur(A,(0,0),sg) if sg else A; c=c*(1-A[...,None])+(.02+.06*base)*A[...,None]
@@ -128,7 +131,7 @@ class Comp:
         if q>.01: p,z=proj(bone('hero','hand.L',f)[:3,3]+V(.05,.14,.0)); r=F/z[0]; s.glow(c,p[0],.28*r,(WHITE*.7+GOLD*.3)*1.5*q); s.glow(c,p[0],1.1*r,(WHITE*.7+GOLD*.3)*.22*q)
         k=heroglow(f)*.5
         if k>.02: 
-            X=bone('hero','weapon',f); q,z=proj(np.stack([X[:3,3]+X[:3,1]*u for u in np.linspace(.2,1.15,14)])); [s.glow(c,q[j],.16*F/max(z[j],.3),GOLD*.20*k) for j in range(14)]; s.glow(c,q[7],.9*F/max(z[7],.3),GOLD*.14*k)
+            X=bone('hero','weapon',f); q,z=proj(np.stack([X[:3,3]+X[:3,1]*u for u in np.linspace(.2,1.15,14)])); o=[float(front(q[j:j+1],z[j:j+1],.1)[0]) for j in range(14)]; [s.glow(c,q[j],.16*F/max(z[j],.3),GOLD*.20*k*o[j]) for j in range(14)]; s.glow(c,q[7],.9*F/max(z[7],.3),GOLD*.14*k*float(np.mean(o)))
         k=kinglow(f)
         if k>.02: X=bone('king','weapon',f); q,z=proj(np.stack([X[:3,3]+X[:3,1]*u for u in np.linspace(.2,.9,10)])); [s.glow(c,q[j],.12*F/max(z[j],.3),GOLD*.22*k*float(front(q[j:j+1],z[j:j+1],.1)[0])) for j in range(10)]
         ex=1+.0*f; 
