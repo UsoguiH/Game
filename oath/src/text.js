@@ -1,0 +1,10 @@
+// every word the player can see, in one place. t: touch, m: mouse and keys
+const T = {
+  en: { small: 'Oath of the', big: 'Seventh Wind', load: ['Raising the gorge', 'Letting the dust settle', 'Hanging the cloth', 'Reading the light', 'Drawing breath'], begin: { t: 'Touch to begin', m: 'Click to begin' }, foe: 'Noon', line1: 'At noon no man has a shadow to hide in. Not you. Not I.', line2: 'Good. Now you carry the weight of noon.',
+    cut: { t: 'Swipe to cut', m: 'Drag to cut' }, parry: { t: 'Swipe against his blade', m: 'Drag against his blade' }, step: { t: 'Tap the edge of the screen to step aside', m: 'Press A or D to step aside' }, guard: { t: 'Hold low in the middle to raise the buckler', m: 'Hold Space to raise the buckler' }, open: 'He is open. Cut from different sides', late: 'A parry at the last moment earns a breath', skill: 'Noon Cut', how: 'While he is open, for one breath', error: 'Could not start: ' },
+  ar: { small: 'قَسَم', big: 'الريح السابعة', load: ['يرتفع الوادي', 'يهدأ الغبار', 'يُعلَّق القماش', 'يُقرأ الضوء', 'نَفَس أخير'], begin: { t: 'المس الشاشة للبدء', m: 'انقر للبدء' }, foe: 'الظهيرة', line1: 'عند الظهيرة لا ظلّ يختبئ فيه أحد. لا أنت ولا أنا.', line2: 'أحسنت. احمل الآن ثِقَل الظهيرة.',
+    cut: { t: 'اسحب إصبعك لتضرب', m: 'اسحب بالفأرة لتضرب' }, parry: { t: 'اسحب إصبعك عكس نصله', m: 'اسحب بالفأرة عكس نصله' }, step: { t: 'المس حافة الشاشة لتتنحّى جانبًا', m: 'اضغط A أو D لتتنحّى جانبًا' }, guard: { t: 'أبقِ إصبعك أسفل الوسط لترفع الترس', m: 'أبقِ مفتاح المسافة مضغوطًا لترفع الترس' }, open: 'انكشف. اضربه من جهات مختلفة', late: 'الصدّ في اللحظة الأخيرة يمنحك نَفَسًا', skill: 'ضربة الظهيرة', how: 'وهو مكشوف، وبنَفَس واحد', error: 'تعذّر البدء: ' },
+};
+export let lang = 'en', touch = false;
+export const setup = (want, coarse) => { lang = T[want] ? want : 'en'; touch = coarse; document.documentElement.lang = lang; document.body.classList.toggle('ar', lang === 'ar'); };
+export const say = k => { const v = T[lang][k]; return v?.t ? v[touch ? 't' : 'm'] : v; };

@@ -30,6 +30,10 @@ export async function makeNoon(cfg, onp) {
   const f = await Fighter.load('noon', onp); f.P = { yaw: 0, pos: V3(...cfg.duel.noon) };
   f.breath = 1.1; f.stance = (t, still) => {
     const w = still ? 0 : 1, st = still ? 0 : f.ctl?.strain || 0, fa = still ? 0 : Math.max(st, f.ctl?.fatigue || 0), ph = f.breath + .3 * Math.sin(t * .31), dr = (t, k, s) => w * drift(t, k, s), br = w * (1 + 1.6 * fa) * Math.sin(ph), b2 = w * (1 + fa) * Math.sin(ph - .7), sx = dr(t, .22, 11) * .012, sz = dr(t, .19, 12) * .010, P = f.P;
+    if (f.form) { Object.assign(P, { pel: [.0 + sx * (1 + 1.5 * st), .925 - .045 * st + .006 * br, -.03 + sz], hip: [.05 + .05 * st, -.50, 0], spine: [.09 + .17 * st - .042 * br, .24, .03], head: [.08, 0, .03 * dr(t, .17, 14)], look: f.target || V3(0, 1.5, 2),          // the second half: the sword stands over the right shoulder, the feet stand wider
+      foot: [{ x: .23 + .05 * st, z: .31 + .04 * st, yaw: .05, knee: .16 }, { x: -.25 - .05 * st, z: -.35 - .04 * st, yaw: -.90, knee: .24 }],
+      sword: { grip: V3(-.20 + sx, 1.405 - .09 * st + .012 * b2, .235 + .02 * st + sz), dir: V3(-.12 + .008 * dr(t, .3, 15), .90, -.34 + .16 * st + .01 * dr(t, .35, 16)), edge: V3(.16, .32, .93) },
+      arm: [{ grip: -.125, roll: -2.2, tilt: .05, elbow: V3(.70, -.72, .30), shrug: [0, 0, .02 * br] }, { grip: .055, roll: -.10, tilt: .10, elbow: V3(-.95, -.40, .05), shrug: [0, 0, .06 - .02 * br] }] }); return P; }
     Object.assign(P, { pel: [.0 + sx * (1 + 1.5 * st), .955 - .055 * st + .004 * br, -.02 + sz], hip: [.04 + .05 * st, -.42, 0], spine: [.05 + .20 * st - .035 * br, .22, .02], head: [.08, 0, .03 * dr(t, .17, 14)], look: f.target || V3(0, 1.5, 2),
       foot: [{ x: .20 + .06 * st, z: .27 + .04 * st, yaw: .05, knee: .12 }, { x: -.22 - .06 * st, z: -.32 - .04 * st, yaw: -.85, knee: .2 }],
       sword: { grip: V3(-.10 + sx, 1.185 - .11 * st + .010 * b2, .372 + .02 * st + sz), dir: V3(.50 + .008 * dr(t, .3, 15), .86 - .16 * st, .04 + .34 * st + .01 * dr(t, .35, 16)), edge: V3(.62, -.36, .70) },

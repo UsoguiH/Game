@@ -20,14 +20,14 @@ export class Post {
           float h0=-acos(clamp(hc[1],-1.,1.)), h1=acos(clamp(hc[0],-1.,1.)); h0=nn+max(h0-nn,-1.5707963); h1=nn+min(h1-nn,1.5707963); vis+=pl*.25*((cn+2.*h0*sin(nn)-cos(2.*h0-nn))+(cn+2.*h1*sin(nn)-cos(2.*h1-nn))); }
         float a=clamp(vis/float(SL),0.,1.); gl_FragColor=vec4(pow(a,1.25),-P.z,0.,1.); }`, { uProjY: U(1), uAspect: U(1), uView: U(new THREE.Matrix4()) });
     this.aob = M(`uniform sampler2D tA; uniform vec2 uRes; varying vec2 vUv; void main(){ vec2 c=texture2D(tA,vUv).rg,t=1./uRes; float s=0.,w=0.; for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ vec2 q=texture2D(tA,vUv+vec2(x,y)*t).rg; float k=exp(-abs(q.y-c.y)/(c.y*.012+.004))*(1.-.12*float(x*x+y*y)); k=max(k,0.); s+=q.x*k; w+=k; } gl_FragColor=vec4(s/max(w,1e-4),c.y,0,1); }`, { tA: U(null) });
-    const F = c.fog; this.vol = M(`${RECON} ${NOISE} ${SHADOW()} uniform float uTime; uniform vec3 uSunCol; uniform vec4 uWind,uKick[4];
+    const F = c.fog; this.vol = M(`${RECON} ${NOISE} ${SHADOW()} uniform float uTime,uWay,uDustK; uniform vec3 uSunCol; uniform vec4 uWind,uKick[4];
       void main(){ float d=texture2D(tDepth,vUv).r; vec3 e=wpos(vUv,d), r=e-uCam; float L=min(length(r),26.); r=normalize(r); float ph=ign(gl_FragCoord.xy), s=0., T=1.; const int N=${q.vol}; float dt=L/float(N);
-        for(int i=0;i<N;i++){ float t=(float(i)+ph)*dt; vec3 p=uCam+r*t; float n=vn3(p*.55-uWind.xyz*uTime*.22)*.65+vn3(p*1.7-uWind.xyz*uTime*.45)*.35; float den=${F.dust.toFixed(4)}*exp(-max(p.y,0.)/${F.dustHeight.toFixed(2)})*smoothstep(.22,.85,n)*2.4+.0035;
+        for(int i=0;i<N;i++){ float t=(float(i)+ph)*dt; vec3 p=uCam+r*t; float n=vn3(p*.55-vec3(uWind.x,.03,uWind.y)*uWay*.22)*.65+vn3(p*1.7-vec3(uWind.x,.06,uWind.y)*uWay*.45)*.35; float den=uDustK*${F.dust.toFixed(4)}*exp(-max(p.y,0.)/${F.dustHeight.toFixed(2)})*smoothstep(.22,.85,n)*2.4+.0035;
           for(int k=0;k<4;k++){ vec3 q=p-uKick[k].xyz; q.y*=1.6; den+=uKick[k].w*exp(-dot(q,q)*2.2)*(.35+n); }
           vec3 a=(uSAm*vec4(p,1.)).xyz,f=(uSFm*vec4(p,1.)).xyz; float v=cliffSun(p); if(all(greaterThan(a.xy,vec2(0.)))&&all(lessThan(a.xy,vec2(1.)))) v*=step(a.z-.0006,textureLod(uSA,a.xy,0.).r); if(all(greaterThan(f.xy,vec2(0.)))&&all(lessThan(f.xy,vec2(1.)))) v*=step(f.z-.001,textureLod(uSF,f.xy,0.).r);
           float ex=den*dt; s+=T*v*ex; T*=exp(-ex); }
         gl_FragColor=vec4(s,T,min(lin(d),200.),1.); }`, { uKick: U([0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0))) }, true);
-    this.comp = M(`${RECON} ${NOISE} uniform sampler2D tC,tI,tX,tAO,tV; uniform vec2 uRes; uniform float uTime,uFrame,uShaft,uFog,uAOk; uniform vec3 uSun,uSunCol; uniform mat4 uVP; ${IGN}
+    this.comp = M(`${RECON} ${NOISE} uniform sampler2D tC,tI,tX,tAO,tV; uniform vec2 uRes; uniform float uTime,uFrame,uShaft,uFog,uAOk; uniform vec3 uSun,uSunCol,uFogSky,uFogSun; uniform mat4 uVP; ${IGN}
       void main(){ float d0=texture2D(tDepth,vUv).r; vec2 uv=vUv; float zl=lin(d0); float hz=smoothstep(16.,55.,zl)*(d0<1.?1.:.0); if(hz>0.) { vec2 q=vUv*vec2(26.,60.); uv+=hz*.0011*vec2(vn2(q+vec2(0.,-uTime*2.6))-.5,vn2(q*1.3+vec2(9.,-uTime*3.4))-.5); }
         float d=texture2D(tDepth,uv).r; vec3 w=wpos(uv,d), r=w-uCam; float D=length(r); r/=D; vec3 c=texture2D(tC,uv).rgb, i=texture2D(tI,uv).rgb; float cosS=dot(r,uSun);
         if(d<1.){ vec2 a=texture2D(tAO,uv).rg; float ao=mix(1.,a.r,uAOk); vec3 alb=clamp(i/(max(i.r,max(i.g,i.b))+1e-3),0.,1.); i*=mix(vec3(ao),vec3(1.),alb*.28*(1.-ao));
@@ -35,10 +35,10 @@ export class Post {
           c=c*mix(1.,cs,.85*smoothstep(14.,9.,D))+i; }
         else c+=i;
         // aerial perspective: height fog, warm towards the sun, sky coloured away from it
-        float g=${F.g.toFixed(3)}, pf=(1.-g*g)/pow(1.+g*g-2.*g*cosS,1.5)*.30; vec3 fc=mix(vec3(${F.sky}),vec3(${F.sun}),clamp(pf*.55,0.,1.))*(.72+.5*pf);
+        float g=${F.g.toFixed(3)}, pf=(1.-g*g)/pow(1.+g*g-2.*g*cosS,1.5)*.30; vec3 fc=mix(uFogSky,uFogSun,clamp(pf*.55,0.,1.))*(.72+.5*pf);
         float H=${F.height.toFixed(2)}, y0=uCam.y, dy=r.y, Df=min(D,320.), od=${F.density.toFixed(5)}*exp(-y0/H)*max(0.,(abs(dy)>1e-4?(1.-exp(-dy*Df/H))/(dy/H):Df)-${F.start.toFixed(1)}); if(d>=1.) od=min(od,.55); float ft=exp(-od*uFog); c=c*ft+fc*(1.-ft);
         vec2 v; { vec2 ts=vec2(textureSize(tV,0)), g0=uv*ts-.5, f0=fract(g0); ivec2 i0=ivec2(floor(g0)), mx=ivec2(ts)-1; float zc=min(zl,200.), ws=0.; v=vec2(0.); for(int k=0;k<4;k++){ ivec2 o=ivec2(k&1,k>>1); vec3 q=texelFetch(tV,clamp(i0+o,ivec2(0),mx),0).rgb; float wt=(o.x==1?f0.x:1.-f0.x)*(o.y==1?f0.y:1.-f0.y)+.004; wt/=.02+abs(q.b-zc)/zc; v+=q.rg*wt; ws+=wt; } v/=ws; } float pv=.10+pf*.75; c=c*mix(1.,v.y,.85*uFog)+uSunCol*vec3(1.,.80,.60)*v.x*pv*uShaft*uFog;
-        gl_FragColor=vec4(max(c,vec3(0.)),d<1.?zl:999.); }`, { tC: U(null), tI: U(null), tX: U(null), tAO: U(null), tV: U(null), uShaft: U(c.shaft), uFog: U(1), uAOk: U(1), uSun: G.uSun, uSunCol: G.uSunCol, uVP: U(new THREE.Matrix4()) });
+        gl_FragColor=vec4(max(c,vec3(0.)),d<1.?zl:999.); }`, { tC: U(null), tI: U(null), tX: U(null), tAO: U(null), tV: U(null), uShaft: U(c.shaft), uFog: U(1), uAOk: U(1), uSun: G.uSun, uSunCol: G.uSunCol, uFogSky: G.uFogSky, uFogSun: G.uFogSun, uVP: U(new THREE.Matrix4()) });
     this.dof = M(`uniform sampler2D tC; uniform vec2 uRes; uniform float uFocus,uAp,uMax,uFrame; varying vec2 vUv; ${IGN} float coc(float z){ float k=uAp*(1.-uFocus/z)*uRes.y; return clamp(k>0.?k*${c.dof.far.toFixed(2)}:k,-uMax,uMax); }
       void main(){ vec4 c=texture2D(tC,vUv); float c0=coc(c.a), a=abs(c0); vec3 s=c.rgb; float w=1.; const int N=${Math.max(1, q.dof)}; float ph=ign2(gl_FragCoord.xy,uFrame)*6.283; float R=max(a,uMax*.75);
         for(int i=0;i<N;i++){ float r=sqrt((float(i)+.5)/float(N)),t=float(i)*2.39996+ph; vec2 o=r*R*vec2(cos(t),sin(t)); vec4 q=texture2D(tC,vUv+o/uRes); float cq=coc(q.a), aq=abs(cq); if(q.a>c.a+.05) aq=min(aq,a); float k=smoothstep(0.,1.,aq-r*R+.5); vec3 col=min(q.rgb,vec3(30.)); s+=col*k; w+=k; }

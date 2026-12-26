@@ -15,6 +15,18 @@ export const CFG = {
     dof: { focusOn: 'noon', aperture: .0013, far: 1.6, max: 9, close: .011 },
     wind: { dir: [.86, 0, .51], speed: 5.2, gust: .75 },
   },
+  // light and weather. el: height of the sun in degrees; sun, sky, amb: colour of sunlight, sky and reflected light against high noon; wind: m/s
+  moods: {
+    noon:   { el: 40, sun: [1, 1, 1], sky: [1, 1, 1], amb: [1, 1, 1], fogSky: [.58, .455, .36], fogSun: [1.50, 1.06, .68], fog: 1, dust: 1, exp: 1, wind: 5.2, gust: .75 },
+    title:  { el: 36, sun: [1, .97, .92], sky: [1, .97, .93], amb: [1, .99, .97], fogSky: [.58, .455, .36], fogSun: [1.55, 1.05, .64], fog: 1.25, dust: 1.8, exp: 1, wind: 8.2, gust: .85 },
+    low:    { el: 32, sun: [1.06, .86, .62], sky: [1, .86, .72], amb: [.98, .88, .80], fogSky: [.56, .41, .31], fogSun: [1.65, 1.02, .55], fog: 1.1, dust: 1.2, exp: 1.02, wind: 5.6, gust: .8 },
+    storm:  { el: 29, sun: [1.0, .76, .50], sky: [.98, .78, .60], amb: [.98, .84, .74], fogSky: [.60, .40, .27], fogSun: [1.60, .98, .52], fog: 1.35, dust: 2.0, exp: 1.02, wind: 9.0, gust: .9 },
+    gold:   { el: 25, sun: [1.08, .70, .38], sky: [1, .74, .52], amb: [.92, .76, .64], fogSky: [.56, .36, .25], fogSun: [1.70, .92, .42], fog: 1.15, dust: 1.6, exp: 1.06, wind: 8.0, gust: .9 },
+    healed: { el: 24, sun: [1.12, .80, .50], sky: [1, .84, .68], amb: [1.0, .88, .78], fogSky: [.52, .42, .37], fogSun: [1.75, 1.08, .60], fog: .75, dust: .45, exp: 1.06, wind: .5, gust: .3 },
+    buried: { el: 23, sun: [.92, .56, .30], sky: [.86, .60, .42], amb: [.78, .62, .54], fogSky: [.54, .33, .22], fogSun: [1.45, .76, .34], fog: 1.8, dust: 2.8, exp: 1.02, wind: 9.5, gust: .8 },
+    dawn:   { el: 13, sun: [.78, .44, .29], sky: [.56, .54, .70], amb: [.56, .60, .76], fogSky: [.30, .31, .38], fogSun: [.95, .60, .44], fog: 1.2, dust: .6, exp: 1.42, wind: 1.5, gust: .5 },
+  },
+  shrine: { x: -5.5, z: 3.7, yaw: 2.25 },
   camera: { near: { side: 1.15, back: -.42, hero: .34, look: -.30, rate: 1.9 }, fov: 40, back: 2.75, side: 2.08, height: 1.85, lookSide: .02, lookHeight: 1.08, portrait: { fov: 50, back: 3.5, side: 2.05, height: 2.35, lookHeight: 1.04, lookSide: -.27 } },
   // the hero's sword: seconds from the first frame of the swipe
   hero: {
@@ -60,7 +72,7 @@ export const CFG = {
     final:   { stop: .110, slow: [2.6, .20], kick: 1.0, light: .9, shake: [50, 40, 140] },
   },
   // the camera of the last blow: half a circle round both, near and low
-  final: { turn: Math.PI, time: 3.0, radius: 3.45, height: 1.28, look: 1.05, down: .52, fov: 40 },
+  final: { turn: Math.PI, time: 3.0, radius: 3.45, height: 1.28, look: 1.05, down: .74, fov: 40 },
   opening: { back: -.42, side: -.10, height: -.40, look: -.10, fov: -2 },
   // step: 'both', 'left', 'right' (the side that avoids it) or none. wind: draw-back until the strike breaks loose, strike: until contact
   attacks: {
@@ -74,6 +86,27 @@ export const CFG = {
   },
   chains: [['reap', 'turn'], ['cleave', 'back', 'fall'], ['rise', 'fall']],
   chainWind: .54,
+  // the second half begins at `at` percent health. wind: length of his draw-back, never under `least`; rest: pauses between attacks; chain: share of chained attacks
+  phases: { at: 50, gap: 3.35, 1: { wind: 1, least: .54, rest: 1, chain: .30 }, 2: { wind: .90, least: .54, rest: .52, chain: .58 } },
+  // the first duel: what he shows, how slowly, and how long before the blow time waits for the answer
+  teach: { spare: 72, rest: .9, dmg: .35, floor: 40, tries: 3, hold: 5.5, rate: .035, at: { parry: .150, step: .36, guard: .20 }, list: [{ need: 'cut', max: 9 }, { need: 'parry', attack: 'reap', wind: 1.25 }, { need: 'step', attack: 'fall', wind: 1.30 }, { need: 'guard', attack: 'cleave', wind: 1.25 }] },
+  // what the sword remembers of an attack it has fallen to: seconds more of warning, brightness of the glint, loudness of the breath, for each time (three at most)
+  memory: { most: 3, wind: .035, glint: .42, breath: .35, dust: .30 },
+  // three cuts in this order while he is open, for one breath
+  technique: { cuts: ['L', 'R', 'D'], time: 1.15, dmg: 30, wall: { n: 46, speed: 7.5, reach: 6.5, spread: .42 } },
+  // the camera in the scenes. p, q: where it stands at the start and at the end; l, m: what it looks at; each [whom, metres to the right, height, metres towards the other man]
+  // whom: h hero, n Noon, m the middle between them, s the shrine. t.. is the same for a tall screen. d: seconds; f: lens; ap: how soft the distance is
+  shots: {
+    title:  { d: 30, lin: true, p: ['h', 1.20, 1.00, 1.80], q: ['h', 1.02, 1.06, 1.90], l: ['h', .50, 1.24, 0], f: 38, ap: .006, focus: ['h', 0, 1.5, .1], tp: ['h', .95, 1.00, 2.3], tq: ['h', .80, 1.04, 2.4], tl: ['h', 0, 1.42, 0], tf: 50 },
+    reveal: { d: 3.9, arc: true, p: ['h', 1.20, 1.00, 1.80], q: ['h', 1.05, 1.32, -2.35], l: ['h', .50, 1.24, 0], m: ['n', -.55, 1.20, 0], f: [38, 36], ap: .004, focus: ['n', 0, 1.4, 0], tp: ['h', .95, 1.00, 2.3], tq: ['h', 1.05, 1.60, -2.7], tl: ['h', 0, 1.42, 0], tm: ['n', -.25, 1.05, 0], tf: [50, 46] },
+    meet:   { d: 4.2, p: ['n', 1.10, 1.20, -1.95], q: ['n', .88, 1.42, -1.70], l: ['n', -.34, 1.34, 0], m: ['n', -.30, 1.56, 0], f: 36, ex: 1.32, ap: .009, focus: ['n', 0, 1.5, -.1], tp: ['n', .8, .9, -1.9], tq: ['n', .62, 1.28, -1.75], tl: ['n', 0, .95, 0], tm: ['n', 0, 1.45, 0], tf: 46 },
+    honour: { d: 5, p: ['m', 6.3, 1.05, .30], q: ['m', 5.7, 1.16, -.75], l: ['m', 0, 1.15, 0], f: 36, ap: .003, tp: ['h', 2.2, 1.45, -3.4], tq: ['h', 2.1, 1.6, -3.1], tl: ['m', -.55, 1.1, 0], tf: 52 },
+    fallen: { d: 7, p: ['h', 2.05, .62, .35], q: ['h', 1.72, .50, .55], l: ['h', 0, .30, .80], m: ['h', 0, .26, .82], f: 40, ap: .005, focus: ['h', 0, .2, .8], tp: ['h', 2.7, 1.0, -.2], tq: ['h', 2.4, .85, -.05], tl: ['h', 0, .40, .75], tf: 58 },
+    dawn:   { d: 9.0, p: ['s', 2.30, .62, 1.10], q: ['s', 2.75, 1.05, 1.32], l: ['s', -.10, .56, .74], m: ['s', -.10, 1.04, .82], f: 42, ex: 1.12, ap: .004, focus: ['s', .1, .8, 1.2], tp: ['s', 3.1, .8, 1.5], tq: ['s', 3.5, 1.2, 1.7], tl: ['s', -.1, .80, .80], tm: ['s', -.1, 1.1, .85], tf: 50 },
+    gift:   { d: 7, p: ['n', -1.62, .92, -1.42], q: ['n', -1.40, .86, -1.30], l: ['n', .05, .92, -.05], f: 36, ex: 1.2, ap: .008, focus: ['n', 0, 1.0, -.1], tp: ['n', -1.8, 1.0, -1.7], tq: ['n', -1.6, .95, -1.55], tl: ['n', 0, .9, -.05], tf: 48 },
+    healed: { d: 10, p: ['m', -3.0, 1.5, -2.7], q: ['m', -4.1, 2.5, -3.9], l: ['m', .3, 1.30, .3], m: ['m', .3, 1.75, .6], f: 42, ap: .0016, focus: ['m', 0, 1, 0], tp: ['m', -2.8, 1.8, -3.4], tq: ['m', -3.6, 2.8, -4.6], tl: ['m', 0, 1.5, .2], tm: ['m', 0, 2.0, .4], tf: 54 },
+  },
+  story: { dist: 5.2, fallen: 1.6, beaten: 3.1 },
   swipe: { start: .038, minPx: 18, speed: .45, window: 130, tapPx: 12, tapTime: .26, edge: .27, low: .72, long: .42 },          // shares of the shorter side of the screen
   duel: { hero: [0.05, 0, 1.55], noon: [-0.10, 0, -1.75] },
 };

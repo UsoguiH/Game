@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const G = {   // global uniforms, shared by reference
   uTime: { value: 0 }, uFrame: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   uSA: { value: null }, uSF: { value: null }, uSAm: { value: new THREE.Matrix4() }, uSFm: { value: new THREE.Matrix4() }, uSAp: { value: new THREE.Vector4(1, 1, 1, 0) }, uSFp: { value: new THREE.Vector4(1, 1, 1, 0) }, uPen: { value: .012 },
-  uCliff: { value: null }, uCliffHalf: { value: 15 }, uCapture: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0, 1) }, uVPc: { value: new THREE.Matrix4() }, uVPp: { value: new THREE.Matrix4() }, uBounce: { value: 1 },
+  uCliff: { value: null }, uCliffHalf: { value: 15 }, uCapture: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0, 1) }, uWay: { value: 0 }, uAmb: { value: new THREE.Vector3(1, 1, 1) }, uCover: { value: new THREE.Vector3(.80, .84, .90) }, uFogSky: { value: new THREE.Vector3() }, uFogSun: { value: new THREE.Vector3() }, uDustK: { value: 1 }, uSkyT: { value: new THREE.Vector3(1, 1, 1) }, uVPc: { value: new THREE.Matrix4() }, uVPp: { value: new THREE.Matrix4() }, uBounce: { value: 1 },
   uGuard: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uDetail: { value: null }, uState: { value: null }, uStateHalf: { value: 8 },
 };
 export const Q = { blocker: 9, pcf: 14 };
@@ -37,7 +37,7 @@ float sunShadow(vec3 w,vec3 n,vec2 fc,float self){
 const PARS = () => /* glsl */`
 layout(location=1) out highp vec4 gInd; layout(location=2) out highp vec4 gAux;
 varying vec3 vW; varying vec4 vCc; varying vec4 vCp;
-uniform vec3 uSunCol; uniform float uTime,uCapture,uBounce; uniform vec4 uWind;
+uniform vec3 uSunCol,uAmb,uCover; uniform float uTime,uCapture,uBounce,uWay; uniform vec4 uWind;
 ${NOISE}${SHADOW()}
 #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
 #define HAS_REFL
@@ -66,11 +66,11 @@ if(isAn){   // steel ground across the blade: the highlight stretches along it
 float wrapL=clamp((dot(geometryNormal,sunV)+oWrap)/(1.+oWrap),0.,1.)-clamp(dot(geometryNormal,sunV),0.,1.);
 reflectedLight.directDiffuse+=uSunCol*sunVis*RECIPROCAL_PI*(diffuseColor.rgb*wrapL*(oWrap>0.?1.:0.)+oTrans*clamp(-dot(geometryNormal,sunV)*.8+.2,0.,1.));
 float fz=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.2); reflectedLight.directDiffuse+=uSunCol*sunVis*oFuzz*fz*clamp(dot(geometryNormal,sunV)+.35,0.,1.)*RECIPROCAL_PI;
-vec3 irradiance=oE*uBounce*vec3(.96,1.01,1.16), iblIrradiance=vec3(0.), radiance=vec3(0.), clearcoatRadiance=vec3(0.);
+oE*=uAmb; vec3 irradiance=oE*uBounce*vec3(.96,1.01,1.16), iblIrradiance=vec3(0.), radiance=vec3(0.), clearcoatRadiance=vec3(0.);
 #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
  { // box projection: the reflection depends on where in the gorge this point stands
   vec3 rv=inverseTransformDirection(normalize(mix(reflect(-geometryViewDir,aN),aN,pow2(material.roughness))),viewMatrix), iv=1./(rv+vec3(1e-5)), tb=max((vec3(15.,26.,14.)-vW)*iv,(vec3(-15.,0.,-22.)-vW)*iv); vec3 bp=vW+rv*min(min(tb.x,tb.y),tb.z)-vec3(0.,1.25,0.);
-  radiance=textureCubeUV(envMap,envMapRotation*normalize(bp),material.roughness).rgb*envMapIntensity*oSpec; } radiance=mix(vec3(dot(radiance,vec3(.25,.6,.15)))*vec3(1.04,1.,.95),radiance,isAn?.45:.80); if(isAn) radiance*=.72;
+  radiance=textureCubeUV(envMap,envMapRotation*normalize(bp),material.roughness).rgb*envMapIntensity*oSpec*uAmb; } radiance=mix(vec3(dot(radiance,vec3(.25,.6,.15)))*vec3(1.04,1.,.95),radiance,isAn?.45:.80); if(isAn) radiance*=.72;
 #endif
 RE_IndirectDiffuse(irradiance,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 RE_IndirectSpecular(radiance,iblIrradiance,clearcoatRadiance,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
@@ -91,7 +91,7 @@ export function patch(mat, h = {}, uniforms = {}) {
   const key = h.key || Math.random().toString(36); mat.customProgramCacheKey = () => key + Q.blocker + '_' + Q.pcf;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, uniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec4 vCc; varying vec4 vCp; uniform mat4 uVPc,uVPp; uniform float uTime; uniform vec4 uWind;\n${h.vpars || ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec4 vCc; varying vec4 vCp; uniform mat4 uVPc,uVPp; uniform float uTime,uWay; uniform vec4 uWind;\n${h.vpars || ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vec3 prevT=position; ${h.vnormal || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${h.vpos || ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wP=vec4(transformed,1.);
@@ -110,7 +110,7 @@ export function patch(mat, h = {}, uniforms = {}) {
 }
 /** matching depth-only material for the shadow passes */
 export function depthMat({ vpars = '', vpos = '', fpars = '', ftest = '', side = THREE.DoubleSide, uniforms = {} } = {}) {
-  return new THREE.ShaderMaterial({ side, uniforms: { ...G, ...uniforms }, vertexShader: `uniform float uTime; uniform vec4 uWind; varying vec2 vU;\n${vpars}\nvoid main(){ vU=uv; vec3 transformed=position,prevT=position,objectNormal=normal; ${vpos}\n vec4 wP=vec4(transformed,1.);
+  return new THREE.ShaderMaterial({ side, uniforms: { ...G, ...uniforms }, vertexShader: `uniform float uTime,uWay; uniform vec4 uWind; varying vec2 vU;\n${vpars}\nvoid main(){ vU=uv; vec3 transformed=position,prevT=position,objectNormal=normal; ${vpos}\n vec4 wP=vec4(transformed,1.);
     #ifdef USE_INSTANCING
     wP=instanceMatrix*wP;
     #endif
