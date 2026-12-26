@@ -16,7 +16,8 @@ const PIECE=[[X1,9,0,3,1],[X3,6,0,1,.8]];
 const SONG=[],CRAY=['#ffe27a','#ff9ac4','#8fd8ff','#a8eeb0'];
 const sung=(t0,i,k0,k1,al,off,pc)=>{const wd=D.W[i];let ph=[];for(let k=k0;k<=k1;k++){ph.push([t0+RW[i][k]-off,wd[k][1].replace(/[^ء-ي؟]/g,'')]);if(/…|\.|؟/.test(wd[k][1])||k===k1){SONG.push({w:ph,al,z:0,y:pc?640:1338,zz:pc?122:158});ph=[];}}};
 for(const i of[6,9,20,48])sung(S(i),i,0,RW[i].length-1,1,S(i));for(const[t0,i,a,b,al]of PIECE)sung(t0,i,a,b,al,RW[i][a],1);
-SONG.sort((a,b)=>a.w[0][0]-b.w[0][0]);SONG.forEach((q,i)=>{const last=q.w[q.w.length-1][0],n=SONG[i+1];q.z=Math.min(last+2.3,n?n.w[0][0]-.06:1e9);});for(const i of[6,9,20,48])SONG.forEach(q=>{if(q.w[0][0]>=S(i)-.01&&q.w[0][0]<E(i))q.z=Math.min(q.z,E(i)+.25);});SONG.forEach(q=>{if(q.w[0][0]<S(12)&&q.w[0][0]>S(12)-1)q.z=E(12)+1.3;});
+SONG.sort((a,b)=>a.w[0][0]-b.w[0][0]);{const q=SONG.find(q=>Math.abs(q.w[0][0]-X1)<.05);q.y=1338;q.zz=158;}// she has the plug in her hand: keep the words off her eyes
+SONG.forEach((q,i)=>{const last=q.w[q.w.length-1][0],n=SONG[i+1];q.z=Math.min(last+2.3,n?n.w[0][0]-.06:1e9);});for(const i of[6,9,20,48])SONG.forEach(q=>{if(q.w[0][0]>=S(i)-.01&&q.w[0][0]<E(i))q.z=Math.min(q.z,E(i)+.25);});SONG.forEach(q=>{if(q.w[0][0]<S(12)&&q.w[0][0]>S(12)-1)q.z=E(12)+1.3;});
 SONG.forEach(q=>{if(q.w[0][0]>S(41)&&q.w[0][0]<S(42))q.z=Math.min(q.z,S(42)-.12);});
 for(const i of[6,9,20,48])nocap(S(i)-.05,S(i+1)-.03);
 const songCard=(c,t)=>{SONG.forEach((q,n)=>{const a=q.w[0][0]-.05;if(t<a||t>q.z)return;const out=1-ss(q.z-.22,q.z,t);c.save();c.globalAlpha=out*q.al;c.direction='rtl';c.textAlign='center';c.lineJoin='round';let z=q.zz;c.font=`800 ${z}px Tifl`;const gap=46;let W0=q.w.map(x=>c.measureText(x[1]).width),tot=W0.reduce((x,y)=>x+y,0)+gap*(q.w.length-1);if(tot>930){z*=930/tot;c.font=`800 ${z}px Tifl`;W0=q.w.map(x=>c.measureText(x[1]).width);tot=W0.reduce((x,y)=>x+y,0)+gap*(q.w.length-1);}
