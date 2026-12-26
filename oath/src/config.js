@@ -34,8 +34,8 @@ export const CFG = {
   },
   // ---- the exchange. Times in seconds, distances in metres, health and posture out of 100
   fight: {
-    start: 3.5, far: 2.95, near: 2.55, clash: 1.86, body: 1.62, closest: 1.72,          // how far apart they circle, attack from, meet blade to blade, blade to body
-    parry: { window: .180, perfect: .070, look: .340, angle: 52, least: .065 },          // look: a swipe against the blade this early is still meant as a parry, but comes too soon
+    start: 3.5, far: 2.95, near: 2.55, clash: 2.02, body: 1.62, closest: 1.72,          // how far apart they circle, attack from, meet blade to blade, blade to body
+    parry: { window: .180, perfect: .070, look: .340, angle: 45, least: .065, calm: .50 },          // look: a swipe against the blade this early is still meant as a parry, but comes too soon
     dodge: { side: .36, lock: .07 },          // sideways way that is enough; how long before the strike he stops following
     guard: { up: .07, push: .34 },
     regen: { wait: 1.7, hero: 9, noon: 5.5 },
@@ -70,7 +70,7 @@ export const CFG = {
     cleave: { cut: 'DL', wind: .72, strike: .20, step: 'left',  dmg: 22, posture: 24, buckler: 15, weight: 1.1 },
     back:   { cut: 'DR', wind: .66, strike: .20, step: 'right', dmg: 20, posture: 22, buckler: 14, weight: 1 },
     rise:   { cut: 'UL', wind: .64, strike: .20, step: 'right', dmg: 18, posture: 20, buckler: 13, weight: .9 },
-    thrust: { thrust: true, wind: .62, strike: .17, step: 'both', dmg: 22, posture: 14, buckler: 10, weight: .8 },
+    thrust: { thrust: true, reach: .06, wind: .62, strike: .17, step: 'both', dmg: 22, posture: 14, buckler: 10, weight: .8 },
   },
   chains: [['reap', 'turn'], ['cleave', 'back', 'fall'], ['rise', 'fall']],
   chainWind: .54,

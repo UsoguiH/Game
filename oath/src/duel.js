@@ -11,9 +11,9 @@ export class Duel {
     h.before = (type, a) => { if (type === 'parry') this.judge(a); else if (type === 'cut') this.reach(a); }; h.onContact = A => this.heroLands(A); n.onContact = A => this.noonLands(A);
     h.guide = (P, ahead) => this.clear(h, noon, P, ahead); n.guide = (P, ahead) => this.clear(n, hero, P, ahead); this.out = new Map([[h, V3()], [n, V3()]]);
   }
-  reset() { Object.assign(this, { hp: { h: 100, n: 100 }, posture: { h: 0, n: 0 }, calm: { h: 9, n: 9 }, breath: 0, buckler: 100, atk: null, touch: null, lure: null, kiss: null, over: null, blocked: 0, last: [], steps: [], early: 0, count: 0, idle: 0, log: [] }); this.M = { mode: 'circle', t: 1.6, side: 1, turn: 2, probe: 1.1, list: [] }; for (const c of [this.h, this.n]) { c.act = c.buf = null; c.moves = []; c.feet.hold[0] = c.feet.hold[1] = c.guardHeld = false; c.bind = null; c.lean.identity(); c.strain = 0; c.fatigue = 0; c.rate = 1; c.fix.set(0, 0, 0); c.lfix.set(0, 0, 0); c.vel2.set(0, 0, 0); } }
+  reset() { Object.assign(this, { rush: 9, swung: -9, hp: { h: 100, n: 100 }, posture: { h: 0, n: 0 }, calm: { h: 9, n: 9 }, breath: 0, buckler: 100, atk: null, touch: null, lure: null, kiss: null, over: null, blocked: 0, last: [], steps: [], early: 0, count: 0, idle: 0, log: [] }); this.M = { mode: 'circle', t: 1.6, side: 1, turn: 2, probe: 1.1, list: [] }; for (const c of [this.h, this.n]) { c.act = c.buf = null; c.moves = []; c.feet.hold[0] = c.feet.hold[1] = c.guardHeld = false; c.bind = null; c.lean.identity(); c.strain = 0; c.fatigue = 0; c.rate = 1; c.fix.set(0, 0, 0); c.lfix.set(0, 0, 0); c.vel2.set(0, 0, 0); } }
   // ------------------------------------------------ what the player asks for
-  cut(a, power = 1, heavy = false) { if (this.over) return; const k = this.atk; if (k && !k.done && !heavy) { const t = this.left(k) - this.since(); if (t > 0 && t < this.F.parry.look && this.off(k, a) <= this.F.parry.angle) return this.h.parry(a); } this.h.cut(a, power, heavy); }
+  cut(a, power = 1, heavy = false) { if (this.over) return; const k = this.atk; this.rush = this.t - this.swung; this.swung = this.t; if (k && !k.done && !heavy) { const t = this.left(k) - this.since(); if (t > 0 && t < this.F.parry.look && this.off(k, a) <= this.F.parry.angle) return this.h.parry(a); } this.h.cut(a, power, heavy); }
   parry(a) { if (this.over) return; this.h.parry(a); }
   /** time since the last step of the duel at which the finger really moved: judged the same at 30 and at 60 pictures a second */
   since() { return 0; }
@@ -26,7 +26,8 @@ export class Duel {
   left(k) { return (k.A.T.meet - k.A.t); }
   /** degrees between a swipe and the direct answer to the blade. A thrust is beaten aside, to either side */
   off(k, a) { const d = x => Math.abs(turn(x, a)) * 57.296; return k.def.thrust ? Math.min(d(0), d(Math.PI)) : d(k.need); }
-  judge(a) { const k = this.atk, F = this.F.parry; if (!k || k.done || k.answer) return; const t = this.left(k) - this.since(); if (t <= 0 || t > F.look) return; if (this.off(k, a.angle) > F.angle) { k.wrong = true; return; } k.answer = t <= F.perfect ? 'perfect' : t <= F.window ? 'parry' : 'early'; k.at = t; const left = Math.max(.004, this.left(k)); a.meet = clamp(left, F.least, .16); if (left > .16) a.meet = Math.min(left, .30); if (left < F.least) this.n.rate = left / F.least; k.with = a; const S = this.n.steelAt(k.A.T.meet); S.len = this.C.noon.steel[1]; a.pose = this.place(this.h, a.angle, S); }
+  judge(a) { const k = this.atk, F = this.F.parry; if (!k || k.done || k.answer) return; const t = this.left(k) - this.since(); if (t <= 0 || t > F.look) return; if (this.off(k, a.angle) > F.angle) { k.wrong = true; return; } k.answer = this.rush < F.calm ? 'early' : t <= F.perfect ? 'perfect' : t <= F.window ? 'parry' : 'early';          // a blade that was only just swung about is not ready to parry
+    k.at = t; const left = Math.max(.004, this.left(k)); a.meet = clamp(left, F.least, .16); if (left > .16) a.meet = Math.min(left, .30); if (left < F.least) this.n.rate = left / F.least; k.with = a; const S = this.n.steelAt(k.A.T.meet); S.len = this.C.noon.steel[1]; a.pose = this.place(this.h, a.angle, S); }
   /** how far a cut has to carry the hero */
   reach(a) { const d = this.dist(), o = this.isOpen() || this.weak(), g = o ? this.F.body : this.F.clash - .10; a.adv = d - g > 1.05 ? .22 : clamp(d - g, 0, 1.05); a.far = d - g > 1.05; }
   dist() { return Math.hypot(this.h.pos.x - this.n.pos.x, this.h.pos.z - this.n.pos.z); }
@@ -35,7 +36,7 @@ export class Duel {
   weak(at = 0) { const A = this.n.act; if (!A) return false; const t = A.t + at; if (STRIKE[A.type]) return !!(this.atk?.done || A.hit) && this.atk?.result !== 'hit' && t > A.T.contact + .05 && t < A.T.cancel + .12; return (A.type === 'recoil' && A.a.weak && t < A.T.cancel) || (A.type === 'flinch' && t < A.T.cancel * .75); }
   // ------------------------------------------------ one step of time
   tick(dt) {
-    this.t += dt; const { h, n, F } = this; h.tick(dt); n.tick(dt); this.face(dt); this.lead(dt); if (this.touch) { const k = this.touch; if (!STRIKE[k.by.act?.type] || k.by.act !== k.A) this.touch = null; else if (k.A.t >= k.t) { this.touch = null; this.kiss = { t: this.t, body: k.p, by: k.by }; k.go(k); } }
+    this.t += dt; const { h, n, F } = this; h.tick(dt); n.tick(dt); this.face(dt); this.lead(dt); if (this.touch) { const k = this.touch; if (!STRIKE[k.by.act?.type] || k.by.act !== k.A) this.touch = null; else if (k.A.t >= k.t) { this.touch = null; this.kiss = { t: this.t, body: k.p, by: k.by, tip: k.A.type === 'thrust' }; k.go(k); } }
     this.decide(); this.mind(dt); for (const [k, c, r] of [['h', h, F.regen.hero], ['n', n, F.regen.noon]]) { this.calm[k] += dt; if (this.calm[k] > F.regen.wait && c.act?.type !== 'open') this.posture[k] = Math.max(0, this.posture[k] - r * dt); const w = this.over ? 0 : clamp(this.posture[k] / 100 * .85 + (1 - this.hp[k] / 100) * .30); c.strain += (w - c.strain) * (1 - Math.exp(-dt * 3)); }
     if (this.over) { this.over.t += dt; if (this.over.t > this.over.stay && !this.over.told) { this.over.told = true; this.tell('again', {}); } }
   }
@@ -46,7 +47,7 @@ export class Duel {
   }
   // ------------------------------------------------ Noon strikes
   strike(name, wind) {
-    const def = this.C.attacks[name], n = this.n, w = wind || def.wind, c = w + def.strike, T = { coil: w * .64, peak: w, contact: c, follow: c + .17, settle: c + .31, cancel: c + .60, end: c + 1.12, rush: 2.3, drag: 2.0 }, adv = clamp(this.dist() - this.F.clash, 0, .85), i = D8.indexOf(def.cut);
+    const def = this.C.attacks[name], n = this.n, w = wind || def.wind, c = w + def.strike, T = { coil: w * .64, peak: w, contact: c, follow: c + .17, settle: c + .31, cancel: c + .60, end: c + 1.12, rush: 2.3, drag: 2.0 }, adv = clamp(this.dist() - this.F.clash - (def.reach || 0), 0, .85), i = D8.indexOf(def.cut);
     this.atk = { def, name, done: false, need: def.thrust ? 0 : -i * Math.PI / 4 }; n.vel2.set(0, 0, 0); if (def.thrust) n.begin('thrust', { T, adv }); else n.begin('cut', { angle: i * Math.PI / 4, power: 1, heavy: false, T, adv }); this.atk.A = n.act; n.act.meets = true; this.count++; this.tell('wind', { k: this.atk }); return this.atk;
   }
   /** the way his blade travels, in the world */
@@ -69,7 +70,7 @@ export class Duel {
   /** the exact touch: after both bodies are posed, what is still missing between the two blades is shared out. true: pose them once more */
   close(i = 0) {
     const k = this.kiss; if (!k || this.t - k.t > .02) return false; const { H, N, h, n } = this, Y = (f, s) => V3(0, s, 0).applyQuaternion(f.q.sword).add(f.p.sword);
-    if (k.shield || k.body) { const hero = k.by === h, f = hero ? H : N, c = hero ? h : n, w = hero ? [Y(H, .16), Y(H, .88)] : [Y(N, .45), Y(N, 1.14)], m = k.shield ? this.disc(...w) : nearest(...w, k.body, k.body.clone().add(V3(0, 1e-3, 0))), p = k.shield ? m.q : k.body, d = p.clone().sub(m.p); if (d.length() < .004) return false;
+    if (k.shield || k.body) { const hero = k.by === h, f = hero ? H : N, c = hero ? h : n, w = hero ? [Y(H, .16), Y(H, .88)] : [Y(N, k.tip ? 1.12 : k.shield ? .45 : .98), Y(N, 1.14)], m = k.shield ? this.disc(...w) : nearest(...w, k.body, k.body.clone().add(V3(0, 1e-3, 0))), p = k.shield ? m.q : k.body, d = p.clone().sub(m.p); if (d.length() < .004) return false;
       // first the blade is turned in the hands towards the point, only the rest is reached for with the arms
       if (i < 2) { const g = Y(f, 0), a = Y(f, 1).sub(g).normalize(), b = p.clone().sub(g).normalize(), r = Qt().setFromUnitVectors(a, b), x = 2 * Math.acos(clamp(r.w, -1, 1)); if (x > .012) { c.lean.premultiply(Qt().slerp(r, Math.min(1, (i ? .25 : .62) / x))); return true; } } if (k.shield) { h.lfix.addScaledVector(d, -.5); d.multiplyScalar(.5); } c.bind = d.clampLength(0, .16); return true; }
     const m = nearest(Y(N, .5 * 1.16), Y(N, 1.14), Y(H, .22), Y(H, .80)), d = m.q.clone().sub(m.p); if (d.length() < .003) return false; n.bind = d.clone().multiplyScalar(.5).clampLength(0, .16); h.bind = d.multiplyScalar(-.5).clampLength(0, .16); return true; }
@@ -119,8 +120,8 @@ export class Duel {
   shield(tn) { const { h, n, H } = this, S = n.steelAt(tn), face = V3(0, 0, 1).applyQuaternion(H.q.buckler), c = H.p.buckler.clone().addScaledVector(face, .05), [a, b] = this.part(S, n, .45, .95), m = nearest(a, b, c, c.clone().addScaledVector(face, .001)), d = c.clone().sub(m.p); n.fix.copy(d).multiplyScalar(.62).clampLength(0, .12); h.lfix.copy(d).multiplyScalar(-.38).clampLength(0, .18); return { p: m.p.clone().add(n.fix), d }; }
   /** first moment, from the contact pose on, at which a blade reaches a body, and the push that makes it land on the surface */
   body(c, foe, A, aim = 0) {
-    const o = foe.ctl, p = foe.p, k = foe.name === 'noon' ? 1.12 : 1, side = V3(1, 0, 0).applyAxisAngle(UP, o.yaw), lo = p.pelvis.clone(), hi = p.neck_01.clone().addScaledVector(side, aim || 0), R = .150 * k; let best = null; for (let t = Math.max(A.t, A.T.contact - .035); t <= A.T.follow; t += 1 / 240) { const S = c.steelAt(t), m = nearest(S.a, S.b, lo, hi), g = m.p.distanceTo(m.q) - R; if (!best || g < best.g) best = { g, t, m }; if (g <= 0) break; }
-    const n = best.m.p.clone().sub(best.m.q); if (n.lengthSq() < 1e-6) n.copy(o.foe.pos).sub(o.pos); n.y *= .5; const f = c.pos.clone().sub(o.pos).setY(0).normalize(); if (n.dot(f) < 0) n.copy(f); n.normalize(); const want = best.m.q.clone().addScaledVector(n, R), d = want.clone().sub(best.m.p); this.lure = { c, d: d.clampLength(0, .10), t: best.t }; return { t: Math.max(best.t, A.t + .008), p: want, n };
+    const o = foe.ctl, p = foe.p, k = foe.name === 'noon' ? 1.12 : 1, side = V3(1, 0, 0).applyAxisAngle(UP, o.yaw), lo = p.pelvis.clone(), hi = p.neck_01.clone().addScaledVector(side, aim || 0), R = .150 * k; let best = null; for (let t = Math.max(A.t, A.T.contact - .035); t <= A.T.follow; t += 1 / 240) { const S = c.steelAt(t), m = nearest(A.type === 'thrust' ? S.b.clone().lerp(S.a, .02) : c === this.n ? S.b.clone().lerp(S.a, .16) : S.a, S.b, lo, hi), g = m.p.distanceTo(m.q) - R; if (!best || g < best.g) best = { g, t, m }; if (g <= (A.type === 'thrust' ? .07 : 0)) break; }
+    const n = best.m.p.clone().sub(best.m.q); if (n.lengthSq() < 1e-6) n.copy(o.foe.pos).sub(o.pos); n.y *= .5; const f = c.pos.clone().sub(o.pos).setY(0).normalize(); if (n.dot(f) < 0 || A.type === 'thrust') n.copy(f); n.normalize(); const want = best.m.q.clone().addScaledVector(n, R), d = want.clone().sub(best.m.p); this.lure = { c, d: d.clampLength(0, c === this.n ? .20 : .10), t: best.t }; return { t: Math.max(best.t, A.t + .008), p: want, n };
   }
   /** before contact the corrections grow in, afterwards they fade */
   lead(dt) {
