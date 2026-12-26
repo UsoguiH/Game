@@ -142,3 +142,34 @@ Every cut was looked at as a strip of frames from the front and from the game ca
 - The hero is still dark from behind against the sun.
 - From the game camera the hero's body hides the blade in the first part of the up-right and down-left cuts.
 - Sound was built and connected but never heard; speed was never measured on a real graphics card or phone.
+
+# Phase 3: the exchange
+
+Every attack was measured against every answer (59 cases), looked at from the game camera on a wide and on a tall screen, and played by simple bots.
+
+## Found and fixed
+1. Blades were up to 50 cm apart at contact, because they were meant to meet when Noon's blade already pointed at the man. They now meet earlier on the arc; parrying blades touch within 2 mm.
+2. Sparks were drawn facing away from the camera and could not be seen; the flash burned out the ground.
+3. At close range, and in portrait, the hero hid Noon's weapon. The share of the blade that is hidden during a wind-up was measured and the camera moved: at most 6 percent on a wide screen; on a tall one 16 percent in the rising cut, 10 in the turning cut and 4 or less in the others.
+4. A blow on the buckler folded Noon's arm into his own shoulder and turned the forearm over. The blade now lies across the buckler.
+5. Noon's left wrist bent back up to 178 degrees; in his attacks it now stays under 110.
+6. The thrust came out behind the hero, and the light trail of a cut was drawn on through his body.
+7. In the second duel Noon never attacked, because his feet were still locked from his fall.
+8. Random swiping won one duel in three. A blade that has just been swung can no longer parry cleanly: random swiping then lost 20 of 20.
+9. Sparks started up to 19 cm away from the blades, because their place was worked out before the last correction of the arms. They now wait for it: within 2 mm of both blades in every parry and every cut into his guard, and within 10 mm of the blade on the buckler, at 24 to 144 frames per second.
+10. At 30 frames per second that last correction could be skipped altogether. It no longer depends on the frame rate.
+
+## Measured
+- Bots: perfect parry, plain parry and stepping won all duels; a player with human errors won 3 of 4 and ran out of time in one. Doing nothing, guarding only, answering wrongly, attacking only and random swiping lost all.
+- Parry windows agree to within 10 ms at 30, 60, 144 and uneven frames per second. Planted feet slide 0.0 mm. Memory is flat over 105 seconds of fighting.
+- Sound: 13 kinds, 3 to 6 variations each, peaks below full scale. The posture break and the last blow lie low and will be weaker on a phone speaker.
+
+## Still weak
+- When Noon blocks a falling cut his left forearm still turns over quickly in one frame; in the fall his right wrist reaches 137 degrees and the blade brushes his own shoulder by 2 cm.
+- After a perfect parry Noon's front foot reaches 3 to 5 cm short of its place for a moment.
+- In a parry from the game camera the crossing of the blades is often behind the hero's head; sparks and light show it, the steel itself less.
+- After a blocked cut the hero's cape stands up above his head for about half a second.
+- A level cut that catches a hero who steps the wrong way shows its scraps about 8 cm from the blade.
+- The hero is dark from behind against the sun.
+- The cracking of the buckler and the last blow have 3 sound variations, not 6.
+- Nobody has heard the sound, and speed was never measured on a real graphics card or phone.

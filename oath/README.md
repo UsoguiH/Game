@@ -1,6 +1,6 @@
 # Oath of the Seventh Wind
 
-A one-on-one sword duel for the browser. This is **Phase 2, the swing**: the hero cuts, steps, guards and parries in Arena 1 (the Red Wadi). The opponent stands in guard and follows on foot; he does not attack and cannot be hit yet.
+A one-on-one sword duel for the browser. This is **Phase 3, the exchange**: Noon attacks in Arena 1 (the Red Wadi) and the player parries, steps, guards, breaks his posture and strikes. There is no introduction, teaching or second phase of the opponent yet; after a duel it simply begins again.
 
 ## Run
 
@@ -14,11 +14,19 @@ A one-on-one sword duel for the browser. This is **Phase 2, the swing**: the her
 | Heavy cut | hold still for half a second, then swipe | the same, or Shift and drag |
 | Sidestep | tap the left or right edge | A / D or the arrows, or click an edge |
 | Guard | second finger, or hold low in the middle | Space |
-| Parry pose | swipe while guarding | drag while holding Space |
+| Parry | swipe against the incoming blade, from the opposite side, as it arrives | drag against it (also while holding Space) |
 
 An action asked for a little too early is kept for 120 ms.
 
-F1, or a tap with four fingers, opens the hidden panel: slow motion, a player for every hero move with its timing, quality, camera, tone curve, exposure, dust, wetness, snow and damage on the armour, haze, switches for the main effects, and three test motions for the hero (idle, cut, block). `?q=high|medium|low` forces a quality level.
+## How an exchange is decided
+
+- **Parry**: a swipe within 45 degrees of the direct answer, in the last 180 ms before the blades meet. In the last 70 ms it is a **perfect parry**: far more posture taken, slow motion and one mark of breath. Too early, or with a blade swung less than half a second ago, it only softens the blow. A thrust is beaten to either side.
+- **Step**: avoids falling cuts and thrusts. Level cuts reach whoever steps the wrong way.
+- **Guard**: always holds, but the buckler dents and in the end breaks for the rest of the duel.
+- When Noon's posture breaks he stands open for 2.5 seconds. Cuts from changing directions do more than the same cut again. He recovers sooner if the player waits.
+- Outcomes come from the data of the attack and the time of the input, in fixed steps of 1/120 s; the bodies are then led so that the steel meets at one point.
+
+F1, or a tap with four fingers, opens the hidden panel: slow motion, a player for every hero move and every attack of Noon with its timing, a bar that shows the parry windows, an assist line, a switch for Noon's thinking, quality, camera, tone curve, exposure, dust, wetness, snow and damage on the armour, haze, switches for the main effects, and three test motions for the hero (idle, cut, block). `?q=high|medium|low` forces a quality level.
 
 ## Layout
 
@@ -31,7 +39,9 @@ F1, or a tap with four fingers, opens the hidden panel: slow motion, a player fo
 | `src/fighter.js`, `cast.js`, `cloth.js` | skinning, pose solver, the two fighters, cloth |
 | `src/poses.js` | the key poses of all cuts, parries, guard and charge |
 | `src/motion.js` | joins the poses: timing chain from hip to blade, way of the steel round the body, elbow and wrist planning, feet that hold the ground |
-| `src/input.js`, `sound.js` | swipe, mouse and keys; sound made from the speed of the blade |
+| `src/duel.js` | the referee, Noon's decisions, and the point where steel meets steel or body |
+| `src/impact.js`, `hud.js` | sparks, scraps, contact light, the falling buckler; the thin display |
+| `src/input.js`, `sound.js` | swipe, mouse and keys; all sound is synthesised, from the speed of the blades and models of struck metal |
 | `src/moves.js` | plays the motion clips |
 | `tools/rig.py` | the 65-joint skeleton of both fighters, and packing of the clips |
 | `tools/` | offline: models and bakes the fighters (Blender as a Python module), the arena and its light (Embree), packs textures, builds the page |
