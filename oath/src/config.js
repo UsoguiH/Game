@@ -1,9 +1,9 @@
 // Every tunable value lives here.
 export const CFG = {
   quality: {
-    high:   { scale: 1.0,  shadow: 4096, fshadow: 2048, blocker: 9, pcf: 14, vol: 18, volScale: .5,  ao: 3, dof: 26, mb: 8, grass: 1.0,  stones: 1.0, contact: 12, pixelRatio: 2 },
-    medium: { scale: 1.0, shadow: 2048, fshadow: 1536, blocker: 6, pcf: 9,  vol: 10, volScale: .34, ao: 2, dof: 16, mb: 5, grass: .65, stones: .7, contact: 8, pixelRatio: 1.5 },
-    low:    { scale: .72, shadow: 1024, fshadow: 1024, blocker: 4, pcf: 5,  vol: 6,  volScale: .25, ao: 1, dof: 0,  mb: 0, grass: .35, stones: .45, contact: 5, pixelRatio: 1.5 },
+    high:   { scale: 1.0, mirror: 0.5,  shadow: 4096, fshadow: 2048, blocker: 9, pcf: 14, vol: 18, volScale: .5,  ao: 3, dof: 26, mb: 8, grass: 1.0,  stones: 1.0, contact: 12, pixelRatio: 2 },
+    medium: { scale: 1.0, mirror: 0.4, shadow: 2048, fshadow: 1536, blocker: 6, pcf: 9,  vol: 10, volScale: .34, ao: 2, dof: 16, mb: 5, grass: .65, stones: .7, contact: 8, pixelRatio: 1.5 },
+    low:    { scale: .72, mirror: 0.35, shadow: 1024, fshadow: 1024, blocker: 4, pcf: 5,  vol: 6,  volScale: .25, ao: 1, dof: 0,  mb: 0, grass: .35, stones: .45, contact: 5, pixelRatio: 1.5 },
   },
   arena1: {
     exposure: .92, tone: 'aces', white: [.93, 1.0, 1.24],
@@ -14,6 +14,15 @@ export const CFG = {
     grade: { shadowTint: [.950, .995, 1.085], highTint: [1.03, 1.0, .955], sat: 1.04, contrast: 1.13, vignette: .26, grain: .022, sharpen: .30, lift: .0 },
     dof: { focusOn: 'noon', aperture: .0013, far: 1.6, max: 9, close: .011 },
     wind: { dir: [.86, 0, .51], speed: 5.2, gust: .75 },
+  },
+  // the Glass Sea. sunCol: light of the low sun; floor: salt under the water; fresnel: how much of a mirror it is seen from above, and how fast it becomes one; mist: colour of water in the air; soil: how dusty the clothes are
+  arena3: {
+    exposure: 1.0, tone: 'aces', white: [.97, 1.0, 1.07], env: 1.0, bounce: 1.1, fill: 1.15, sunAngle: .012, heat: .15, soil: .16, sunCol: [5.4, 2.15, .74], floor: [.36, .35, .34], fresnel: [.16, 2.8], mist: [.40, .42, .46], bolt: [2.6, 3.5, 5.2],
+    fog: { density: .0003, height: 12, dust: .0035, dustHeight: .6, sky: [.20, .22, .27], sun: [1.6, .72, .30], g: .76, start: 20 }, shaft: .3,
+    bloom: { threshold: 2.4, knee: 1.2, strength: .07 },
+    grade: { shadowTint: [.93, 1.0, 1.10], highTint: [1.04, 1.0, .94], sat: 1.05, contrast: 1.12, vignette: .28, grain: .022, sharpen: .30, lift: .0 },
+    dof: { focusOn: 'noon', aperture: .0013, far: 1.6, max: 9, close: .011 },
+    wind: { dir: [-.985, 0, -.17], speed: 4, gust: .75 },
   },
   // light and weather. el: height of the sun in degrees; sun, sky, amb: colour of sunlight, sky and reflected light against high noon; wind: m/s
   moods: {
@@ -107,4 +116,48 @@ export const CFG = {
   story: { dist: 5.2, fallen: 1.6, beaten: 3.1 },
   swipe: { start: .038, minPx: 18, speed: .45, window: 130, tapPx: 12, tapTime: .26, edge: .27, low: .72, long: .42 },          // shares of the shorter side of the screen
   duel: { hero: [0.05, 0, 1.55], noon: [-0.10, 0, -1.75] },
+  // after the ending everything is met once more: quicker, and in other weather
+  again: { wind: .90, rest: .62, moods: { wadi: { noon: 'gold', low: 'storm' }, sea: { noon: 'storm', low: 'gold' } } },
+  // the places. over: what is different there
+  worlds: {
+    wadi: { arena: 'arena1', files: [], over: {} },
+    sea: { arena: 'arena3', files: ['assets/sea.webp', 'assets/seb.webp', 'assets/sea.json', 'assets/master.json', 'assets/master.bin', 'assets/master_c.webp', 'assets/master_n.webp', 'assets/master_o.webp'], over: {
+      // chop: how rough the skin of the water is; rain: 0..1; disc: height of the sun's disc above the horizon; glow: its brightness; mix: 0 sunset storm .. 1 morning; bolt: seconds between two flashes, least and most
+      moods: {
+        title:  { el: 5.0, sun: [1, 1, 1], sky: [1, 1, 1], amb: [1, 1, 1], fogSky: [.20, .22, .27], fogSun: [1.6, .72, .30], fog: 1, dust: .6, exp: 1, wind: 2.6, gust: .6, mix: 0, chop: .22, rain: 0, disc: .014, glow: 1, bolt: [11, 19] },
+        noon:   { el: 4.8, sun: [1, 1, 1], sky: [1, 1, 1], amb: [1, 1, 1], fogSky: [.20, .22, .27], fogSun: [1.6, .72, .30], fog: 1, dust: .7, exp: 1, wind: 3.0, gust: .7, mix: 0, chop: .35, rain: 0, disc: .012, glow: 1, bolt: [9, 16] },
+        low:    { el: 4.2, sun: [1, .90, .80], sky: [.93, .92, .94], amb: [.96, .95, .97], fogSky: [.19, .21, .27], fogSun: [1.6, .66, .26], fog: 1.1, dust: 1, exp: 1.03, wind: 4.4, gust: .8, mix: 0, chop: .55, rain: 0, disc: .008, glow: .95, bolt: [8, 14] },
+        storm:  { el: 4.0, sun: [.84, .70, .58], sky: [.52, .58, .68], amb: [.70, .77, .88], fogSky: [.17, .20, .26], fogSun: [1.35, .55, .22], fog: 1.5, dust: 1.8, exp: 1.12, wind: 9.0, gust: .9, mix: 0, chop: 1.25, rain: .85, disc: .004, glow: .8, bolt: [4.5, 8.5] },
+        gold:   { el: 3.6, sun: [1.02, .70, .42], sky: [.86, .74, .70], amb: [.86, .82, .84], fogSky: [.19, .19, .23], fogSun: [1.7, .60, .20], fog: 1.2, dust: 1.2, exp: 1.12, wind: 6.5, gust: .9, mix: 0, chop: .85, rain: .32, disc: .001, glow: 1.15, bolt: [6, 10] },
+        healed: { el: 11, sun: [.92, 1.55, 2.6], sky: [1.0, 1.0, 1.0], amb: [1, 1, 1], fogSky: [.36, .42, .52], fogSun: [1.1, .92, .72], fog: .8, dust: .25, exp: 1.0, wind: 1.2, gust: .4, mix: 1, chop: .10, rain: 0, disc: .10, glow: .12, bolt: [1e9, 1e9] },
+        buried: { el: 3.6, sun: [.55, .40, .32], sky: [.56, .60, .70], amb: [.62, .68, .78], fogSky: [.15, .18, .24], fogSun: [.9, .38, .18], fog: 2.2, dust: 3.0, exp: 1.10, wind: 9.5, gust: .8, mix: 0, chop: 1.3, rain: 1, disc: .010, glow: .5, bolt: [5, 9] },
+        dawn:   { el: 7, sun: [.50, .80, 1.35], sky: [.56, .60, .72], amb: [.58, .62, .74], fogSky: [.26, .30, .38], fogSun: [.80, .62, .50], fog: 1.1, dust: .5, exp: 1.25, wind: 1.5, gust: .5, mix: .72, chop: .16, rain: 0, disc: .02, glow: .3, bolt: [14, 24] },
+      },
+      shrine: { x: -5.2, z: 3.4, yaw: 2.25 },
+      // the old master. The spear is held at its middle: grip: right fist from the foot of the shaft half; rear: how far behind it the left hand holds
+      noon: {
+        buffer: .12, blade: .98, steel: [.10, .97], rod: [-.78, .97], second: .37, turn: 2.0, walk: .80, lunge: .24, draw: .05,
+        cut: { peak: .62, contact: .82, follow: .99, settle: 1.13, cancel: 1.40, end: 1.90, rush: 2.3, drag: 2.0 }, heavy: { peak: .62, contact: .82, follow: .99, settle: 1.13, cancel: 1.40, end: 1.90, rush: 2.3, drag: 2.0 },
+        chain: { weight: .062, hip: .054, chest: .030, shoulder: .014, wrist: .034 }, charge: { show: .2, draw: .4, full: .6 }, guard: { in: .15, out: .35 }, parry: { meet: .11, beat: .055, hold: .25, cancel: .30, end: .70 }, step: { dur: .42, dist: .95 },
+        feet: { reach: .12, turn: .28, rest: .040, wait: .45, dur: .29, lift: .05 },
+      },
+      fight: { start: 3.5, far: 2.90, near: 2.45, clash: 1.98, body: 1.60, closest: 1.70 },
+      attacks: { up: { wind: .72, dmg: 25 }, left: { wind: .68, dmg: 21 }, right: { wind: .64, dmg: 21 } },
+      // a name with ~ is a feint: the blow begins like the real one, but the blade never flashes and the front foot stays where it is; the next one in the list is real
+      chains: [['left', 'right'], ['right', 'up'], ['left', 'right', 'up'], ['up', 'right', 'left']], feints: [['left~', 'right'], ['right~', 'left'], ['up~', 'left'], ['up~', 'right']],
+      phases: { at: 50, gap: 3.3, 1: { wind: 1, least: .50, rest: .85, chain: .34, feint: .16, pace: [1, 1.22] }, 2: { wind: .88, least: .50, rest: .46, chain: .52, feint: .24, pace: [.92, 1.30], step: .55, wall: .5 } },
+      shots: {
+        title:  { d: 40, lin: true, p: ['h', 1.35, .72, -2.55], q: ['h', 1.15, .80, -2.85], l: ['m', .55, 1.20, 2.6], f: 40, ap: .003, focus: ['h', 0, 1.3, 0], tp: ['h', .85, .8, -3.1], tq: ['h', .7, .85, -3.3], tl: ['m', .2, 1.7, 2.6], tf: 52 },
+        reveal: { d: 3.9, p: ['h', 1.35, .72, -2.55], q: ['h', 1.05, 1.36, -2.45], l: ['m', .55, 1.20, 2.6], m: ['n', -.35, 1.15, 0], f: [40, 37], ap: .003, focus: ['n', 0, 1.4, 0], tp: ['h', .85, .8, -3.1], tq: ['h', .95, 1.55, -2.8], tl: ['m', .2, 1.7, 2.6], tm: ['n', -.2, 1.1, 0], tf: [52, 47] },
+        walk1:  { d: 7.5, lin: true, p: ['h', 7.5, .42, 2.4], q: ['h', 7.2, .42, 2.0], l: ['h', 0, 1.05, .9], f: 30, ap: .002, focus: ['h', 0, 1, 0], tp: ['h', 7.5, .42, 2.4], tq: ['h', 7.2, .42, 2.0], tl: ['h', 0, 1.3, .3], tf: 40 },
+        walk2:  { d: 9, lin: true, p: ['h', 1.2, .55, -3.6], q: ['h', 1.05, .62, -3.2], l: ['h', .35, 1.5, 4], f: 40, ap: .002, focus: ['h', 0, 1.3, 0], tp: ['h', .8, .6, -4.2], tq: ['h', .7, .65, -3.8], tl: ['h', .15, 1.7, 4], tf: 54 },
+        winds:  { d: 13, p: ['m', 2.4, .55, -5.6], q: ['m', -1.6, .75, -6.8], l: ['m', 0, 1.5, .4], m: ['m', 0, 2.3, .4], f: 46, ap: .0012, focus: ['m', 0, 1, 0], tp: ['m', 1.8, .7, -7.4], tq: ['m', -1.2, .9, -8.4], tl: ['m', 0, 1.9, .3], tm: ['m', 0, 3.0, .3], tf: 58 },
+        sky:    { d: 17, p: ['m', -1.6, .75, -6.8], q: ['m', -2.4, 3.6, -13], l: ['m', 0, 2.3, .4], m: ['m', 0, 4.6, 8], f: 48, ap: .0008, focus: ['m', 0, 1, 0], tp: ['m', -1.2, .9, -8.4], tq: ['m', -1.6, 4.2, -16], tl: ['m', 0, 3.0, .3], tm: ['m', 0, 5.6, 8], tf: 60 },
+      },
+      story: { dist: 6.0, fallen: 1.6, beaten: 3.4 },
+      duel: { hero: [0, 0, 1.6], noon: [0, 0, -1.7] },
+    } },
+  },
 };
+// what a place leaves unsaid is taken from the common part, one level deep
+for (const w of Object.values(CFG.worlds)) for (const [k, v] of Object.entries(w.over)) if (['fight', 'shots', 'phases', 'attacks', 'story'].includes(k)) w.over[k] = k === 'attacks' ? Object.fromEntries(Object.entries(CFG.attacks).map(([n, a]) => [n, { ...a, ...v[n] }])) : { ...CFG[k], ...v };

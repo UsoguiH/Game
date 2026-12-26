@@ -4,7 +4,8 @@ T0 = time.time(); SIZE = int(os.environ.get('SIZE', 2048)); OUT = os.environ.get
 def wbody(p):
     d, i = kdV.query(p, k=8); w = 1 / (d + .006) ** 2; w /= w.sum(1, keepdims=True); return (WBi[i] * w[..., None]).sum(1)
 def spec(w, p):
-    if w == 'body': return wbody(p)
+    if callable(w): return w(p)
+    if isinstance(w, str) and w == 'body': return wbody(p)
     if isinstance(w, tuple) and w[0] == 'at': return wbody(w[1])
     M = np.zeros((len(p), len(BN)))
     if isinstance(w, str) and w.startswith('wrist'):          # forearm armour turns half-way with the hand

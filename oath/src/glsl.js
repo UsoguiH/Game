@@ -5,8 +5,9 @@ export const G = {   // global uniforms, shared by reference
   uTime: { value: 0 }, uFrame: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   uSA: { value: null }, uSF: { value: null }, uSAm: { value: new THREE.Matrix4() }, uSFm: { value: new THREE.Matrix4() }, uSAp: { value: new THREE.Vector4(1, 1, 1, 0) }, uSFp: { value: new THREE.Vector4(1, 1, 1, 0) }, uPen: { value: .012 },
   uCliff: { value: null }, uCliffHalf: { value: 15 }, uCapture: { value: 0 }, uWind: { value: new THREE.Vector4(1, 0, 0, 1) }, uWay: { value: 0 }, uAmb: { value: new THREE.Vector3(1, 1, 1) }, uCover: { value: new THREE.Vector3(.80, .84, .90) }, uFogSky: { value: new THREE.Vector3() }, uFogSun: { value: new THREE.Vector3() }, uDustK: { value: 1 }, uSkyT: { value: new THREE.Vector3(1, 1, 1) }, uVPc: { value: new THREE.Matrix4() }, uVPp: { value: new THREE.Matrix4() }, uBounce: { value: 1 },
-  uGuard: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uDetail: { value: null }, uState: { value: null }, uStateHalf: { value: 8 },
+  uGuard: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uRoom: { value: 1 }, uBoltD: { value: new THREE.Vector3(0, 1, 0) }, uBoltC: { value: new THREE.Color(0, 0, 0) }, uBolt: { value: 0 }, uDetail: { value: null }, uState: { value: null }, uStateHalf: { value: 8 },
 };
+for (const k in G) G[k].shared = true;
 export const Q = { blocker: 9, pcf: 14 };
 export const NOISE = /* glsl */`
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -16,7 +17,7 @@ float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(m
 float fbm2(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn2(p); p=p*2.03+17.1; a*=.5; } return s; }
 `;
 export const SHADOW = () => /* glsl */`
-uniform sampler2D uSA,uSF,uCliff; uniform mat4 uSAm,uSFm; uniform vec4 uSAp,uSFp; uniform float uPen,uFrame,uCliffHalf; uniform vec3 uSun;
+uniform sampler2D uSA,uSF,uCliff; uniform mat4 uSAm,uSFm; uniform vec4 uSAp,uSFp; uniform float uPen,uFrame,uCliffHalf,uBolt; uniform vec3 uSun,uBoltD; uniform vec3 uBoltC;
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p+5.588238*mod(uFrame,64.),vec2(.06711056,.00583715)))); }
 vec2 vogel(int i,int n,float ph){ float r=sqrt((float(i)+.5)/float(n)),t=float(i)*2.39996323+ph; return r*vec2(cos(t),sin(t)); }
 // p: xy = 1/world extent of the map, z = depth range in metres, w = texel in metres
@@ -32,12 +33,14 @@ float cliffSun(vec3 w){ vec2 q=(w-uSun*(w.y/uSun.y)).xz/uCliffHalf*.5+.5; return
 float sunShadow(vec3 w,vec3 n,vec2 fc,float self){
   float ph=ign(fc)*6.2831853, k=clamp(1.-dot(n,uSun),0.,1.);
   vec3 a=(uSAm*vec4(w+n*uSAp.w*(1.2+2.*k),1.)).xyz, f=(uSFm*vec4(w+n*(uSFp.w*(1.+2.*k)+.0015*self),1.)).xyz;
-  float s=pcss(uSA,a,uSAp,ph,uSAp.w*2.+.004); if(s>.003) s*=pcss(uSF,f,uSFp,ph,uSFp.w*1.5+.0022*self); return s; }
+  float s=uBolt>0.?1.:pcss(uSA,a,uSAp,ph,uSAp.w*2.+.004); if(s>.003) s*=pcss(uSF,f,uSFp,ph,uSFp.w*1.5+.0022*self); return s; }
+// while lightning stands in the sky the wide map, empty on the open sea, holds the shadows it throws
+float boltShadow(vec3 w,vec3 n,vec2 fc){ vec3 a=(uSAm*vec4(w+n*uSAp.w*2.,1.)).xyz; return pcss(uSA,a,uSAp,ign(fc)*6.2831853,uSAp.w*2.+.004); }
 `;
 const PARS = () => /* glsl */`
 layout(location=1) out highp vec4 gInd; layout(location=2) out highp vec4 gAux;
 varying vec3 vW; varying vec4 vCc; varying vec4 vCp;
-uniform vec3 uSunCol,uAmb,uCover; uniform float uTime,uCapture,uBounce,uWay; uniform vec4 uWind;
+uniform vec3 uSunCol,uAmb,uCover; uniform float uTime,uCapture,uBounce,uWay,uRoom; uniform vec4 uWind;
 ${NOISE}${SHADOW()}
 #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
 #define HAS_REFL
@@ -59,6 +62,7 @@ float sunVis=oSun*sunShadow(vW,oGeoN,gl_FragCoord.xy,oSelf);
 directLight.direction=sunV; directLight.color=uSunCol*sunVis; directLight.visible=true;
 vec3 spec0=reflectedLight.directSpecular;
 RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+if(uBolt>0.){ directLight.direction=normalize((viewMatrix*vec4(uBoltD,0.)).xyz); directLight.color=uBoltC*uBolt*boltShadow(vW,oGeoN,gl_FragCoord.xy); RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); directLight.direction=sunV; directLight.color=uSunCol*sunVis; }
 if(isAn){   // steel ground across the blade: the highlight stretches along it
   aT=normalize(aT-normal*dot(aT,normal)); vec3 aB=cross(normal,aT), H=normalize(sunV+geometryViewDir); float al=pow2(material.roughness), at=min(1.,al*2.6+.05), ab=max(.05,al*.8), nl=saturate(dot(normal,sunV)), nv=saturate(dot(normal,geometryViewDir)), nh=saturate(dot(normal,H)); float e=pow2(dot(aT,H)/at)+pow2(dot(aB,H)/ab)+nh*nh;
   reflectedLight.directSpecular=spec0+directLight.color*nl*F_Schlick(material.specularColor,1.,saturate(dot(geometryViewDir,H)))*V_GGX_SmithCorrelated(al,nl,nv)*min(7.,RECIPROCAL_PI/(at*ab*e*e));
@@ -69,8 +73,8 @@ float fz=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.2); reflected
 oE*=uAmb; vec3 irradiance=oE*uBounce*vec3(.96,1.01,1.16), iblIrradiance=vec3(0.), radiance=vec3(0.), clearcoatRadiance=vec3(0.);
 #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
  { // box projection: the reflection depends on where in the gorge this point stands
-  vec3 rv=inverseTransformDirection(normalize(mix(reflect(-geometryViewDir,aN),aN,pow2(material.roughness))),viewMatrix), iv=1./(rv+vec3(1e-5)), tb=max((vec3(15.,26.,14.)-vW)*iv,(vec3(-15.,0.,-22.)-vW)*iv); vec3 bp=vW+rv*min(min(tb.x,tb.y),tb.z)-vec3(0.,1.25,0.);
-  radiance=textureCubeUV(envMap,envMapRotation*normalize(bp),material.roughness).rgb*envMapIntensity*oSpec*uAmb; } radiance=mix(vec3(dot(radiance,vec3(.25,.6,.15)))*vec3(1.04,1.,.95),radiance,isAn?.45:.80); if(isAn) radiance*=.72;
+  vec3 rv=inverseTransformDirection(normalize(mix(reflect(-geometryViewDir,aN),aN,pow2(material.roughness))),viewMatrix), iv=1./(rv+vec3(1e-5)), tb=max((vec3(15.,26.,14.)-vW)*iv,(vec3(-15.,0.,-22.)-vW)*iv); vec3 bp=uRoom>.5?vW+rv*min(min(tb.x,tb.y),tb.z)-vec3(0.,1.25,0.):rv;
+  radiance=textureCubeUV(envMap,envMapRotation*normalize(bp),material.roughness).rgb*envMapIntensity*oSpec*uAmb; } radiance=mix(vec3(dot(radiance,vec3(.25,.6,.15)))*vec3(1.04,1.,.95),radiance,uRoom<.5?1.:isAn?.45:.80); if(isAn) radiance*=.72;
 #endif
 RE_IndirectDiffuse(irradiance,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 RE_IndirectSpecular(radiance,iblIrradiance,clearcoatRadiance,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
@@ -87,7 +91,7 @@ gAux=vec4(vCc.xy/vCc.w-vCp.xy/vCp.w,1.,sunVis);
 `;
 /** hooks: vpars, vpos (may change `transformed`, `objectNormal`; may set prevT), fpars, surf */
 export function patch(mat, h = {}, uniforms = {}) {
-  mat.defines = Object.assign(mat.defines || {}, h.dynamic ? { DYNAMIC: '' } : {}); mat.fog = false; mat.dithering = false;
+  mat.defines = Object.assign(mat.defines || {}, h.dynamic ? { DYNAMIC: '' } : {}); mat.fog = false; mat.dithering = false; mat.userData.un = uniforms;
   const key = h.key || Math.random().toString(36); mat.customProgramCacheKey = () => key + Q.blocker + '_' + Q.pcf;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, uniforms);

@@ -28,11 +28,12 @@ export class Post {
           float ex=den*dt; s+=T*v*ex; T*=exp(-ex); }
         gl_FragColor=vec4(s,T,min(lin(d),200.),1.); }`, { uKick: U([0, 1, 2, 3].map(() => new THREE.Vector4(0, -9, 0, 0))) }, true);
     this.comp = M(`${RECON} ${NOISE} uniform sampler2D tC,tI,tX,tAO,tV; uniform vec2 uRes; uniform float uTime,uFrame,uShaft,uFog,uAOk; uniform vec3 uSun,uSunCol,uFogSky,uFogSun; uniform mat4 uVP; ${IGN}
-      void main(){ float d0=texture2D(tDepth,vUv).r; vec2 uv=vUv; float zl=lin(d0); float hz=smoothstep(16.,55.,zl)*(d0<1.?1.:.0); if(hz>0.) { vec2 q=vUv*vec2(26.,60.); uv+=hz*.0011*vec2(vn2(q+vec2(0.,-uTime*2.6))-.5,vn2(q*1.3+vec2(9.,-uTime*3.4))-.5); }
+      void main(){ float d0=texture2D(tDepth,vUv).r; vec2 uv=vUv; float zl=lin(d0); float hz=${(c.heat ?? 1).toFixed(2)}*smoothstep(16.,55.,zl)*(d0<1.?1.:.0); if(hz>0.) { vec2 q=vUv*vec2(26.,60.); uv+=hz*.0011*vec2(vn2(q+vec2(0.,-uTime*2.6))-.5,vn2(q*1.3+vec2(9.,-uTime*3.4))-.5); }
         float d=texture2D(tDepth,uv).r; vec3 w=wpos(uv,d), r=w-uCam; float D=length(r); r/=D; vec3 c=texture2D(tC,uv).rgb, i=texture2D(tI,uv).rgb; float cosS=dot(r,uSun);
         if(d<1.){ vec2 a=texture2D(tAO,uv).rg; float ao=mix(1.,a.r,uAOk); vec3 alb=clamp(i/(max(i.r,max(i.g,i.b))+1e-3),0.,1.); i*=mix(vec3(ao),vec3(1.),alb*.28*(1.-ao));
           float cs=1.; const int N=${q.contact}; float n=ign2(gl_FragCoord.xy,uFrame), len=.16+.014*D; vec3 o=w-r*.004*D*.3; if(D<14.) for(int k=0;k<N;k++){ float t=(float(k)+n)/float(N); t=t*t*len+.004; vec4 q=uVP*vec4(o+uSun*t,1.); vec2 u=q.xy/q.w*.5+.5; if(any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))) break; float z=lin(texture2D(tDepth,u).r), df=q.w-z; if(df>.006+.0015*D && df<.09){ cs=mix(.0,1.,smoothstep(.55,1.,float(k)/float(N))); break; } }
-          c=c*mix(1.,cs,.85*smoothstep(14.,9.,D))+i; }
+          if(texture2D(tX,uv).w<-.5) cs=1.; c=c*mix(1.,cs,.85*smoothstep(14.,9.,D))+i; }          // a mirror does not take shadows
+
         else c+=i;
         // aerial perspective: height fog, warm towards the sun, sky coloured away from it
         float g=${F.g.toFixed(3)}, pf=(1.-g*g)/pow(1.+g*g-2.*g*cosS,1.5)*.30; vec3 fc=mix(uFogSky,uFogSun,clamp(pf*.55,0.,1.))*(.72+.5*pf);

@@ -13,9 +13,12 @@ export class Arena {
     const [h, b, sky, rip, ...t] = await Promise.all([getJSON('assets/arena1.json', onp), gunzip('assets/arena1.bin', onp), tex('assets/sky.webp', {}, onp), T('ripple_m'), ...names.flatMap(n => [T(n + '_d', true), T(n + '_m')])]); A.t = {}; names.forEach((n, i) => { A.t[n] = [t[i * 2], t[i * 2 + 1]]; }); A.rip = rip; A.skyTex = sky; sky.wrapT = THREE.ClampToEdgeWrapping; A.h = h; A.b = b; A.cfg = cfg; A.q = q; A.build(); return A;
   }
   static count = 38;
+  /** from now on this is the place the light belongs to */
+  use() { G.uCliff.value = this.cliff; G.uCliffHalf.value = this.h.shadow[1]; G.uRoom.value = 1; G.uBolt.value = 0; }
+  dispose() { this.cliff.dispose(); }
   build() {
     const { h, b, t, q } = this, g = this.group = new THREE.Group(); this.near = []; this.cloths = []; this.sun = V3(...h.sun).normalize(); this.sunCol = h.sunColor; const V = (T, o, n) => new T(b.slice(o, o + n * T.BYTES_PER_ELEMENT));
-    const cl = new THREE.DataTexture(V(Uint8Array, h.shadowOff, h.shadow[0] ** 2), h.shadow[0], h.shadow[0], THREE.RedFormat); cl.minFilter = cl.magFilter = THREE.LinearFilter; cl.unpackAlignment = 1; cl.needsUpdate = true; G.uCliff.value = cl; G.uCliffHalf.value = h.shadow[1];
+    const cl = new THREE.DataTexture(V(Uint8Array, h.shadowOff, h.shadow[0] ** 2), h.shadow[0], h.shadow[0], THREE.RedFormat); cl.minFilter = cl.magFilter = THREE.LinearFilter; cl.unpackAlignment = 1; cl.needsUpdate = true; this.cliff = cl;
     this.mats = {}; const add = (geo, m, name, cast = true) => { const o = new THREE.Mesh(geo, m); o.name = name; o.frustumCulled = true; o.userData.depth = m.userData.depth || this.dm || (this.dm = depthMat({})); g.add(o); if (cast) this.near.push(o); return o; };
     this.boxes = []; for (const m of h.meshes) {
       const geo = new THREE.BufferGeometry(); let P; if (m.f) P = V(Float32Array, m.p, m.nv * 3); else { const u = V(Uint16Array, m.p, m.nv * 4); P = new Float32Array(m.nv * 3); for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = m.lo[k] + (m.hi[k] - m.lo[k]) * u[i * 4 + k] / 65535; }

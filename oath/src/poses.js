@@ -57,3 +57,32 @@ export const NOON = { two: true,
     lie: { grip: [-.10, .16, 1.02], dir: [.62, -.02, .78], edge: [.78, .06, -.62], body: { pel: [.0, .19, .30], hip: [1.36, -.10, .0], spine: [.04, .06, .0], head: [.0, 0, .0] } },
   },
 };
+
+// Seventh Wind. First the whole spear: the right hand leads at the middle of the shaft, the left holds 37 cm behind it. The poses give the right fist
+const wide = (c, w) => ({ ...c, ...w }), N = NOON.CUTS;
+export const SPEAR = { two: true,
+  CUTS: { ...N,
+    R: wide(N.R, { coil: [.20, 1.36, .30], hit: [-.10, 1.20, .48], follow: [-.40, 1.22, .24], th0: 112, th1: 70, liftc: .30 }),
+    L: wide(N.L, { coil: [-.36, 1.36, .14], hit: [-.06, 1.20, .48], follow: [.20, 1.20, .30], th0: 112, th1: 74, liftc: .30 }),
+    D: wide(N.D, { coil: [-.12, 1.74, .22], hit: [-.08, 1.22, .50], follow: [-.05, .98, .46], th0: 112, th1: 52 }),
+  },
+  THRUST: NOON.THRUST,
+  PARRIES: {
+    R:  { grip: [-.24, 1.20, .42], dir: [-.16, .93, .30] }, L: { grip: [.06, 1.22, .42], dir: [-.10, .95, .28] }, U: { grip: [-.12, 1.52, .40], dir: [-.80, .46, .40] }, D: { grip: [-.12, 1.16, .44], dir: [-.84, -.18, .50] },
+    UR: { grip: [-.20, 1.42, .42], dir: [.34, .84, .40] }, UL: { grip: [-.02, 1.44, .42], dir: [-.62, .70, .36] }, DL: { grip: [-.04, 1.14, .44], dir: [.30, .84, .44] }, DR: { grip: [-.22, 1.12, .42], dir: [-.62, .66, .42] },
+  },
+  POSES: {
+    low: { grip: [-.22, 1.02, .38], dir: [-.52, -.30, .80], edge: [.1, -.9, -.4] },
+    open: { grip: [-.16, 1.02, .42], dir: [-.62, .62, .48], edge: [.6, -.2, .7], body: { pel: [0, .80, -.05], hip: [.20, -.40, 0], spine: [.44, .14, .02], head: [.06, 0, 0] } },
+    kneel: { grip: [-.14, 1.06, .40], dir: [-.06, .99, .10], edge: [.2, 0, 1], body: { pel: [-.02, .47, -.02], hip: [.10, -.22, .02], spine: [.30, .06, .03], head: [.25, 0, .05] } },
+    stand: { grip: [-.25, 1.22, .24], dir: [-.05, .995, .06], edge: [.2, 0, 1], body: { pel: [0, .935, -.01], hip: [.02, -.10, 0], spine: [.05, .03, 0], head: [.05, 0, 0] }, feet: [{ x: .14, z: .05, yaw: .20, knee: .12 }, { x: -.14, z: -.04, yaw: -.30, knee: -.12 }] },
+    salute: { grip: [-.03, 1.34, .36], dir: [.0, 1, .03], edge: [.2, 0, 1], body: { pel: [0, .935, .0], hip: [.02, -.06, 0], spine: [.03, .03, 0], head: [.02, 0, 0] }, bow: [.32, 0, 0] },
+    spent: { grip: [-.18, 1.02, .38], dir: [-.50, -.36, .78], edge: [.8, -.3, -.1], body: { pel: [0, .84, -.06], hip: [.14, -.42, 0], spine: [.32, .12, .02], head: [.10, 0, 0] } },
+    lie: NOON.POSES.lie,
+  },
+};
+// Then the two halves: the blade in the right hand, the broken foot of the shaft held backwards along the left forearm
+const H = HERO.POSES;
+export const HALVES = { CUTS, PARRIES, POSES: { ...H,
+  spent: { grip: [-.36, .88, .20], dir: [-.34, -.74, .58], edge: [-.2, -.5, -.8], body: { pel: [0, .83, -.05], hip: [.14, -.50, 0], spine: [.34, .12, .02], head: [.10, 0, 0] } },
+} };
