@@ -63,7 +63,7 @@ const wide = (c, w) => ({ ...c, ...w }), N = NOON.CUTS;
 export const SPEAR = { two: true,
   CUTS: { ...N,
     R: wide(N.R, { coil: [.20, 1.36, .30], hit: [-.10, 1.20, .48], follow: [-.40, 1.22, .24], th0: 112, th1: 70, liftc: .30 }),
-    L: wide(N.L, { coil: [-.36, 1.36, .14], hit: [-.06, 1.20, .48], follow: [.20, 1.20, .30], th0: 112, th1: 74, liftc: .30 }),
+    L: wide(N.L, { coil: [-.34, 1.16, .34], hit: [-.06, 1.18, .54], follow: [.14, 1.16, .46], th0: 112, th1: 74, liftc: .30, lelb: [.35, -.15, -1] }),
     D: wide(N.D, { coil: [-.12, 1.74, .22], hit: [-.08, 1.22, .50], follow: [-.05, .98, .46], th0: 112, th1: 52 }),
   },
   THRUST: NOON.THRUST,

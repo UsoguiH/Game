@@ -29,15 +29,28 @@ swap("for h in hide: h.hide_render = True", """def hoodw(p):          # the crow
     M[:, BN.index('spine3')] = 1 - M.sum(1); return M
 NA, NB = (70, 44) if FAST else (110, 68)
 def hoodfn(a, b):
-    s = (a - .5) * 2; f = np.abs(s); w = np.interp(b, [0, .10, .30, .6, .85, 1], [.112, .134, .146, .140, .100, .030]); top = np.interp(b, [0, .10, .30, .6, .85, 1], [1.853, 1.876, 1.884, 1.850, 1.770, 1.690]); zt = np.interp(b, [0, .30, .6, .85, 1], [.190, .060, -.050, -.105, -.118]); an = np.clip(f / .52, 0, 1) * np.pi / 2; ym = np.interp(b, [0, .3, .6, 1], [1.735, 1.745, 1.70, 1.62]); k = np.clip((f - .52) / .48, 0, 1)
+    s = (a - .5) * 2; f = np.abs(s); w = np.interp(b, [0, .10, .30, .6, .85, 1], [.112, .134, .146, .144, .128, .120]); top = np.interp(b, [0, .10, .30, .6, .85, 1], [1.853, 1.876, 1.884, 1.850, 1.745, 1.600]); zt = np.interp(b, [0, .30, .6, .85, 1], [.190, .060, -.055, -.128, -.168]); an = np.clip(f / .52, 0, 1) * np.pi / 2; ym = np.interp(b, [0, .3, .6, 1], [1.735, 1.745, 1.70, 1.545]); k = np.clip((f - .52) / .48, 0, 1)
     fl = np.interp(b, [0, .2, .5, 1], [.018, .085, .085, .035]); x = np.where(f < .52, np.sin(an) * w, w + fl * k ** 1.6 - .020 * np.sin(k * np.pi) * (1 - b)); y = np.where(f < .52, ym + (top - ym) * np.cos(an) ** .9, ym + (1.50 - ym) * k); z = zt - np.clip(f, 0, 1) ** 1.3 * np.interp(b, [0, .3, 1], [.075, .02, .03]); return np.stack([np.sign(s) * x, y, z + .006], -1)
 A_, B_ = np.meshgrid(np.linspace(0, 1, NA), np.linspace(0, 1, NB)); P_ = hoodfn(A_, B_); FH = [(j * NA + i, j * NA + i + 1, (j + 1) * NA + i + 1, (j + 1) * NA + i) for j in range(NB - 1) for i in range(NA - 1)]; hd_ = obj('hood', P_.reshape(-1, 3), FH, hoodm); inflate(hd_, .004 * noise3(verts(hd_), 14, 9))
 shc = [p['o'] for p in PARTS if p['o'].name.startswith(('headwrap', 'cowl', 'pauldron', 'cuirass', 'gaiter')) and 'lace' not in p['o'].name]; cs = join([(lambda c: (setattr(c, 'data', o.data.copy()), link(c))[1])(o.copy()) for o in shc], 'hoodcol'); hide.append(cs)
 cloth(hd_, [cs], lambda p: 1 if p[1] > 1.872 and abs(p[0]) < .03 else 0, .0, 40, 1, bend=.10, grav=1.); mod(hd_, 'SMOOTH', iterations=1, factor=.35); inflate(hd_, .0012 * noise3(verts(hd_), 40, 5)); p_ = verts(hd_)
 FH = [list(q.vertices) for q in hd_.data.polygons]; cH = np.array([p_[f].mean(0) for f in FH]); n_ = vnorm(hd_); sg = np.sign(((p_ - np.array([0, 1.68, 0])) * n_).sum()); hem_ = np.arange(NA) if len(p_) == NA * NB else None
-for c0, r_, m_ in (((.09, 1.86, .06), .036, sand), ((-.115, 1.80, -.06), .030, indigo)):          # patches sewn on: a piece of the hood itself, lifted a little
+for c0, r_, m_ in ():          # patches sewn on (left out: at this size the cloth pushes through them)
     q0 = p_[np.argmin(((p_ - np.array(c0)) ** 2).sum(1))]; pf = [f for f, c in zip(FH, cH) if np.abs(c - q0).max() < r_]; pa = grab(p_, pf, lambda f: True, m_, 'patch'); inflate(pa, .0022 * np.sign(((verts(pa) - np.array([0, 1.70, 0])) * vnorm(pa)).sum())); part(pa, hoodw, 3, 'patch')
-inflate(hd_, 0.); mod(hd_, 'SOLIDIFY', thickness=.0045, offset=0.); part(hd_, hoodw, 3, 'hood'); print('hood z', verts(hd_).min(0), verts(hd_).max(0))
+import bmesh          # what the hood hides is taken away, so that nothing can show through it
+from mathutils.bvhtree import BVHTree
+bv = BVHTree.FromPolygons([tuple(v) for v in verts(hd_)], [list(f.vertices) for f in hd_.data.polygons])
+for q in PARTS:
+    o = q['o']
+    if not o.name.startswith(('headwrap', 'cowl', 'band')): continue
+    P = verts(o); C = np.array([0, 1.71, .02]); cov = np.zeros(len(P), bool)
+    for i, v in enumerate(P):
+        if v[1] < 1.585 or v[2] > .035: continue
+        d = v - np.array([0, min(v[1], 1.76), .02]); L = np.linalg.norm(d); cov[i] = L > 1e-4 and bv.ray_cast(tuple(v - d / L * .01), tuple(d / L), .10)[0] is not None
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); dl = [f for f in bm.faces if all(cov[v.index] for v in f.verts)]; print('hidden', o.name, len(dl), 'of', len(bm.faces))
+    if dl and len(dl) < len(bm.faces): bmesh.ops.delete(bm, geom=dl, context='FACES_ONLY'); bm.to_mesh(o.data)
+    bm.free()
+inflate(hd_, 0.); mod(hd_, 'SOLIDIFY', thickness=.0065, offset=0.); part(hd_, hoodw, 3, 'hood'); print('hood z', verts(hd_).min(0), verts(hd_).max(0))
 for h in hide: h.hide_render = True""")
 swap("exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weapons.py')).read())", "exec(open(HERE + '/weapons.py').read().split(\"if WHO == 'hero':\")[0]); exec(SPEAR)")
 SPEAR = """
@@ -58,6 +71,6 @@ place([ht] + hw_ + splint(-.10, -.062, 11, R_S * .95, 8), 'half', 'hand.L', AH, 
 place([lathe([(R_S * 1.0, Lh - .055), (R_S * 1.22, Lh - .053), (R_S * 1.18, Lh - .02), (R_S * 1.55, Lh - .012), (R_S * 1.55, Lh + .012), (R_S * 1.1, Lh + .022), (R_S * .7, Lh + .055), (0, Lh + .085)], steelB, 24)], 'half', 0, AH, 1, 'halfiron')
 """
 __file__ = HERE + '/hero.py'
-swap("for h in hide: h.hide_render = True\nexec", "for h in hide: h.hide_render = True\nTHIN = dict(headwrap=.26, cowl=.30, hood=.11, boot=.42, shinwrap=.6, trousers=.30, shirt=.25)\nexec")
+swap("for h in hide: h.hide_render = True\nexec", "for h in hide: h.hide_render = True\nTHIN = dict(headwrap=.26, cowl=.30, hood=.20, boot=.42, shinwrap=.6, trousers=.30, shirt=.25)\nexec")
 swap("e=((0, 1.66, .03), .75, 38, 0, (640, 640))", "e=((1.6, .7, 0), 3.6, 70, 0, (420, 1100)), f=((1.6, 1.5, 0), 1.3, 60, 10, (640, 640)), g=((1.6, .25, 0), .62, 60, 10, (640, 640)), i=((-1.6, .32, 0), .62, -60, 10, (640, 640))")
 import tempfile; gen = os.path.join(tempfile.gettempdir(), 'oath_master_gen.py'); open(gen, 'w').write(src); exec(compile(src, gen, 'exec'))          # as a file, because the cloth cache reads its own source

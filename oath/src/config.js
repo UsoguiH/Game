@@ -18,7 +18,7 @@ export const CFG = {
   // the Glass Sea. sunCol: light of the low sun; floor: salt under the water; fresnel: how much of a mirror it is seen from above, and how fast it becomes one; mist: colour of water in the air; soil: how dusty the clothes are
   arena3: {
     exposure: 1.0, tone: 'aces', white: [.97, 1.0, 1.07], env: 1.0, bounce: 1.1, fill: 1.15, sunAngle: .012, heat: .15, soil: .16, sunCol: [5.4, 2.15, .74], floor: [.36, .35, .34], fresnel: [.16, 2.8], mist: [.40, .42, .46], bolt: [2.6, 3.5, 5.2],
-    fog: { density: .0003, height: 12, dust: .0035, dustHeight: .6, sky: [.20, .22, .27], sun: [1.6, .72, .30], g: .76, start: 20 }, shaft: .3,
+    fog: { density: .0003, height: 12, dust: .0035, dustHeight: .6, sky: [.20, .22, .27], sun: [1.6, .72, .30], g: .46, start: 20 }, shaft: .22,
     bloom: { threshold: 2.4, knee: 1.2, strength: .07 },
     grade: { shadowTint: [.93, 1.0, 1.10], highTint: [1.04, 1.0, .94], sat: 1.05, contrast: 1.12, vignette: .28, grain: .022, sharpen: .30, lift: .0 },
     dof: { focusOn: 'noon', aperture: .0013, far: 1.6, max: 9, close: .011 },
@@ -147,12 +147,13 @@ export const CFG = {
       chains: [['left', 'right'], ['right', 'up'], ['left', 'right', 'up'], ['up', 'right', 'left']], feints: [['left~', 'right'], ['right~', 'left'], ['up~', 'left'], ['up~', 'right']],
       phases: { at: 50, gap: 3.3, 1: { wind: 1, least: .50, rest: .85, chain: .34, feint: .16, pace: [1, 1.22] }, 2: { wind: .88, least: .50, rest: .46, chain: .52, feint: .24, pace: [.92, 1.30], step: .55, wall: .5 } },
       shots: {
-        title:  { d: 40, lin: true, p: ['h', 1.35, .72, -2.55], q: ['h', 1.15, .80, -2.85], l: ['m', .55, 1.20, 2.6], f: 40, ap: .003, focus: ['h', 0, 1.3, 0], tp: ['h', .85, .8, -3.1], tq: ['h', .7, .85, -3.3], tl: ['m', .2, 1.7, 2.6], tf: 52 },
+        title:  { d: 40, lin: true, p: ['h', .95, .72, -3.05], q: ['h', .80, .80, -3.35], l: ['m', -3.5, 1.20, 2.6], f: 40, ap: .003, focus: ['h', 0, 1.3, 0], tp: ['h', .85, .8, -3.1], tq: ['h', .7, .85, -3.3], tl: ['m', .2, 1.7, 2.6], tf: 52 },
         reveal: { d: 3.9, p: ['h', 1.35, .72, -2.55], q: ['h', 1.05, 1.36, -2.45], l: ['m', .55, 1.20, 2.6], m: ['n', -.35, 1.15, 0], f: [40, 37], ap: .003, focus: ['n', 0, 1.4, 0], tp: ['h', .85, .8, -3.1], tq: ['h', .95, 1.55, -2.8], tl: ['m', .2, 1.7, 2.6], tm: ['n', -.2, 1.1, 0], tf: [52, 47] },
+        honour: { d: 5, glide: 0, p: ['m', 7.6, .70, .35], q: ['m', 7.0, .85, -.55], l: ['m', 0, 1.20, 0], f: 42, ap: .002, tp: ['h', 2.2, 1.45, -3.4], tq: ['h', 2.1, 1.6, -3.1], tl: ['m', -.55, 1.1, 0], tf: 54 },
         walk1:  { d: 7.5, lin: true, p: ['h', 7.5, .42, 2.4], q: ['h', 7.2, .42, 2.0], l: ['h', 0, 1.05, .9], f: 30, ap: .002, focus: ['h', 0, 1, 0], tp: ['h', 7.5, .42, 2.4], tq: ['h', 7.2, .42, 2.0], tl: ['h', 0, 1.3, .3], tf: 40 },
         walk2:  { d: 9, lin: true, p: ['h', 1.2, .55, -3.6], q: ['h', 1.05, .62, -3.2], l: ['h', .35, 1.5, 4], f: 40, ap: .002, focus: ['h', 0, 1.3, 0], tp: ['h', .8, .6, -4.2], tq: ['h', .7, .65, -3.8], tl: ['h', .15, 1.7, 4], tf: 54 },
-        winds:  { d: 13, p: ['m', 2.4, .55, -5.6], q: ['m', -1.6, .75, -6.8], l: ['m', 0, 1.5, .4], m: ['m', 0, 2.3, .4], f: 46, ap: .0012, focus: ['m', 0, 1, 0], tp: ['m', 1.8, .7, -7.4], tq: ['m', -1.2, .9, -8.4], tl: ['m', 0, 1.9, .3], tm: ['m', 0, 3.0, .3], tf: 58 },
-        sky:    { d: 17, p: ['m', -1.6, .75, -6.8], q: ['m', -2.4, 3.6, -13], l: ['m', 0, 2.3, .4], m: ['m', 0, 4.6, 8], f: 48, ap: .0008, focus: ['m', 0, 1, 0], tp: ['m', -1.2, .9, -8.4], tq: ['m', -1.6, 4.2, -16], tl: ['m', 0, 3.0, .3], tm: ['m', 0, 5.6, 8], tf: 60 },
+        winds:  { d: 13, p: ['m', 5.0, .50, -4.6], q: ['m', 4.4, .75, -7.6], l: ['m', 0, 1.7, .2], m: ['m', 0, 3.0, .2], f: 52, ap: .0012, focus: ['m', 0, 1, 0], tp: ['m', 4.6, .7, -5.8], tq: ['m', 4.2, .9, -8.4], tl: ['m', 0, 1.9, .3], tm: ['m', 0, 3.4, .3], tf: 60 },
+        sky:    { d: 17, p: ['m', 4.4, .75, -7.6], q: ['m', 4.8, 3.2, -14], l: ['m', 0, 2.3, .4], m: ['m', 0, 4.6, 8], f: 48, ap: .0008, focus: ['m', 0, 1, 0], tp: ['m', 4.2, .9, -8.4], tq: ['m', 4.4, 4.2, -16], tl: ['m', 0, 3.0, .3], tm: ['m', 0, 5.6, 8], tf: 60 },
       },
       story: { dist: 6.0, fallen: 1.6, beaten: 3.4 },
       duel: { hero: [0, 0, 1.6], noon: [0, 0, -1.7] },
