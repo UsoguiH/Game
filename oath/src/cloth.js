@@ -1,5 +1,5 @@
 // verlet cloth: gathers, wind, body capsules, ground. The visible mesh is a cubic refinement of the simulated grid.
-import * as THREE from 'three'; import { patch, depthMat, G } from './glsl.js'; import { vnoise } from './util.js';
+import * as THREE from 'three'; import { patch, depthMat, G } from './glsl.js'; import { vnoise, clamp } from './util.js';
 export class Cloth {
   /** nx,ny grid; init(u,v,out) start position; w,h rest size (w may be a function of v); pin(u,v)->bool; opts: colour etc. */
   constructor({ nx, ny, init, w, h, pin, color, back, uvScale = 1, fray = .02, holes = 0, trans = .35, stiff = 1, bend = .12, drag = 1, mass = 1, up = 2, closed = false, hemDust = .6, tint = 0, thick = 1, slit = null, bleach = 0, fold = .6, band = null }) {
@@ -27,8 +27,9 @@ export class Cloth {
   }
   setPin(k, x, y, z) { const i = this.pins[k] * 3; this.p[i] = x; this.p[i + 1] = y; this.p[i + 2] = z; this.q[i] = x; this.q[i + 1] = y; this.q[i + 2] = z; }
   step(dt, wind, caps, ground, iters = 5) {
-    const { p, q, fix, nx, ny } = this, n = nx * ny, dd = Math.pow(.985, dt * 120) * Math.min(2, dt / (this.dt0 || dt)), gy = -9.8 * dt * dt; this.t += dt; this.dt0 = dt; const wx = wind.x, wy = wind.y, wz = wind.z, wayx = this.wayx = (this.wayx || 0) + wx * dt, wayz = this.wayz = (this.wayz || 0) + wz * dt, spd = Math.hypot(wx, wy, wz);
-    for (let k = 0; k < n; k++) { if (fix[k]) continue; const a = k * 3; let vx = (p[a] - q[a]) * dd, vy = (p[a + 1] - q[a + 1]) * dd, vz = (p[a + 2] - q[a + 2]) * dd; const i = k % nx, j = k / nx | 0, L = (this.closed ? j * nx + (i + nx - 1) % nx : k - (i > 0 ? 1 : 0)) * 3, R = (this.closed ? j * nx + (i + 1) % nx : k + (i < nx - 1 ? 1 : 0)) * 3, U = (k - (j > 0 ? nx : 0)) * 3, D = (k + (j < ny - 1 ? nx : 0)) * 3;
+    const { p, q, fix, nx, ny } = this, n = nx * ny, dd = Math.pow(.985, dt * 120) * Math.min(2, dt / (this.dt0 || dt)), gy = -9.8 * dt * dt; this.t += dt; this.dt0 = dt; const wx = wind.x, wy = wind.y, wz = wind.z, wayx = this.wayx = (this.wayx || 0) + wx * dt, wayz = this.wayz = (this.wayz || 0) + wz * dt, spd = Math.hypot(wx, wy, wz); let top = 9; if (this.crest !== undefined) { top = -9; for (let k = 0; k < n; k++) if (fix[k]) top = Math.max(top, p[k * 3 + 1]); top += this.crest; }
+    for (let k = 0; k < n; k++) { if (fix[k]) continue; const a = k * 3; let vx = (p[a] - q[a]) * dd, vy = (p[a + 1] - q[a + 1]) * dd, vz = (p[a + 2] - q[a + 2]) * dd; if (vy > 0 && p[a + 1] > top - .16) vy *= clamp((top - p[a + 1]) / .16);          // heavy wool does not stand up above the shoulders
+      const i = k % nx, j = k / nx | 0, L = (this.closed ? j * nx + (i + nx - 1) % nx : k - (i > 0 ? 1 : 0)) * 3, R = (this.closed ? j * nx + (i + 1) % nx : k + (i < nx - 1 ? 1 : 0)) * 3, U = (k - (j > 0 ? nx : 0)) * 3, D = (k + (j < ny - 1 ? nx : 0)) * 3;
       const ax = p[R] - p[L], ay = p[R + 1] - p[L + 1], az = p[R + 2] - p[L + 2], bx = p[D] - p[U], by = p[D + 1] - p[U + 1], bz = p[D + 2] - p[U + 2]; let mx = ay * bz - az * by, my = az * bx - ax * bz, mz = ax * by - ay * bx; const ml = Math.hypot(mx, my, mz) + 1e-9; mx /= ml; my /= ml; mz /= ml;
       const tn = .55 + .9 * vnoise(p[a] * 1.3 - wayx * .9, p[a + 1] * 1.3 + p[a + 2] * 1.3 - wayz * .9), rx = wx * tn - vx / dt * .35, ry = wy * tn - vy / dt * .35, rz = wz * tn - vz / dt * .35, f = (mx * rx + my * ry + mz * rz) * .95 * this.drag / this.mass * dt * dt; p[a + 0] += (q[a] = p[a], vx + mx * f * (1 + spd * .08)); p[a + 1] += (q[a + 1] = p[a + 1], vy + my * f * (1 + spd * .08) + gy); p[a + 2] += (q[a + 2] = p[a + 2], vz + mz * f * (1 + spd * .08)); }
     const { ca, cb, cl, cs } = this; const tk = (this.tuck || 0) * nx;          // rows held under a belt are not pushed out in full

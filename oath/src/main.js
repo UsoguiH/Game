@@ -115,7 +115,7 @@ let fallen = null;
 /** knees and body reach the ground: heard and seen in the dust */
 function landing() { const o = fallen; if (!o) return; const t = o.f.ctl.act?.t || 0, n = o.f === noon, at = n ? [1.02] : [1.02, 2.6]; if (o.k < at.length && t > at[o.k]) { const p = o.f.p[o.k ? 'spine_02' : 'calf_r'] || o.f.p.pelvis; sound.hit('drop', o.k ? 1.1 : .6, sideOf(p), o.k ? .9 : 1.15); puffs.burst(S.t, p.x, arena.height(p.x, p.z), p.z, o.k ? 2.2 : 1.0); if (o.k) puffs.burst(S.t, p.x + .2, arena.height(p.x, p.z), p.z + .1, 1.6); kick.vy -= o.k ? .5 : .15; o.k++; } }
 /** armour shows what it has been through */
-function wear() { const D = duel, h = clamp((1 - D.hp.h / 100) * .55), n = clamp((1 - D.hp.n / 100) * .62); for (const [f, v] of [[hero, h], [noon, n]]) { f.un.uDmg.value = v; for (const c of f.cloths) if (c.un.uDmg) c.un.uDmg.value = v; } }
+function wear() { const D = duel, h = clamp((1 - D.hp.h / 100) * .55), n = clamp((1 - D.hp.n / 100) * .50); for (const [f, v] of [[hero, h], [noon, n]]) { f.un.uDmg.value = v; for (const c of f.cloths) if (c.un.uDmg) c.un.uDmg.value = v; } }
 /** the light goes, and both stand there again */
 async function again() { if (S.turning) return; S.turning = true; const v = $('#veil'); v.classList.add('on'); await wait(1500); restart(); await wait(250); v.classList.remove('on'); S.turning = false; }
 const wait = ms => new Promise(r => setTimeout(r, ms));

@@ -173,3 +173,34 @@ Every attack was measured against every answer (59 cases), looked at from the ga
 - The hero is dark from behind against the sun.
 - The cracking of the buckler and the last blow have 3 sound variations, not 6.
 - Nobody has heard the sound, and speed was never measured on a real graphics card or phone.
+
+# Phase 4: the full first duel
+
+The whole story was played by scripts from the title to victory and to defeat, looked at on a wide and a tall screen, in English and Arabic.
+
+## Found and fixed
+1. A forearm of the hero spun through 107 degrees in one step after an upper-right cut, and Noon's upper left arm through 180 when he blocked a falling cut. The arm solver lost its side when the elbow bent far. The largest step left is 37 degrees.
+2. The cape stood up above the hero's head after a blocked cut. It now stays at the shoulders.
+3. Defeat played the victory scene, because the signal did not say who had fallen.
+4. The sand over the fallen hero was invisible (its triangles faced down).
+5. The Noon Cut made two small puffs instead of a wall of sand.
+6. Random swiping could win while Noon was still teaching. He now interrupts it, and his health cannot fall below 72 in the lessons.
+7. The introduction showed the salute with one man half out of the picture. Both now stand in it.
+8. The lesson marks for stepping and guarding were too faint to see on sand.
+9. The fighters' shaded side was too dark; the light thrown back by the ground was raised.
+
+## Measured
+- Lessons answered well, answered by random swiping, a won duel and two lost duels in a row all run through in the right order; progress is saved.
+- Bots over both halves, 2 duels each: perfect parry, stepping and a player with human errors won all; random swiping lost all.
+- Parry windows agree to within 10 ms at 30, 60, 144 and uneven frames per second.
+- Title, first touch, sound start and skipping work with mouse, with touch in portrait, and with storage refused; no errors.
+- Memory flat over 90 seconds of fighting. The single file is 33.9 MB and needs only Three.js from outside.
+
+## Still weak
+- When Noon blocks a cut from the right, his arm is too short to bring the hilt to the wanted place by up to 21 cm. The hand stays on the hilt and the blades still meet, but the arm is stretched.
+- In portrait the hero hides up to 16 percent of Noon's blade in the rising cut.
+- In portrait, during the salute, Noon stands close to the right edge.
+- In the fall Noon's right wrist reaches 137 degrees.
+- The clearer warnings of known attacks were checked in the code and the save, not judged by eye.
+- Two input tests (a second swipe far too early; a swipe while guarding) fail on the slow test machine because it delivers finger events late.
+- Nobody has heard the sound or the music, and speed was never measured on a real graphics card or phone.

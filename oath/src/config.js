@@ -7,7 +7,7 @@ export const CFG = {
   },
   arena1: {
     exposure: .92, tone: 'aces', white: [.93, 1.0, 1.24],
-    env: .95, bounce: 1.52, fill: .96, sunAngle: .0135,          // penumbra: tan of the sun's (slightly hazy) disc
+    env: .95, bounce: 1.52, fill: 1.35, sunAngle: .0135,          // penumbra: tan of the sun's (slightly hazy) disc
     fog: { density: .0034, height: 9, dust: .0095, dustHeight: 1.5, sky: [.58, .455, .36], sun: [1.50, 1.06, .68], g: .72, start: 7 },
     shaft: .55,
     bloom: { threshold: 2.6, knee: 1.2, strength: .055 },

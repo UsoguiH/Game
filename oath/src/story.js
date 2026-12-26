@@ -23,11 +23,11 @@ export class Story {
     const o = this.old; if (o) { const k = soft(this.shotT / o.d); if (k >= 1) this.old = null; else { n.p.lerpVectors(o.p, n.p, k); n.l.lerpVectors(o.l, n.l, k); n.f = lerp(o.f, n.f, k); n.ap = lerp(o.ap, n.ap, k); n.focus = lerp(o.focus, n.focus, k); n.ex = lerp(o.ex, n.ex, k); } } n.p.y = Math.max(n.p.y, this.x.height(n.p.x, n.p.z) + .18); return n;
   }
   // ---- a finger on the screen while nothing is being fought
-  touch() { if (this.mode === 'off' || this.free) return; if (this.mode === 'title') { if (this.t > .5) this.begin(); return; } if (this.jump && this.t > .7) { const f = this.jump; this.jump = null; this.q.length = 0; this.dur = 0; f(); } }
+  touch() { if (this.mode === 'off' || this.free) return; if (this.mode === 'title') { if (this.t > .15) this.begin(); return; } if (this.jump && this.t > .7) { const f = this.jump; this.jump = null; this.q.length = 0; this.dur = 0; f(); } }
   // ---- the title: a man in the wind
   title() { const { x } = this; x.set({ dist: this.C.story.dist, mood: 'title', rest: true }); x.words.title(true); x.words.hint(say('begin'), 1e9); x.music.go('title'); this.play('title', 0, [], null); this.shot('title'); }
   begin() { const { x } = this, { h, n } = x.duel; x.words.title(false); x.words.hint(''); x.music.go('meet'); x.mood.to('noon', 9);
-    this.play('meet', 10.4, [[0, () => this.shot('reveal', 1.4)], [3.3, () => n.begin('salute', { up: 1.5, hold: 2.5 })], [3.5, () => this.shot('meet', 1.5)], [4.3, () => x.words.say(say('line1'), 4.2)], [6.5, () => h.begin('salute', { up: 1.0, hold: 1.1 })], [7.0, () => this.shot('honour', 1.9)], [9.0, () => this.weight(0, 2.6)]], () => this.live(), () => this.hurry()); }
+    this.play('meet', 10.6, [[0, () => this.shot('reveal', 1.4)], [3.3, () => n.begin('salute', { up: 1.5, hold: 3.3 })], [3.5, () => this.shot('meet', 1.5)], [4.3, () => x.words.say(say('line1'), 4.2)], [6.3, () => h.begin('salute', { up: 1.0, hold: 1.1 })], [6.1, () => this.shot('honour', 1.8)], [9.1, () => this.weight(0, 2.6)]], () => this.live(), () => this.hurry()); }
   /** the short way: both take their guard at once */
   hurry() { const { x } = this, { h, n } = x.duel; x.words.say(''); x.words.hint(''); x.words.title(false); if (h.act?.type !== 'home') h.begin('home', { d: .8 }); if (n.act?.type !== 'home') n.begin('home', { d: .9 }); this.weight(0, 1.1); x.mood.to('noon', 5); this.live(); }
   /** again before him, after a defeat */

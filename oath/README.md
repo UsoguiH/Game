@@ -1,6 +1,6 @@
 # Oath of the Seventh Wind
 
-A one-on-one sword duel for the browser. This is **Phase 3, the exchange**: Noon attacks in Arena 1 (the Red Wadi) and the player parries, steps, guards, breaks his posture and strikes. There is no introduction, teaching or second phase of the opponent yet; after a duel it simply begins again.
+A one-on-one sword duel for the browser. This is **Phase 4, the full first duel**: a live title screen, a skippable introduction, lessons inside the fight, two halves, a defeat at dawn by a shrine, and a victory in which Noon gives up his technique. Arena 1 (the Red Wadi) and one opponent; Arena 2, menus and settings come later.
 
 ## Run
 
@@ -28,6 +28,16 @@ An action asked for a little too early is kept for 120 ms.
 
 F1, or a tap with four fingers, opens the hidden panel: slow motion, a player for every hero move and every attack of Noon with its timing, a bar that shows the parry windows, an assist line, a switch for Noon's thinking, quality, camera, tone curve, exposure, dust, wetness, snow and damage on the armour, haze, switches for the main effects, and three test motions for the hero (idle, cut, block). `?q=high|medium|low` forces a quality level.
 
+## The duel around the exchange
+
+- **Lessons**, in the first duel only: Noon waits, then attacks slowly and shows each answer once: cut, parry, step, guard. The world holds its breath until the player answers. Whoever fights well is not held up.
+- **Second half**, at half of his health: another stance, a dust storm, a lower sun, more music.
+- **Defeat**: the wind covers the hero with sand and he wakes at dawn beside a shrine. Attacks he has already seen are then warned of a little more clearly, up to three times.
+- **Victory**: the weather heals and Noon gives the **Noon Cut**. While he stands open, cut left, right, then down: it costs one breath.
+- Progress is kept in the browser under `oath.save`; without storage the game still runs.
+
+Address options: `?lang=ar` or `?lang=en`, `?q=low`, `?q=medium` or `?q=high`, `?story=0` (straight into the fight).
+
 ## Layout
 
 | Path | Content |
@@ -40,6 +50,9 @@ F1, or a tap with four fingers, opens the hidden panel: slow motion, a player fo
 | `src/poses.js` | the key poses of all cuts, parries, guard and charge |
 | `src/motion.js` | joins the poses: timing chain from hip to blade, way of the steel round the body, elbow and wrist planning, feet that hold the ground |
 | `src/duel.js` | the referee, Noon's decisions, and the point where steel meets steel or body |
+| `src/story.js`, `mood.js`, `stage.js` | title, introduction, defeat, dawn and victory; light and weather; the shrine and the sand drift |
+| `src/text.js`, `words.js`, `save.js` | all words in English and Arabic; how they are shown; progress |
+| `src/music.js` | low strings, frame drum, reed flute and oud, played live and following the duel |
 | `src/impact.js`, `hud.js` | sparks, scraps, contact light, the falling buckler; the thin display |
 | `src/input.js`, `sound.js` | swipe, mouse and keys; all sound is synthesised, from the speed of the blades and models of struck metal |
 | `src/moves.js` | plays the motion clips |
