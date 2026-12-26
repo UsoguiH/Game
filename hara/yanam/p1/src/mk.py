@@ -12,6 +12,7 @@ head=r(head,"await document.fonts.load('900 72px Cairo'","await document.fonts.l
 head=head.replace('«صرت أفهم القطاوة»','«أخوي ما ينام»')
 tail=r(tail,"get('end')||152.6","get('end')||END_")
 tail=re.sub(r"const FAST=\[\[.*?\]\];","const FAST=[[.05,2.4,2]];",tail)
+tail=r(tail,"replace(/[،.:","replace(/[«»،.:")# captions carry no quotation marks
 tail=r(tail,"w.silReset();","w.silReset();w.dalReset();w.sahReset();w.makReset();w.jihReset();w.wrqReset();w.safReset();w.sahReset2();w.surReset();w.radReset();w.yanReset();")
 tail=r(tail,'cards(X,t);X.restore();caption(RT);','cards(X,t);X.restore();if(!NOCAP.some(q=>t>=q[0]-.02&&t<q[1]))caption(RT);')
 import json
