@@ -6,7 +6,7 @@ HB=[(48,43),(45,40),(41,43),(43,48)];HC=[(60,64,67),(60,64,69),(60,65,69),(59,62
 SNK=[72,0,75,74, 0,72,68,0, 67,0,71,74, 0,72,71,0, 68,0,72,77, 0,75,72,0, 71,72,74,71, 0,68,67,0]
 NB=[(36,43),(43,38),(41,36),(43,36)];NC=[(55,60,63),(55,59,62),(56,60,65),(55,59,62)]
 from studio import *
-E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][52][1]+1.35)))
+E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][52][1]+2.20)))
 R,D=warp(END);M=Bus(D);F=Bus(D);G=lambda t:Real(round(R(t)/E8)*E8)
 sneaky,held,arp=[onstory(q,R) for q in(sneaky,held,arp)]
 def mode(m,b,c):studio.MEL,studio.BASS,studio.CH=m,b,c
@@ -111,7 +111,7 @@ trm=lambda a,z,g=.07,ms=(38,39),f=.6:st('ctrem',list(ms),a,z,g*2.4,f)
 hi_=lambda a,z,g=.04,ms=(74,75),f=.8:st('vtrem',list(ms),a,z,g*2.4,f)
 bell=lambda *q:[play(M,'glock',m,R(t),.42,None,.14,.9,.002) for t,m in q]
 hp=lambda *q:[play(M,'harp',m,R(t),.38,None,.26,.7,.002) for t,m in q]
-PL=A(10,3)+.18;X1=S(12)-2.06;X3=S(42)-1.70;X4=E(44)-.40;BLK=E(52)-.10;DR0=A(26,1)+.02;HIT=DR0+.62;ON=A(3,5)+.10
+PL=A(10,3)+.18;X1=S(12)-2.06;X3=S(42)-1.70;X4=E(44)-.40;BLK=E(52)+.80;LIT=S(51)+.02;DRK=A(52,2)-.09;OPN=E(52)+.05;DR0=A(26,1)+.02;HIT=DR0+.62;ON=A(3,5)+.10
 def runD(a,z,d=.235,g=.34,ms=(38,38,41,38,43,41,39,37)):# the drum that runs, and low strings chopping with it
     for i,t in enumerate(np.arange(a,z,d)):
         u=(t-a)/(z-a);M.add(perc('BDrumNewhit_v2_rr1*'),R(t),g*(1 if i%4==0 else .62)*(.75+.35*u),0,.15)
@@ -174,7 +174,10 @@ arp(M,[46,53,58,62,65,70,74,77,82],S(38)-.35,.05,g=.26);tune(S(38)-.25,X3-.05,2.
 # three o'clock
 low(X3+.5,S(46),.075,1.4);cold(S(42),S(44),.8);trc(S(43),S(44),.05,(36,37),.7);trc(S(44)-.1,S(46)-.1,.06,(36,37),1.4);hi_(S(45),S(46)-.1,.05,(79,80),1.0)
 big(A(46,3)-.05,.30);trc(A(46,3),S(48)-.1,.08,(37,38),.4);low(S(47)-.1,S(49)-.1,.10,.4);trc(A(48,3)-.1,S(49)-.05,.13,(37,38),1.8);hi_(A(48,3),S(49)-.05,.09,(81,82),1.6)
-big(S(49)-.34,.62,1);trc(S(49)+.1,BLK+.3,.085,(38,39),.4);low(S(49),BLK+.3,.11,.4);stab(A(50,2)-.04,(38,44,50),.16);hi_(S(51)-.1,BLK+.3,.06,(82,83),1.4);trc(S(51)-.1,BLK+.3,.085,(39,40),1.6)
+big(S(49)-.34,.62,1);trc(S(49)+.1,DRK,.085,(38,39),.4);low(S(49),DRK,.11,.4);stab(A(50,2)-.04,(38,44,50),.16)
+stab(LIT+.16,(39,45,51,57),.26);hi_(LIT,DRK,.06,(82,83),1.4);trc(LIT,DRK,.10,(39,40),1.6);bell((LIT+.20,86),(LIT+.36,85))
+hi_(DRK+.1,OPN-.03,.05,(87,88),.3)# a thread, and nothing under it
+big(OPN,.95,2);stab(OPN+.01,(20,27,32,38,44),.8);st('vtrem',[86,87,92,93],OPN,BLK+.3,.34,.02,.9);trc(OPN,BLK+.3,.24,(40,41),.02)
 # ================= EFFECTS: CC0 recordings, and cartoon sounds and cat voices made here from scratch
 f=lambda x,t,*a:F.add(x,R(t),*a)
 nz=lambda x:x/np.abs(x).max()
@@ -410,9 +413,15 @@ thud(S(42)-.03,.40,-7);bong(S(42)-.02,.17,-5);tt(S(42)+.1,S(43),.5,.14);gasp(S(4
 door(A(45,2)-.1,E(45)+.85,.18,.3);sng(X3+9.55,6,0,6.4,.40,rv=.6,lo=2600,fi=.1,fo=.5,shape=([0,3,6.4],[.52,.44,.40]))
 f(whoosh(.6,-2,3000),A(46,3)-.32,.26,0,.3);thud(A(46,3)-.04,.62,-8);click(A(46,3)-.02,.22,-6);hb(S(46),S(48)-.1,.24,.32,86,96);gasp(S(47)-.04,.16,6)
 bong(S(48)-.04,.20,-5);thud(S(48)-.03,.42,-8);hb(S(48)+.4,S(49)-.1,.22,.42,92,112);breath(A(48,3)+.5,.07,-.3,.8)
-thud(S(49)-.36,.42,-9);gasp(E(49)+.05,.16,7);hb(E(49)+.1,BLK-.05,.24,.34,104,126);creak(S(50)+.6,.13,-.2,-4)
-sng(E(49)+.10,48,0,None,.40,rv=.6,rd=0,lo=3800,fo=.05,shape=([0,.25,.4,3.6,3.9,5.3],[.5,.4,.28,.30,.18,.18]));sng(E(49)+.10+5.36,48,0,None,.40,rv=.6,rd=0,lo=3800,shape=([0,1],[.20,.22]))
-f(whoosh(1.0,-3,2600)[::-1],BLK-1.0,.22,0,.3)
+thud(S(49)-.36,.42,-9);gasp(E(49)+.05,.16,7);hb(E(49)+.1,DRK,.24,.34,104,126);creak(S(50)+.6,.13,-.2,-4)
+sng(E(49)+.10,48,0,None,.40,rv=.6,rd=0,lo=3800,fo=.05,shape=([0,.25,.4,3.6,3.9,5.3],[.5,.4,.28,.30,.18,.18]))
+# the radio comes on by itself
+click(LIT,.42,-5);powerup(LIT+.02,.24);crk(LIT+.1,DRK,.040);buzz(LIT,LIT+.32,.10);f(whoosh(.5,-3,3000),LIT+.02,.22,.3,.3)
+[(buzz(t,t+.10,.10),click(t,.20,-2)) for t in(A(52,1)+.09,)]
+click(DRK,.50,-6);powerdn(DRK+.01,.26)
+# she looks at you
+sng(DRK+.10,48,2.10+.0,2.10+OPN-DRK-.10,.18,rv=.5,rd=0,fi=.05,fo=.01)
+thud(OPN,1.0,-9);thud(OPN+.015,.7,-3);kn(OPN,.45,-5,.4);gasp(OPN+.02,.30,7);f(grain(.5,2500,9000,.12),OPN,.20,0,.5);thud(OPN+.42,.55,-9)
 v,_=sf.read('audio/voice.wav')
 if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)
@@ -424,6 +433,6 @@ if __name__=='__main__':
         q=np.arange(len(y))/SR;y=y*np.minimum(1,q/.02)*np.minimum(1,(q[-1]-q)/.05);v[a:b]=y;k=.14/np.sqrt((y[np.abs(y)>.01]**2).mean());Z.add(y*k,Real(a/SR),.05,0,(1.6 if i in(20,48) else .9)*4)
     v=flt(v,85);v=v/np.abs(v).max();v=np.tanh(v*1.7)/np.tanh(1.7);X=room(M,wet=.5)
     h=int(.1*SR);e=np.sqrt(np.array([(X[max(0,i-15*h):i+15*h]**2).mean() for i in range(0,len(X),h)])+1e-12);r=np.percentile(e,80);g=np.clip((r/e)**.45,.8,1.8);g=np.convolve(np.pad(g,10,'edge'),np.ones(21)/21,'valid');X=X*np.interp(np.arange(len(X)),np.arange(len(g))*h,g)[:,None]
-    q=np.arange(len(X))/SR;at=lambda *k:[float(R(x)) for x in k];off=np.interp(q,at(BLK-.02,BLK),[1,0]);e=np.interp(q,at(PL+.02,PL+.10,X1-.03,X1-.01,X3-.12,X3-.06,X3+.35,X3+.5),[1,0,0,1,1,0,0,1])*off;X=X*e[:,None]
+    q=np.arange(len(X))/SR;at=lambda *k:[float(R(x)) for x in k];off=np.interp(q,at(BLK-.02,BLK),[1,0]);e=np.interp(q,at(PL+.02,PL+.10,X1-.03,X1-.01,X3-.12,X3-.06,X3+.35,X3+.5,OPN-.06,OPN-.03,OPN-.012,OPN-.004),[1,0,0,1,1,0,0,1,1,0,0,1])*off;X=X*e[:,None]
     Fx=room(F,1.0,.24,.45);e=np.interp(q,at(PL+.50,PL+.85,X1-.03,X1-.01),[1,0,0,1])*off;Fx=Fx*np.interp(np.arange(len(Fx))/SR,q,e)[:,None];Zx=room(Z,1.0,.30,.7);Zx=Zx*np.interp(np.arange(len(Zx))/SR,q,off)[:,None];v=v[:len(q)]*off[:len(v)] if len(v)<=len(q) else v# the plug; the warm music; the black
     final(v,X,Fx,D,'audio/mix.wav',m_under=14.5,f_under=13.5,solo=Zx)

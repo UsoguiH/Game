@@ -77,17 +77,28 @@ function v3b(t,a,b){jdS(t,'jdX',{moon:9,door:-1.05});jdB(t,{eyes:'closed',mouth:
 function v4(t,a,b){const k=ss(a,a+.12,t);jdS(t,'jdN',{moon:15,door:-1.05});jdB(t,{eyes:'closed',mouth:Math.sin(two(t)*7)>0?'o':'flat',head:.03*Math.sin(two(t)*1.4),d:{tint:mixT('#1a1c40','#c4cef4',k)}});kc([[a,[.55,1.75,1.55],[JB[0]+.10,1.60,-2.0],46],[b,[.42,1.75,1.30],[JB[0]+.08,1.62,-2.0],45,L1]],t,.0,t,.004,shk(t,a+.02,.10,.6));near(t,.7);heart(t,1.3);}
 const mixT=(a,b,k)=>new T.Color(a).lerp(new T.Color(b),k).getStyle();
 function v5(t,a,b){jdS(t,'jdN',{moon:15});const m=t>A(50,2)-.05;jdB(t,{eyes:'closed',mouth:Math.sin(two(t)*7)>0?'o':'flat',head:.05*Math.sin(two(t)*1.4),d:{tint:'#c4cef4'}});kc([[a,[JH.x-1.15,JH.y-.55,JH.z+1.55],[JH.x+.02,JH.y-.18,JH.z],48],[A(50,2)-.1,[JH.x-.75,JH.y-.38,JH.z+1.55],[JH.x,JH.y-.14,JH.z],47],[b,[JH.x-.05,JH.y-.12,JH.z+1.18],[JH.x,JH.y-.13,JH.z],42]],t,-.05*(m?.3:1),t,.004);near(t,.8);heart(t,1.2);}
-function v6(t,a,b){jdS(t,'jdX',{moon:11,door:-1.05,hall:.12});jdB(t,{f:.25,eyes:'closed',mouth:sng(t)==='flat'?(Math.sin(two(t)*8)>0?'ah':'o'):'ah',d:{tint:'#a8b4ec'}},1);kc([[a,[-1.95,1.82,.25],[.05,1.62,-2.1],52],[b,[-1.85,1.82,.05],[.05,1.62,-2.1],50,L1]],t,.05,t,.005);near(t,.8);heart(t,1.4);}
-function v7(t,a,b){jdS(t,'jdX',{moon:14});jdB(t,{f:0,eyes:'closed',mouth:Math.sin(two(t)*7.5)>-.3?'ah':'o',head:.04*Math.sin(two(t)*2),d:{tint:'#c4cef4'}});kc([[a,[JH.x+.10,JH.y-.12,JH.z+1.35],[JH.x,JH.y-.14,JH.z],42],[b,[JH.x+.02,JH.y-.14,JH.z+.66],[JH.x,JH.y-.15,JH.z],40,x=>x*x*x]],t,.03,t,.004,.012*lin(a,b,t));near(t,.9);heart(t,1.7);}
+// the radio lights by itself with its plug lying beside it, and what it throws on the wall is not her
+const LIT=S(51)+.02,flk=t=>{const u=t-LIT;return u<0?0:u<.07?1:u<.15?.15:u<.22?1:u<.30?.35:1;};
+function v6(t,a,b){const k=flk(t);jdS(t,'jdX',{moon:7,door:0,gone:t>LIT+.07,k:1.15*k,n:.9});w.rdL.intensity*=1.7;const g=ss(LIT+.16,LIT+.36,t)*k;shadowG(t,.34,2.56,2.75,1.0*g);if(k>.1)part(V(.45,2.55,-2.90),4.4,'#ff9a3a',.24*k,1,1);jdB(t,{f:.12,eyes:'closed',mouth:sng(t)==='flat'?'o':'ah',...(k>.1?byRad(420,-330,820,.8*k):{d:{tint:'#a8b4ec'}})},1);kc([[a,[-.10,1.62,2.15],[-.20,1.98,-2.6],53],[b,[-.12,1.72,1.85],[-.20,2.04,-2.6],52,L1]],t,.03,t,.006,shk(t,LIT+.16,.07,.5));near(t,.6);heart(t,1.4);}
+// her face, closer; for two frames it is another face
+const G9=V(JB[0],.80,JB[1]),G9H=V(JB[0],1.80,JB[1]);
+const kid=(t,o={})=>P('jd8',t,G9,{s:.92,sit:'floor',f:0,armL:[-56,-296],armR:[56,-296],front:blanket('#a32c40','#f0c860',-300),d:{tint:'#dfe2ee'},...o},1);
+const BL1=A(52,1)+.10;
+function v7(t,a,b){const f=t>=BL1&&t<BL1+.085,k=(Math.sin(t*47)*Math.sin(t*19)>.55?.35:1);jdS(t,'jdX',{moon:9,gone:1,k,n:.9});const u=lin(a,b,t),z=lerp(1.30,.86,u*u);if(f){kid(t,{eyes:'wide',look:[0,0],mouth:'flat'});F.sat=.05;setCam(V(G9H.x,G9H.y+.0,G9H.z+z),V(G9H.x,G9H.y-.02,G9H.z),42,-.05,t,.004);}
+ else{jdB(t,{f:0,eyes:'closed',mouth:Math.sin(two(t)*7.5)>-.3?'ah':'o',head:.04*Math.sin(two(t)*2),...byRad(420,-330,820,.75*k)});setCam(V(JH.x+.06,JH.y-.13,JH.z+z),V(JH.x,JH.y-.145,JH.z),42,.03,t,.005,.012*u);}near(t,.85);heart(t,1.8);}
+// the light goes, the light comes: the girl from the photograph is sitting in grandmother's bed. then she looks at you
+const OPN=E(52)+.05;
+function v8(t,a,b){const u=t-a,o=t>=OPN,q=eo(lin(OPN,OPN+.11,t)),cr=lin(OPN+.11,b,t);jdS(t,'jdN',{moon:15,gone:1,beam:.2});F.sat=.08;F.expo*=1.12;kid(t,{eyes:o?'wide':'closed',look:[0,0],mouth:o?(t>OPN+.36?'smile':'flat'):(Math.sin(two(t)*7.5)>-.2?'ah':'o'),brow:o?0:.1,browLift:o?1.6:0,head:o?.10:.03*Math.sin(two(t)*2)});
+ const z=lerp(lerp(2.15,2.0,lin(a,OPN,t)),lerp(.86,.70,cr),q);setCam(V(G9H.x+lerp(.05,.045,q),G9H.y+lerp(.10,-.02,q),G9H.z+z),V(G9H.x+.035*q,G9H.y+lerp(.20,-.02,q),G9H.z),lerp(46,44,q),lerp(0,.07,q),t,.004,shk(t,OPN,.16,.55)+.010*(o?1:0));near(t,.75);if(u<.12)dim(1-ss(.06,.12,u),'2,2,8');heart(t,o?2.4:1.2);}
 // ================= the order of everything
-const BLACK=E(52)-.10,END_=BLACK+1.45;nocap(BLACK-.01,END_+9);
+const BLACK=E(52)+.80,END_=BLACK+1.40;nocap(BLACK-.01,END_+9);
 TC.push([A(0,6)-.05,S(1)+.02,T3,C3,330],[A(3,2)-.05,A(3,5)-.10,T3,C3,330],[S(6)-.05,S(6)+1.75,T3,C3,330],[S(9)-.05,S(9)+1.55,T3,'#ff9a5a',330],[X1-.05,X1+1.5,T3,'#a8c0ff',300],[S(20)-.05,S(20)+1.75,T3,'#a8c0ff',330],[S(42)-.05,E(42)+.30,T3,'#ff9a5a',330],[S(48)-.05,S(48)+1.7,T3,'#ff9a5a',330]);
 const T_=[[0,a0],[S(1)-.10,a1],[A(1,3)-.07,a1b],[S(2)-.20,b1],[A(2,3)-.12,b2],[S(3)-.15,c1],[A(3,2)-.10,c2],[A(3,5)-.10,c3],[S(4)-.12,d1],[S(5)-.18,d2],[A(5,1)-.12,d3],
  [S(6)-.10,e1],[A(6,2)-.12,e2],[A(6,4)-.25,e3],[A(6,6)-.12,e4],[E(6)+.18,f1],[S(8)-.12,f2],[S(9)-.14,g1],[A(9,2)-.05,g2],[A(9,4)-.18,g3],[A(9,6)-.12,g4],[S(10)-.10,h1],[A(10,2)-.10,h2],[S(11)-.12,i1],[E(11)+.35,i2],[S(12)-.08,i3],[S(13)-.12,j1],[S(14)-.12,j2],[S(15)-.12,j3],
  [S(16)-.14,k1],[S(17)-.14,k2],[S(18)-.12,k3],[S(19)-.12,k4],[S(20)-.10,k5],[A(20,2)-.10,k6],[S(21)-.14,l1],[A(21,2)-.12,l2],[S(22)-.08,l3],[S(23)-.08,l4],[S(24)-.10,l5],
  [S(25)-.18,m1],[A(25,1)-.08,m2],[S(26)-.12,m3],[A(26,1)-.14,m4],[S(27)-.14,n1],[A(27,3)-.10,n2],[S(28)-.12,n3],[S(29)-.16,o1],[A(29,3)-.16,o2],[S(30)-.12,p1],[S(31)-.08,p2],[A(31,4)-.12,p3],[S(32)-.08,p4],[A(32,3)-.10,p5],[S(33)-.14,q1],[S(34)-.12,q2],
  [S(35)-.16,r1],[S(36)-.12,r2],[A(36,4)-.14,r3],[A(36,8)-.12,r4],[S(37)-.18,s1],[A(37,3)-.16,s2],[S(38)-.24,t1],[S(39)-.10,t2],[A(39,4)-.12,t3],[S(40)-.14,t4],[S(41)-.12,t5],
- [X3-.12,u0],[S(42)-.12,u1],[S(43)-.10,u2],[S(44)-.14,u3],[S(45)-.14,u4],[S(46)-.18,v1],[S(47)-.12,v2],[S(48)-.10,v3],[A(48,3)-.12,v3b],[S(49)-.08,v4],[S(50)-.10,v5],[S(51)-.10,v6],[S(52)-.10,v7]];
+ [X3-.12,u0],[S(42)-.12,u1],[S(43)-.10,u2],[S(44)-.14,u3],[S(45)-.14,u4],[S(46)-.18,v1],[S(47)-.12,v2],[S(48)-.10,v3],[A(48,3)-.12,v3b],[S(49)-.08,v4],[S(50)-.10,v5],[S(51)-.10,v6],[S(52)-.10,v7],[A(52,2)-.09,v8]];
 const SH=T_.map(([a,f],i)=>{const b=i+1<T_.length?T_[i+1][0]:BLACK;return[a,i+1<T_.length?b:9999,t=>f(t,a,b),f.name||'cnt'];});
 window.SHOTS=SH.map(s=>[s[0],Math.min(s[1],BLACK),s[3]]);
 const at=f=>T_.find(q=>q[1]===f)[0];
