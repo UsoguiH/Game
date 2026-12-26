@@ -1,0 +1,16 @@
+// almost nothing on the screen: a thin engraved arc for the hero, a hairline for the opponent, three marks of breath, the buckler as it really looks. Each shows itself when it changes and then goes away
+const NS = 'http://www.w3.org/2000/svg', el = (p, n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const at = (r, a) => [50 + r * Math.cos(a), 50 - r * Math.sin(a)], arc = (r, a0, a1) => { const [x0, y0] = at(r, a0), [x1, y1] = at(r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1 - a0) > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+export class Hud {
+  constructor(box, foe) {
+    const s = this.s = el(box, 'svg', { viewBox: '0 0 100 100' }), A0 = this.A0 = Math.PI * 1.22, A1 = this.A1 = -Math.PI * .02; this.foe = foe; this.line = foe.querySelector('i'); this.lost = foe.querySelector('b');
+    el(s, 'path', { d: arc(44, A0, A1), class: 'cut' }); el(s, 'path', { d: arc(44.7, A0, A1), class: 'lip' }); this.was = el(s, 'path', { d: arc(44, A0, A1), class: 'was', pathLength: 100, 'stroke-dasharray': '100 200' }); this.hp = el(s, 'path', { d: arc(44, A0, A1), class: 'hp', pathLength: 100, 'stroke-dasharray': '100 200' }); for (let i = 0; i <= 10; i++) { const a = A0 + (A1 - A0) * i / 10, [x, y] = at(47, a), [u, v] = at(i % 5 ? 48.4 : 49.8, a); el(s, 'path', { d: `M${x} ${y}L${u} ${v}`, class: 'tick' }); }
+    // breath: three short strokes of wind
+    this.br = [0, 1, 2].map(i => { const x = 34 + i * 12.5, g = el(s, 'g', { class: 'br' }); el(g, 'path', { d: `M${x} 84c2.4 -3 5 -3.2 7.6 -1.4c1.8 1.2 1.4 3.4 -.3 3.3c-1.2 -.1 -1.3 -1.5 -.3 -1.8` }); return g; });
+    const b = this.bk = el(s, 'g', { class: 'bk' }); el(b, 'circle', { cx: 50, cy: 50, r: 19 }); el(b, 'circle', { cx: 50, cy: 50, r: 16.4, class: 'in' }); el(b, 'circle', { cx: 50, cy: 50, r: 5.2 }); this.cr = [['M37 41l5 3l-1 4l4 2', 80], ['M62 37l-3 5l2 3', 60], ['M58 65l-2 -5l3 -4l-2 -3', 40], ['M40 62l5 -3l1 -4M34 53l7 0', 20]].map(([d, at]) => [el(b, 'path', { d, class: 'crack' }), at]); this.box = box; this.t = 0; this.reset(); }
+  reset() { this.p = { h: 100, n: 100, b: 0, k: 100 }; this.draw(100, 100, 0, 100); this.box.classList.remove('on'); this.foe.classList.remove('on'); }
+  draw(h, n, b, k) { this.hp.setAttribute('stroke-dasharray', `${h} 200`); this.was.setAttribute('stroke-dasharray', `${h} 200`); this.br.forEach((g, i) => g.classList.toggle('has', i < b)); this.cr.forEach(([e, at]) => e.classList.toggle('has', k <= at)); this.bk.classList.toggle('gone', k <= 0); this.line.style.transform = this.lost.style.transform = `scaleX(${n / 100})`; }
+  /** once a picture: only what has changed is touched */
+  update(D, now) { const p = this.p, h = D.hp.h, n = D.hp.n, b = D.breath, k = D.buckler; if (h !== p.h || b !== p.b || k !== p.k) { this.box.classList.add('on'); this.th = now + 2600; } if (n !== p.n) { this.foe.classList.add('on'); this.tn = now + 2400; } if (h !== p.h || n !== p.n || b !== p.b || k !== p.k) { this.draw(h, n, b, k); this.p = { h, n, b, k }; } if (this.th && now > this.th && h > 30) { this.box.classList.remove('on'); this.th = 0; } if (this.tn && now > this.tn) { this.foe.classList.remove('on'); this.tn = 0; } }
+  touch() { }
+}
