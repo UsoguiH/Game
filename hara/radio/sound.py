@@ -417,7 +417,7 @@ v,_=sf.read('audio/voice.wav')
 if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)
     w=v.copy()
-    for i,wet in((6,1),(9,1),(48,.8),(20,0)):# the song: through the loudspeaker; her brother and the end in their own rooms
+    for i,wet in((6,.75),(9,.7),(48,.65),(20,0)):# the song: through the loudspeaker; her brother and the end in their own rooms
         a,b=int((float(R(S(i)))-.03)*SR),int((float(R(E(i)))+.10)*SR);y=w[a:b]
         if wet:y=wet*rad(y)+(1.15-wet)*y
         else:y=flt(y,160,5200)*1.45

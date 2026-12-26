@@ -13,7 +13,7 @@ head=line(head,'SNK','SNK=[72,0,75,74, 0,72,68,0, 67,0,71,74, 0,72,71,0, 68,0,72
 head=line(head,'NB','NB=[(36,43),(43,38),(41,36),(43,36)];NC=[(55,60,63),(55,59,62),(56,60,65),(55,59,62)]')
 i=head.index('def lull(');j=head.index('t=G(a)',i);head=head[:j]+'g*=1.75;t=G(a)'+head[j+6:]
 tail=r(tail,"v=flt(v,85)","""w=v.copy()
-    for i,wet in((6,1),(9,1),(48,.8),(20,0)):# the song: through the loudspeaker; her brother and the end in their own rooms
+    for i,wet in((6,.75),(9,.7),(48,.65),(20,0)):# the song: through the loudspeaker; her brother and the end in their own rooms
         a,b=int((float(R(S(i)))-.03)*SR),int((float(R(E(i)))+.10)*SR);y=w[a:b]
         if wet:y=wet*rad(y)+(1.15-wet)*y
         else:y=flt(y,160,5200)*1.45
