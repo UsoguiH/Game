@@ -4,7 +4,7 @@ Style:
 A Saudi girl telling a true story to a friend at night, Saudi dialect, quick lively natural pace, short pauses only. The first two lines are calm, curious storytelling, a little quick from the very first word, not whispered and not excited. Then breathless fear, running and hiding, voice tight and low. When the mother speaks on the phone she is crying and pleading. In front of the mirror and the notebook she slows down, stunned. The very last line is soft and broken.
 
 [curious] في حارَتْنا، رَجّال ما لَه وَجْه… يْقَرِّب كِلّ ما أَخوي يْغَمِّض!
-[curious] والحين هو وَرا الباب… وأَخوي يْقول إِنّي مو أُخْتَه.
+[curious] والْحين هو وَرا الباب… وأَخوي يْقول إِنّي مو أُخْتَه.
 [scared] وِش تْقول؟ أَنا أُخْتَك!
 [scared] ومَقْبَض الباب… نَزَل. بشْوَيش.
 [nervous] سِحَبْت الدّولاب، وحَطَّيتَه وَرا الباب.
@@ -12,10 +12,10 @@ A Saudi girl telling a true story to a friend at night, Saudi dialect, quick liv
 [nervous] صَوت مَكْتوم، كَأَنَّه تَحْت المويَة:
 [calm] اِصْحى… اِصْحى… ما عِنْدَك… أُخْت.
 [scared] حِمَلْت أَخوي، وطِلَعْنا مِن الباب الثّاني.
-[scared] ورِكَضْت لغُرْفَة أُمّي وأَبوي.
+[scared] ورِكَضْت لِغُرْفَة أُمّي وأَبوي.
 [shouting] يُبَه! يُبَه! الرَّجّال دَخَل البَيت!
 [nervous] أَبوي مِنْسِدِح، ومَعْطيني ظَهْرَه.
-[nervous] هَزَّيت كِتْفَه… ولَفّ عَلَي.
+[nervous] هَزَّيت كِتْفَه… ولَفّ عَلَيّ.
 [terrified] ما لَه وَجْه.
 [scared] وأُمّي جَنْبَه… قَعَدَت.
 [terrified] وما لَها وَجْه.
@@ -34,9 +34,9 @@ A Saudi girl telling a true story to a friend at night, Saudi dialect, quick liv
 [surprised] ورَنّ تِلِفون البَيت.
 [surprised] رِفَعْت السَّمّاعَة… وكانَت أُمّي! تِبْكي:
 [crying] اِرْجَع لي يا روحي… تَكْفى اِرْجَع لي.
-[scared] قِلْت: يُمَّه! وينِك؟ حِنّا بالبَيت!
+[scared] قِلْت: يُمَّه! وَينِك؟ حِنّا بالبَيت!
 [nervous] وما سِمْعَتْني.
-[crying] قالَت: كِلّ يوم أَناديك… وما تْرِدّ عَلَي.
+[crying] قالَت: كِلّ يَوم أَناديك… وما تْرِدّ عَلَيّ.
 [nervous] ووَرا صَوتْها… نَفْس الصَّوت.
 [nervous] واِنْقَطَع الخَطّ.
 [scared] وطالَعْت السِّلْك…
@@ -69,7 +69,7 @@ A Saudi girl telling a true story to a friend at night, Saudi dialect, quick liv
 [nervous] الثّالْثَة… البَحَر.
 [scared] مَرْسوم… مِن قَبْل لا يِجينا!
 [scared] الرّابْعَة… الرَّجّال اللي ما لَه وَجْه.
-[nervous] وتَحْتَه، بخَطّ أَخوي… مَكْتوب:
+[nervous] وتَحْتَه، بِخَطّ أَخوي… مَكْتوب:
 [surprised] بابا.
 [confused] بابا؟!
 [trembling] يَدي تَرْجِف… ولَفَّيت آخِر صَفْحَة.
