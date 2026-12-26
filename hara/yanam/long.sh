@@ -14,7 +14,6 @@ W="split[a][b];[a]scale=240:-2,crop=240:136,gblur=sigma=5,eq=brightness=-0.09:sa
 part(){ ffmpeg -y -v error -ss $2 ${3:+-to $3} -i "$1" -filter_complex "[0:v]$W[v]" -map "[v]" -an -r 30 -c:v libx264 -crf 17 -preset fast -threads 2 -video_track_timescale 30000 -colorspace bt709 -color_primaries bt709 -color_trc bt709 $4; }
 mkdir -p lg;part "$1" 0 $Z1 lg/1.mp4 & part "$2" $S2 $Z2 lg/2.mp4 & wait;part "$3" $S3 "" lg/3.mp4
 printf "file '1.mp4'\nfile '2.mp4'\nfile '3.mp4'\n">lg/l.txt
-aud(){ ffmpeg -y -v error -ss $2 ${3:+-to $3} -i $1/audio/mix.wav -ar 48000 -af "$5" lg/$4.wav; }
 d(){ ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 lg/$1.mp4; }
 python3 - "$S2" "$S3" $(d 1) $(d 2) $(d 3) <<'P'
 import sys,numpy as np,soundfile as sf
