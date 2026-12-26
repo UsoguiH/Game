@@ -15,7 +15,7 @@ export const CFG = {
     dof: { focusOn: 'noon', aperture: .0013, far: 1.6, max: 9, close: .011 },
     wind: { dir: [.86, 0, .51], speed: 5.2, gust: .75 },
   },
-  camera: { near: { side: 1.45, back: -.42, hero: .34, look: -.30, rate: 1.9 }, fov: 40, back: 2.75, side: 1.42, height: 1.74, lookSide: .02, lookHeight: 1.08, portrait: { fov: 50, back: 3.3, side: 1.0, height: 1.95, lookHeight: 1.04, lookSide: -.22 } },
+  camera: { near: { side: 1.15, back: -.42, hero: .34, look: -.30, rate: 1.9 }, fov: 40, back: 2.75, side: 2.08, height: 1.85, lookSide: .02, lookHeight: 1.08, portrait: { fov: 50, back: 3.5, side: 2.05, height: 2.35, lookHeight: 1.04, lookSide: -.27 } },
   // the hero's sword: seconds from the first frame of the swipe
   hero: {
     buffer: .12, blade: .83, steel: [.13, .90],          // the part of the blade that can meet something, from the hilt
