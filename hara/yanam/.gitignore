@@ -1,0 +1,6 @@
+lg/
+__pycache__/
+thumb/*
+!thumb/thumb.js
+!thumb/mk.sh
+!thumb/out.jpg
