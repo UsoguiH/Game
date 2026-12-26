@@ -12,7 +12,7 @@ export class Words {
   say(text, sec = 4) { this.put(this.s, text, sec * 1000); }
   foe(name) { this.n.textContent = name; }
   /** the answer drawn in light: a stroke the way the finger goes, the two edges, or the place where the thumb rests */
-  cue(need, angle = 0) { const c = this.c; c.className = need ? 'on ' + need : ''; if (need === 'parry') c.style.setProperty('--a', (-angle * 57.296).toFixed(1) + 'deg'); }
+  cue(need, angle = 0, side = '') { const c = this.c; c.className = need ? `on ${need} ${side}` : ''; if (need === 'parry') c.style.setProperty('--a', (-angle * 57.296).toFixed(1) + 'deg'); }
   nudge() { this.c.classList.remove('nudge'); void this.c.offsetWidth; this.c.classList.add('nudge'); }
   learn(name, how, cuts) { const g = this.g; if (!name) { g.classList.remove('on'); return; } const T = { L: 180, R: 0, D: 90, U: -90, DL: 135, DR: 45, UL: -135, UR: -45 }; g.querySelector('b').textContent = name; g.querySelector('em').textContent = how; g.querySelector('span').innerHTML = cuts.map((c, i) => `<svg viewBox="0 0 40 40" style="--d:${(1.1 + i * .75).toFixed(2)}s"><g transform="rotate(${T[c]} 20 20)"><path pathLength="100" d="M5 21.5C14 17.6 25 17.4 34 20"/><path class="tip" d="M27.5 14.8C29.8 17.4 32 19 34.6 20C31.8 20.9 29.6 22.6 27.8 25.4"/></g></svg>`).join(''); g.classList.add('on'); }
 }

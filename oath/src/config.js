@@ -74,22 +74,20 @@ export const CFG = {
   // the camera of the last blow: half a circle round both, near and low
   final: { turn: Math.PI, time: 3.0, radius: 3.45, height: 1.28, look: 1.05, down: .74, fov: 40 },
   opening: { back: -.42, side: -.10, height: -.40, look: -.10, fov: -2 },
-  // step: 'both', 'left', 'right' (the side that avoids it) or none. wind: draw-back until the strike breaks loose, strike: until contact
+  // three blows, named by where they come from as the player sees them: from above, from the left, from the right.
+  // step: the side that avoids it: from above either side will do, a level blow is slipped on the side it comes from. habit: how likely it is
+  // wind: draw-back until the strike breaks loose, strike: until contact
   attacks: {
-    fall:   { cut: 'D',  wind: .74, strike: .20, step: 'both',  dmg: 24, posture: 26, buckler: 17, weight: 1.15, aim: .13 },
-    reap:   { cut: 'L',  wind: .70, strike: .20, step: '',      dmg: 20, posture: 22, buckler: 14, weight: 1 },
-    turn:   { cut: 'R',  wind: .66, strike: .20, step: '',      dmg: 18, posture: 20, buckler: 13, weight: .95 },
-    cleave: { cut: 'DL', wind: .72, strike: .20, step: 'left',  dmg: 22, posture: 24, buckler: 15, weight: 1.1 },
-    back:   { cut: 'DR', wind: .66, strike: .20, step: 'right', dmg: 20, posture: 22, buckler: 14, weight: 1 },
-    rise:   { cut: 'UL', wind: .64, strike: .20, step: 'right', dmg: 18, posture: 20, buckler: 13, weight: .9 },
-    thrust: { thrust: true, reach: .06, wind: .62, strike: .17, step: 'both', dmg: 22, posture: 14, buckler: 10, weight: .8 },
+    up:    { cut: 'D', from: 'up',    wind: .74, strike: .20, step: 'both',  dmg: 24, posture: 26, buckler: 17, weight: 1.15, aim: .13, habit: 1 },
+    left:  { cut: 'L', from: 'left',  wind: .70, strike: .20, step: 'left',  dmg: 20, posture: 22, buckler: 14, weight: 1, habit: 1 },
+    right: { cut: 'R', from: 'right', wind: .66, strike: .20, step: 'right', dmg: 20, posture: 22, buckler: 14, weight: 1, habit: 1 },
   },
-  chains: [['reap', 'turn'], ['cleave', 'back', 'fall'], ['rise', 'fall']],
+  chains: [['left', 'right'], ['right', 'left', 'up'], ['up', 'left'], ['right', 'up']],
   chainWind: .54,
   // the second half begins at `at` percent health. wind: length of his draw-back, never under `least`; rest: pauses between attacks; chain: share of chained attacks
   phases: { at: 50, gap: 3.35, 1: { wind: 1, least: .54, rest: 1, chain: .30 }, 2: { wind: .90, least: .54, rest: .52, chain: .58 } },
   // the first duel: what he shows, how slowly, and how long before the blow time waits for the answer
-  teach: { spare: 72, rest: .9, dmg: .35, floor: 40, tries: 3, hold: 5.5, rate: .035, at: { parry: .150, step: .36, guard: .20 }, list: [{ need: 'cut', max: 9 }, { need: 'parry', attack: 'reap', wind: 1.25 }, { need: 'step', attack: 'fall', wind: 1.30 }, { need: 'guard', attack: 'cleave', wind: 1.25 }] },
+  teach: { spare: 72, rest: .9, dmg: .35, floor: 40, tries: 3, hold: 5.5, rate: .035, at: { parry: .150, step: .36, guard: .20 }, list: [{ need: 'cut', max: 9 }, { need: 'parry', attack: 'left', wind: 1.25 }, { need: 'step', attack: 'up', wind: 1.30 }, { need: 'step', side: 'right', attack: 'right', wind: 1.30 }, { need: 'guard', attack: 'left', wind: 1.25 }] },
   // what the sword remembers of an attack it has fallen to: seconds more of warning, brightness of the glint, loudness of the breath, for each time (three at most)
   memory: { most: 3, wind: .035, glint: .42, breath: .35, dust: .30 },
   // three cuts in this order while he is open, for one breath

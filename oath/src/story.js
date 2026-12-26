@@ -38,7 +38,7 @@ export class Story {
   /** what the duel reports */
   tell(kind, d) {
     if (this.mode !== 'fight') return; const { x } = this, W = x.words, s = x.save;
-    if (kind === 'lesson') W.hint(say(d.l.need), 1e9); if (kind === 'waiting') W.cue(d.l.need, d.k.need); if (kind === 'notquite') W.nudge(); if (kind === 'learned' || kind === 'again?') { W.cue(''); if (kind === 'learned') W.hint(''); } if (kind === 'taught') { s.d.taught = true; s.write(); }
+    if (kind === 'lesson') W.hint(say(d.l.side ? 'side' : d.l.need), 1e9); if (kind === 'waiting') W.cue(d.l.need, d.k.need, d.l.side); if (kind === 'notquite') W.nudge(); if (kind === 'learned' || kind === 'again?') { W.cue(''); if (kind === 'learned') W.hint(''); } if (kind === 'taught') { s.d.taught = true; s.write(); }
     if (kind === 'break' && d.who === 'n') { x.music.held(true); if (!s.d.opened) { s.d.opened = true; W.hint(say('open'), 3400); } } if (kind === 'clash') { if (d.kind === 'perfect' && !s.d.late) s.d.late = true; else if (d.kind === 'parry' && !s.d.late && s.d.taught && (this.pn = (this.pn || 0) + 1) === 3) { s.d.late = true; W.hint(say('late'), 4200); } x.music.heat(d.kind === 'perfect' ? .5 : .3); }
     if (kind === 'hit') x.music.heat(.35); if (kind === 'wind') x.music.heat(.16); if (kind === 'turn') { x.music.go('storm'); W.hint(''); } if (kind === 'final') { x.music.go('silence'); x.mood.to('gold', 2.5); } if (kind === 'down') { W.hint(''); W.cue(''); if (d.who === 'h') x.music.go('fallen'); } if (kind === 'again') d.who === 'h' ? this.fall() : this.gift();
   }
