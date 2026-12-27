@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Original score + sound design for the film, synthesised from scratch (no samples).
+Tempo and hits follow the picture: 135.7 BPM, one bar = 1.768 s, first downbeat at 0.45 s.
+Usage: python3 tools/score.py out.wav"""
+import sys, wave
+import numpy as np
+SR, DUR = 48000, 1222 / 60
+N = int(SR * DUR); BAR = 1.768; E8 = BAR / 8; T0 = .45
+rng = np.random.default_rng(7)
+fr = lambda f: (f - 1) / 60                       # film frame -> seconds
+hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+tt = lambda d: np.arange(int(SR * d)) / SR
+
+def filt(x, lo=None, hi=None, order=2):           # zero-phase band limiting in the frequency domain
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR) + 1e-9
+    if lo: X *= 1 / np.sqrt(1 + (lo / f) ** (2 * order))
+    if hi: X *= 1 / np.sqrt(1 + (f / hi) ** (2 * order))
+    return np.fft.irfft(X, len(x))
+def add(bus, x, at, g=1., pan=0.):
+    i = int(at * SR)
+    if i < 0: x = x[-i:]; i = 0
+    x = x[:max(0, N - i)]; a = (pan + 1) * np.pi / 4
+    bus[0, i:i + len(x)] += x * g * np.cos(a) * 1.414; bus[1, i:i + len(x)] += x * g * np.sin(a) * 1.414
+bus = lambda: np.zeros((2, N))
+
+# ---- instruments
+def kick(d=.42):
+    t = tt(d); ph = 2 * np.pi * np.cumsum(46 + 135 * np.exp(-t * 38)) / SR
+    return np.tanh(1.7 * np.sin(ph) * np.exp(-t * 8)) + .35 * filt(rng.normal(size=len(t)), 2500) * np.exp(-t * 260)
+def sub(m, d):
+    t = tt(d); f = hz(m) * (1 + .35 * np.exp(-t * 45)); e = np.minimum(t / .006, 1) * np.exp(-t * 1.15) * np.clip((d - t) / .06, 0, 1)
+    return np.tanh(2.1 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * e
+def snare():
+    t = tt(.34); n = filt(rng.normal(size=len(t)), 1300, 11000)
+    body = np.sin(2 * np.pi * np.cumsum(185 + 90 * np.exp(-t * 60)) / SR) * np.exp(-t * 30)
+    clap = sum(np.where(t > o, np.exp(-(t - o) * 70), 0) for o in (0, .011, .021)) * .5
+    return .55 * body + n * (.55 * np.exp(-t * 17) + .4 * clap)
+def hat(d=.05, open_=False):
+    t = tt(.24 if open_ else d); sq = sum(np.sign(np.sin(2 * np.pi * f * t + i)) for i, f in enumerate((3170, 4310, 5230, 6740, 7990, 9420)))
+    return filt(sq * .12 + rng.normal(size=len(t)) * .5, 7500) * np.exp(-t * (16 if open_ else 85))
+def pluck(m, d=.7, b=1.):                         # glassy FM bell: the "UI" voice
+    t = tt(d); f = hz(m)
+    return np.sin(2 * np.pi * f * t + 1.5 * b * np.sin(2 * np.pi * f * 3.01 * t) * np.exp(-t * 16)) * np.exp(-t * 6.5) * np.minimum(t / .002, 1)
+def pad(ms, d):
+    t = tt(d); L = np.zeros((2, len(t)))
+    for m in ms:
+        for k, c in enumerate((-.09, -.03, .04, .1)):
+            f = hz(m + c); s = sum(np.sin(2 * np.pi * f * h * t + rng.uniform(0, 6.3)) / h ** 1.55 for h in range(1, 9))
+            L[k % 2] += s
+    e = np.minimum(t / .35, 1) * np.clip((d - t) / .5, 0, 1)
+    return L * e * (.86 + .14 * np.sin(2 * np.pi * .3 * t)) / (4 * len(ms))
+def whoosh(d, peak=.6, lo=300, hi=7000):
+    t = tt(d); x = t / d; n = rng.normal(size=len(t)); out = np.zeros(len(t))
+    e = np.where(x < peak, (x / peak) ** 2.2, ((1 - x) / (1 - peak)) ** 1.6); K = 7
+    for k in range(K):                            # sweeping bands
+        c = lo * (hi / lo) ** (k / (K - 1)); w = np.exp(-((e * (K - 1) - k) ** 2) / 1.6); out += filt(n, c * .7, c * 1.5) * w
+    return out * e
+def tick(f=2600, d=.03): t = tt(d); return (np.sin(2 * np.pi * f * t) * .6 + filt(rng.normal(size=len(t)), 3000) * .6) * np.exp(-t * 190)
+def keyc():
+    t = tt(.05); f = rng.uniform(1500, 2300)
+    return filt(rng.normal(size=len(t)), 1200, 8000) * np.exp(-t * 210) + .35 * np.sin(2 * np.pi * f * .22 * t) * np.exp(-t * 120)
+def pop(f0=420, f1=980): t = tt(.11); return np.sin(2 * np.pi * np.cumsum(f0 + (f1 - f0) * np.minimum(t / .05, 1)) / SR) * np.exp(-t * 34)
+def click(): return np.concatenate([tick(1900, .02), np.zeros(int(.055 * SR)), .55 * tick(2700, .02)])
+def boom(d=2.2): t = tt(d); return np.sin(2 * np.pi * np.cumsum(34 + 50 * np.exp(-t * 5)) / SR) * np.exp(-t * 2.4) + .25 * filt(rng.normal(size=len(t)), 60, 420) * np.exp(-t * 4)
+
+drums, bass, mus, fx = bus(), bus(), bus(), bus()
+bars = [T0 + i * BAR for i in range(11)]
+# F minor: Fm9 | Dbmaj9 | Ab | Eb
+CH = [([53, 60, 63, 67, 68], 29), ([49, 56, 60, 63, 65], 25), ([56, 60, 63, 67, 70], 32), ([51, 58, 62, 65, 67], 27)]
+MEL = [[(0, 84), (1.5, 82), (3, 79), (5, 80), (6, 75)], [(0, 80), (1.5, 79), (3, 75), (6, 77), (7, 79)], [(0, 82), (1.5, 79), (3, 75), (4.5, 72), (6, 75)], [(0, 77), (1.5, 79), (3, 74), (5, 77), (6.5, 82)]]
+kicks = []
+for i, b in enumerate(bars):
+    ch, root = CH[i % 4]; last = i == 10; full = 1 <= i <= 8
+    p = pad(ch, BAR + .5 if not last else DUR - b); s = int(b * SR); m = min(p.shape[1], N - s); mus[:, s:s + m] += p[:, :m] * (.9 if full else .75)
+    if last: add(bass, sub(root + 0, 1.9), b, .62); add(drums, kick(), b, .8); kicks.append(b); break
+    kicks += [b, b + .66] + ([b + 5 * E8 + E8 / 2] if i in (2, 4, 6, 8) else [])
+    add(bass, sub(root, .64), b, .72); add(bass, sub(root, 1.0), b + .66, .66)
+    add(drums, snare(), b + .90 + (0 if i else 0), .55)
+    if i in (3, 7): add(drums, snare(), b + 7 * E8, .26)
+    if i > 0:                                     # hats on 8ths with rolls
+        roll = {2: (5,), 4: (3, 6), 6: (5,), 7: (2, 6), 8: (4,)}.get(i, ())
+        for k in range(8):
+            for r in range(4 if k in roll else 1): add(drums, hat(), b + k * E8 + r * E8 / 4, (.17 if k % 2 == 0 else .11) * (.65 + .12 * r if k in roll else 1), .22 if k % 2 else -.12)
+        add(drums, hat(open_=True), b + 3.5 * E8, .085, .3)
+    for st, n in MEL[i % 4]:                      # lead with a dotted-8th echo
+        g = .13 if full else .085
+        for e in range(4): add(mus, pluck(n, .8, .9 if full else .5), b + st * E8 + e * E8 * 1.5, g * .45 ** e, (-1) ** e * .35 * (e > 0))
+for k in range(10): add(drums, snare(), 15.68 + k * E8 / 4, .10 + .025 * k)   # fill into the button
+for k in kicks: add(drums, kick(), k, .85)
+# side-chain
+duck = np.ones(N); t = tt(.3)
+for k in kicks: i = int(k * SR); m = min(len(t), N - i); duck[i:i + m] = np.minimum(duck[i:i + m], (1 - .62 * np.exp(-t * 13))[:m])
+mus *= duck; bass *= np.sqrt(duck)
+
+# ---- sound design, frame-locked
+add(fx, boom(1.4), fr(16), .30); add(fx, whoosh(.45, .8), .02, .16)
+for f in (20, 27, 36, 44): add(fx, tick(2300 + 12 * f), fr(f), .20)                        # opening words
+for i, f in enumerate((62, 74, 84, 94, 104, 114, 124, 134)): add(fx, pop(300 + 40 * i, 700 + 70 * i), fr(f), .10, (-.5, .4)[i % 2])
+for f, d in ((165, .5), (223.5, .45), (307.5, .4), (351.5, .5), (403.5, .55), (523.5, .6), (768.5, .5), (855.5, .55), (1005.5, .6), (1053, .45), (1075.5, .4)): add(fx, whoosh(d, .72), fr(f) - d * .72, .27)
+for i, f in enumerate((166, 172, 178, 184)): add(fx, tick(2000 + 220 * i), fr(f), .17, -.6 + .4 * i)
+for i, f in enumerate((226, 234, 242, 250)): add(fx, pop(520 + 60 * i, 1100 + 90 * i), fr(f), .11, (-.4, .4)[i % 2])
+for k in range(12): add(fx, tick(3200 if k % 2 else 2700, .022), fr(309) + k * .1105, .13)    # clock
+add(fx, whoosh(1.9, .5, 180, 2600), fr(404), .13)                                         # ring turning
+add(fx, pop(260, 620), fr(566), .16)                                                     # bar expands
+for f in (596, 599, 602, 605, 608, 611, 612, 614.5, 617.5, 620.5, 623.5, 626.5): add(fx, keyc(), fr(f), .34, rng.uniform(-.2, .2))
+add(fx, click(), fr(640), .36); add(fx, whoosh(.5, .4, 900, 9000), fr(640), .10); add(fx, pluck(89, .6), fr(652), .10)
+add(fx, pop(), fr(682), .13, -.3); add(fx, pop(500, 1200), fr(688), .11, .3); add(fx, click(), fr(705), .36)
+add(fx, whoosh(.45, .5, 500, 5000), fr(745), .14, -.4); add(fx, pop(300, 520), fr(788), .26); add(fx, boom(.5), fr(788), .18)
+for i, f in enumerate((803, 808, 808, 814, 819)): add(fx, pluck((72, 75, 79, 80, 84)[i], .5), fr(f), .15, -.3 + .15 * i)
+for f in (854, 858, 861, 864, 873, 876, 880): add(fx, tick(2400), fr(f), .13)
+for f in (880, 910, 940, 960): add(fx, tick(1500, .04), fr(f), .10)
+add(fx, whoosh(1.0, .92, 200, 9000), fr(1005.5) - .92, .24)                               # riser
+add(fx, boom(2.), fr(1006), .40); add(fx, pop(340, 800), fr(1006), .20)
+add(fx, pop(380, 760), fr(1077), .20); add(fx, pluck(84, .9), fr(1077), .13)
+for i, f in enumerate((1102.5, 1114.5, 1120.5)): add(fx, pluck((75, 79, 84)[i], 1.1), fr(f), .15, -.2 + .2 * i)
+add(fx, whoosh(1.1, .75, 250, 6000), 18.35, .13)
+
+# ---- shared stereo reverb, mix, gentle limiting
+def reverb(x, d=1.9):
+    n = int(SR * d); t = np.arange(n) / SR; M = 2 ** int(np.ceil(np.log2(N + n))); out = np.zeros((2, N)); src = np.fft.rfft(filt(x.mean(0), 250), M)
+    for c in range(2): out[c] = np.fft.irfft(src * np.fft.rfft(filt(rng.normal(size=n), 200, 6500) * np.exp(-t * 3.4) * np.minimum(t / .012, 1), M), M)[:N]
+    return out * .02
+mix = drums * .9 + bass * .6 + mus * 1.3 + fx * 1.05 + reverb(mus * .8 + fx * .8 + drums * .08)
+mix = np.stack([filt(c, 26) for c in mix])
+g = np.ones(N); i = int(18.9 * SR); g[i:] = np.linspace(1, 0, N - i) ** 1.4; mix *= g
+mix /= np.abs(mix).max() * .95; mix = np.tanh(mix); mix *= .84 / np.abs(mix).max()          # only the peaks are rounded
+with wave.open(sys.argv[1], 'wb') as w:
+    w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix.T * 32767 + rng.uniform(-.5, .5, (N, 2))).astype('<i2').tobytes())
