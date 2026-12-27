@@ -2,7 +2,7 @@ const BLU={lo:new T.Color(.80,.88,1.28),hi:new T.Color(1.10,1.0,.88)},WRM={lo:ne
 Object.assign(LOOK,{
  // outside: the whole neighbourhood by night, the tower behind it; and one gold morning
  twN:{...LOOK.alley,si:1.25,hi:1.38,fog:'#1b2658',fn:46,ff:330,tint:'#aeb6ee',p:{...LOOK.night.p,vig:.66,expo:1.05,bloom:.50}},
- twM:{...LOOK.gold,sky:'dawn',yaw:2.6,sd:[-4,8,-9],si:4.6,hi:2.7,fog:'#ffdcb0',fn:95,ff:320,p:{...LOOK.gold.p,vig:.36}},
+ twM:{...LOOK.gold,sky:'dawn',yaw:2.6,sd:[-4,8,-9],si:4.6,hi:2.7,fog:'#ffdcb0',fn:62,ff:170,p:{...LOOK.gold.p,vig:.36}},
  yest:{...LOOK.gold,p:{...LOOK.gold.p,sat:.62,vig:.80,bloom:.34,lo:new T.Color(1.10,.94,.80),hi:new T.Color(1.10,1.02,.80)}},
  liN:{...LOOK.home,sky:'night',sun:'#ffe6c4',si:.35,sd:[-1,9,2],hs:'#f2e2e6',hg:'#6a4a68',hi:1.02,fog:'#2a2040',tint:'#fff0de',lt:[1,'rgba(255,226,160,.30)','rgba(60,20,80,.34)'],p:{bloom:.34,ao:.95,sat:1.12,vig:.56,...WRM,expo:1.02}},
  liD:{...LOOK.home,sky:'night',sun:'#8fa0ff',si:.10,sd:[-1,9,2],hs:'#5a62b8',hg:'#2a1636',hi:.40,fog:'#0c0a20',tint:'#b49ac0',lt:[-1,'rgba(255,50,36,.46)','rgba(10,6,52,.56)'],p:{bloom:.52,ao:1,sat:1.12,vig:.84,...BLU,expo:1.06}},
