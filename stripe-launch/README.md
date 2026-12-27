@@ -9,7 +9,7 @@ frame from a reference film; copy, brand, colour, imagery and sound are new. The
 - Live: `python3 -m http.server` in this folder, open `http://localhost:8000`, press Play.
 - Stills: `node tools/render.cjs frames 1-1222 4` (needs Playwright with Chromium)
 - Sound: `python3 tools/score.py score.wav` (needs numpy)
-- Encode: `ffmpeg -framerate 60 -i frames/%04d.jpg -i score.wav -c:v libx264 -crf 14 -preset slow -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart stripe-launch.mp4`
+- Encode: `ffmpeg -framerate 60 -i frames/%04d.jpg -i score.wav -c:v libx264 -crf 15 -preset fast -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart stripe-launch.mp4`
 
 ## Where things are
 | File | What it holds |
