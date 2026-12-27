@@ -1,6 +1,6 @@
-// the lines of the main menu: a list at the left, a stroke of a dry brush behind the chosen line, and a storm that changes its colour with it
+// the lines of the main menu: a list at the left, a stroke of a dry brush behind the chosen line, and a sky that changes its colour with it
 import * as T from './text.js'; import { stroke } from './menu.js';
-const say = k => T.say(k), LOOK = { go: 'dusk', plus: 'storm', fresh: 'storm', wadi: 'blood', sea: 'dusk', options: 'storm', credits: 'storm', back: 'storm', lang: 'storm', flash: 'dusk', hint: 'storm', quality: 'storm' };
+const say = k => T.say(k), LOOK = { go: 'gold', plus: 'night', fresh: 'gold', wadi: 'blood', sea: 'dusk', options: 'gold', credits: 'gold', back: 'gold', lang: 'gold', flash: 'gold', hint: 'gold', quality: 'gold' };
 export class List {
   /** x: what the list may ask of the game */
   constructor(box, x) {

@@ -1,5 +1,6 @@
-"""the pictures of the main menu: a large desert saif standing in a dune, its amulet, the dune itself. Modelled and lit here, rendered in Cycles.
-Every picture is rendered under two lights: A the grey light of the storm sky, B the low sun behind it; the game mixes and colours them. Usage: menu.py WORKDIR FONT PART [samples]   PART: sword | dune | charm | test"""
+"""the pictures of the main menu: a large desert saif standing in the sand, its amulet, and the dunes (dunes.py gives their shape). Modelled and lit here, rendered in Cycles.
+Every picture is rendered under two lights: A the light of the sky, B the low sun alone; the game mixes and colours them. Z tells how far away everything is.
+Usage: menu.py WORKDIR FONT PART [samples]   PART: land | mask | charm | try   LAYERS=land,sword chooses what "land" renders"""
 import bpy, sys, math, os, numpy as np; from mathutils import Vector as Vec, Matrix as Mat; from PIL import Image, ImageDraw, ImageFont, ImageFilter
 OUT, FONT, PART = sys.argv[1:4]; SM = int(sys.argv[4]) if len(sys.argv) > 4 else 96; bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; rng = np.random.default_rng(7)
 def link(o): s.collection.objects.link(o); return o
@@ -71,9 +72,9 @@ def etching(path):
 etching(OUT + '/etch.png'); ET = bpy.data.images.load(OUT + '/etch.png'); ET.colorspace_settings.name = 'Non-Color'; MASK = {'v': None}
 def steel(nd, L, b):
     uv = nd('UVMap', uv_map='uv'); im = nd('TexImage'); im.image = ET; im.extension = 'CLIP'; L.new(uv.outputs[0], im.inputs[0]); sp = nd('SeparateColor'); L.new(im.outputs[0], sp.inputs[0]); g = sp.outputs[0]; fld = sp.outputs[1]
-    w = noise(nd, L, 46, 9, .62, (1, 1, .30), 2.6); w2 = noise(nd, L, 5, 5, .6); f = noise(nd, L, 420, 2, .5, (1, 1, .05)); wat = ramp(nd, L, w, [(.36, .44), (.47, .62), (.52, .46), (.62, .66)])
+    w = noise(nd, L, 46, 9, .62, (1, 1, .30), 2.6); w2 = noise(nd, L, 5, 5, .6); f = noise(nd, L, 420, 2, .5, (1, 1, .05)); wat = ramp(nd, L, w, [(.36, .22), (.45, .80), (.50, .30), (.56, .86), (.64, .34)])
     c = mix(nd, L, .5, (.60, .60, .61), wat); st = ramp(nd, L, w2, [(.56, 0.), (.80, 1.)]); c = mix(nd, L, mul(nd, L, st, .42), c, (.20, .16, .13)); c = mix(nd, L, mul(nd, L, fld, .86), c, (.045, .040, .038)); c = mix(nd, L, g, c, (1., .66, .24)); L.new(c, b.inputs['Base Color']); b.inputs['Metallic'].default_value = 1
-    r = mul(nd, L, mul(nd, L, wat, .10), mul(nd, L, st, .20), 'ADD'); r = mul(nd, L, r, mul(nd, L, f, .12), 'ADD'); r = mul(nd, L, r, .10, 'ADD'); r = mul(nd, L, r, mul(nd, L, fld, .16), 'ADD'); L.new(r, b.inputs['Roughness']); b.inputs['Anisotropic'].default_value = .35
+    r = mul(nd, L, mul(nd, L, wat, .16), mul(nd, L, st, .20), 'ADD'); r = mul(nd, L, r, mul(nd, L, f, .12), 'ADD'); r = mul(nd, L, r, .10, 'ADD'); r = mul(nd, L, r, mul(nd, L, fld, .16), 'ADD'); L.new(r, b.inputs['Roughness']); b.inputs['Anisotropic'].default_value = .35
     bump(nd, L, b, mul(nd, L, mul(nd, L, f, .10), mul(nd, L, g, .8), 'ADD'), .0004); e = nd('Emission'); cc = nd('CombineColor'); L.new(g, cc.inputs[0]); cc.inputs[1].default_value = 1; L.new(cc.outputs[0], e.inputs[0]); MASK['v'] = e
 STEEL = M('steel', steel)
 def metal(col, dark, r0, r1, sc=22, bp=.0008):
@@ -90,7 +91,8 @@ TURQ = M('turq', turq)
 def clothm(nd, L, b): n = noise(nd, L, 90, 6, .7); w = noise(nd, L, 700, 2, .5, (1, 1, .2)); L.new(mix(nd, L, n, (.085, .008, .007), (.24, .026, .020)), b.inputs['Base Color']); b.inputs['Roughness'].default_value = .9; b.inputs['Sheen Weight'].default_value = .25; bump(nd, L, b, mul(nd, L, n, mul(nd, L, w, .35), 'ADD'), .0022)
 CLOTH = M('cloth', clothm)
 def sandm(nd, L, b):
-    n = noise(nd, L, 2.2, 6, .6); g = noise(nd, L, 900, 3, .7); c = mix(nd, L, n, (.46, .30, .175), (.62, .435, .27)); c = mix(nd, L, ramp(nd, L, g, [(.56, 0.), (.70, .55)]), c, (.24, .15, .09)); L.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .92; bump(nd, L, b, mul(nd, L, g, noise(nd, L, 160, 5, .7), 'ADD'), .0035)
+    # quartz with a skin of iron: orange; the heavy dark grains gather in the hollows of the ripples
+    n = noise(nd, L, .9, 5, .6); f = noise(nd, L, .06, 4, .6); g = noise(nd, L, 620, 4, .75); w = nd('Attribute'); w.attribute_name = 'rip'; c = mix(nd, L, n, (.50, .285, .130), (.66, .405, .205)); c = mix(nd, L, mul(nd, L, f, .5), c, (.70, .42, .20)); c = mix(nd, L, ramp(nd, L, w.outputs['Fac'], [(.0, .0), (.45, .28)]), c, (.80, .56, .33)); c = mix(nd, L, ramp(nd, L, g, [(.58, 0.), (.74, .50)]), c, (.20, .105, .055)); L.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .86; b.inputs['Diffuse Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .25; bump(nd, L, b, mul(nd, L, g, noise(nd, L, 150, 5, .7), 'ADD'), .0022)
 SAND = M('sand', sandm)
 # ---- the saif. Built upright at the origin, z from the point up to the hilt, edge towards +x, flat side towards -y; then put into the dune
 def saif():
@@ -145,14 +147,12 @@ def charm():
 # ---- camera, dune, lights. Picture of 16 by 9, x to the right, y into the picture, z up
 CAM = Vec((0, -5.4, .98)); FOV = math.radians(34); cam = link(bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))); cam.data.sensor_fit = 'VERTICAL'; cam.data.angle_y = FOV; cam.location = CAM; cam.rotation_euler = (math.radians(90 + 2.2), 0, 0); s.camera = cam; cam.data.clip_end = 600
 TIP = Vec((1.30, -.10, 0)); PLACE = Mat.Translation(TIP) @ Mat.Scale(1.40, 4) @ Mat.Rotation(math.radians(-19), 4, 'Y') @ Mat.Rotation(math.radians(9), 4, 'X') @ Mat.Rotation(math.radians(-20), 4, 'Z') @ Mat.Translation((-.20, 0, -.17))
-def h(x, y):
-    a = .055 * np.sin(x * 1.1 + .8 + .3 * y) + .10 * np.clip((x - .2) / 2.2, 0, 1.6) ** 1.4 + .10 * np.exp(-((x - TIP[0]) ** 2 + (y - TIP[1]) ** 2) / .16) + .012 * np.sin(3.1 * x + 1.7 * y); q = 26 * (y + .32 * np.sin(1.3 * x) + .16 * x + .05 * np.sin(5.3 * x + 2 * y) + .02 * np.sin(13 * x)); rp = (.5 + .5 * np.sin(q + .55 * np.sin(q))) ** 1.25; k = .0125 * (1 - .85 * np.exp(-((x - TIP[0]) ** 2 + (y - TIP[1]) ** 2) / .05)); return a + rp * k - .42 * np.clip((y - .7) / 2.2, 0, 1) ** 2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import dunes
 def dune():
-    nx, ny = 1500, 620; X, Y = np.meshgrid(np.linspace(-4.6, 4.6, nx), np.linspace(-4.2, 3.2, ny)); Z = h(X, Y); dx = X - TIP[0] + .02; dy = Y - TIP[1] + .035 + .035 * np.sin(4.2 * X + .6)
-    # sand the wind has piled against the blade: steep on the side it comes from, a long tail behind
-    r2 = (dx / np.where(dx < 0, .150, .34)) ** 2 + (dy / np.where(dx < 0, .13, .13 - .10 * np.clip(dx, 0, .6))) ** 2; Z += .062 / (1 + r2 * 1.15) ** 1.7 * (1 + .07 * np.sin(17 * X + 6 * Y) + .05 * np.sin(31 * Y - 9 * X))
-    V = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange((ny - 1) * nx).reshape(ny - 1, nx)[:, :-1].ravel(); me = bpy.data.meshes.new('dune'); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype('f4').ravel()); F = np.stack([i, i + 1, i + nx + 1, i + nx], 1); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel().astype('i4')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 4, dtype='i4')); me.update(calc_edges=True); me.validate(); me.shade_smooth(); me.materials.append(SAND); return link(bpy.data.objects.new('dune', me))
-w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; en = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); en.image = bpy.data.images.load(os.environ['OATH_SKY']); mp = w.node_tree.nodes.new('ShaderNodeMapping'); tc = w.node_tree.nodes.new('ShaderNodeTexCoord'); w.node_tree.links.new(tc.outputs['Generated'], mp.inputs[0]); w.node_tree.links.new(mp.outputs[0], en.inputs[0]); bw = w.node_tree.nodes.new('ShaderNodeRGBToBW'); w.node_tree.links.new(en.outputs[0], bw.inputs[0]); w.node_tree.links.new(bw.outputs[0], bg.inputs[0]); mp.inputs['Rotation'].default_value = (0, 0, float(os.environ.get('TURN', '0')))
+    """the ground: a net that is as fine as the picture everywhere, from under the eye to the horizon"""
+    k = float(os.environ.get('NET', '1')); nx = int(2500 * k); y = np.concatenate([-5.4 + .98 / np.tan(np.linspace(math.radians(32), math.radians(4.6), int(1300 * k)))[:-1], np.geomspace(6.78, 700, int(1150 * k))]); u = np.linspace(-1, 1, nx); U, Y = np.meshgrid(u, y); X = U * (Y + 5.4) * .3057 * 16 / 9 * 1.5; Z, R = dunes.land(X, Y, TIP); ny = len(y)
+    V = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange((ny - 1) * nx).reshape(ny - 1, nx)[:, :-1].ravel(); me = bpy.data.meshes.new('dune'); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype('f4').ravel()); F = np.stack([i, i + 1, i + nx + 1, i + nx], 1); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel().astype('i4')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 4, dtype='i4')); me.update(calc_edges=True); me.shade_smooth(); a = me.attributes.new('rip', 'FLOAT', 'POINT'); a.data.foreach_set('value', R.astype('f4').ravel()); me.materials.append(SAND); return link(bpy.data.objects.new('dune', me))
+w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; en = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); en.image = bpy.data.images.load(os.environ['OATH_SKY']); mp = w.node_tree.nodes.new('ShaderNodeMapping'); tc = w.node_tree.nodes.new('ShaderNodeTexCoord'); w.node_tree.links.new(tc.outputs['Generated'], mp.inputs[0]); w.node_tree.links.new(mp.outputs[0], en.inputs[0]); w.node_tree.links.new(en.outputs[0], bg.inputs[0]); mp.inputs['Rotation'].default_value = (0, 0, float(os.environ.get('TURN', '0')))
 def area(p, at, size, e, col=(1, 1, 1)): l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = size; l.color = col; o = link(bpy.data.objects.new('l', l)); o.location = p; o.rotation_euler = (Vec(p) - Vec(at)).to_track_quat('Z', 'Y').to_euler(); return o
 C0 = (.95, 0, 1.15); _m = PLACE @ Vec((.12, 0, .95)); _n = (PLACE.to_3x3() @ Vec((0, -1, 0))).normalized(); _v = (CAM - _m).normalized(); GLINT = _m + (2 * _n.dot(_v) * _n - _v) * 3.4          # where a light must stand to be seen in the flat of the blade
 KEY = [area((-4.6, 4.2, 2.5), C0, 1.3, 760), area((3.4, 3.4, 2.7), C0, .9, 300), area(GLINT, _m, .55, 26), area(GLINT + Vec((1.3, 0, .9)), _m, .5, 16)]
@@ -161,89 +161,31 @@ def shoot(name, box, H, light):
     """box: left, top, right, bottom in shares of the 16:9 picture (it may reach past its sides); H: height of the whole picture in pixels"""
     l, t, r, b = box; W = r - l; hh = b - t; s.render.resolution_y = round(H * hh); s.render.resolution_x = round(H * 16 / 9 * W); cam.data.angle_y = 2 * math.atan(math.tan(FOV / 2) * hh); m = max(s.render.resolution_x, s.render.resolution_y); f = s.render.resolution_y; cam.data.shift_x = ((l + r) / 2 - .5) * (H * 16 / 9) / f; cam.data.shift_y = (.5 - (t + b) / 2) * H / f
     bg.inputs[1].default_value = float(os.environ.get('SKYK', '1.')) if light == 'A' else 0.
-    for k in KEY: k.hide_render = light != 'B' or name in ('far', 'back', 'mid', 'front')
+    for k in KEY: k.hide_render = light != 'B' or name in ('land', 'try')
     SUN.hide_render = light != 'B'
     s.render.filepath = f'{OUT}/{name}_{light}.exr'; bpy.ops.render.render(write_still=True); print('shot', name, light, s.render.resolution_x, s.render.resolution_y, flush=True)
-# ---- feather grass, hair by hair. A stem carries a plume of about a thousand silky hairs, all of it blown to the right
-def hairs(name, L, m):
-    """L: list of (points n x 3, radii n)"""
-    c = bpy.data.hair_curves.new(name); c.add_curves([len(p) for p, _ in L]); c.position_data.foreach_set('vector', np.concatenate([p for p, _ in L]).astype('f4').ravel()); a = c.attributes.get('radius') or c.attributes.new('radius', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.concatenate([q for _, q in L]).astype('f4')); c.materials.append(m); return c
-def straw(cols, trans, rough):
-    def f(nd, L, b):
-        hi = nd('HairInfo'); oi = nd('ObjectInfo'); k = mul(nd, L, mul(nd, L, hi.outputs['Random'], .55), mul(nd, L, oi.outputs['Random'], .45), 'ADD'); c = ramp(nd, L, k, [(i / (len(cols) - 1), q) for i, q in enumerate(cols)]); L.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = rough; b.inputs['Specular IOR Level'].default_value = .35; t = nd('BsdfTranslucent'); L.new(c, t.inputs[0]); x = nd('MixShader'); x.inputs[0].default_value = trans; L.new(b.outputs[0], x.inputs[1]); L.new(t.outputs[0], x.inputs[2]); o = b.id_data.nodes['Material Output']; L.new(x.outputs[0], o.inputs[0])
-    return f
-PLUME = M('plume', straw([(.50, .43, .33), (.74, .67, .55), (.86, .81, .71)], .45, .55)); STEM = M('stem', straw([(.17, .13, .055), (.33, .25, .11), (.46, .36, .18)], .15, .45)); LEAF = M('leaf', straw([(.060, .062, .026), (.16, .135, .055), (.36, .27, .125), (.44, .34, .19)], .35, .5))
-def bend(p, d, n, l, turn, seg):
-    """a curve that starts at p along d and is turned towards the wind"""
-    P = [p]; d = d / np.linalg.norm(d)
-    for i in range(seg): d = d + turn * (l / seg); d /= np.linalg.norm(d); P.append(P[-1] + d * l / seg)
-    return np.array(P)
-def plant(k):
-    q = np.random.default_rng(100 + k); H = q.uniform(.62, .90); w = q.uniform(.9, 2.0); st = bend(np.zeros(3), np.array([q.uniform(.02, .16), q.uniform(-.06, .06), 1]), None, H, np.array([w, q.uniform(-.25, .25), -.35]), 26); stems = [(st, np.linspace(.0024, .0009, 27))]; T = np.gradient(st, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; n0 = 16; A = []
-    for i in range(330):
-        u = q.uniform(0, 1) ** .9; f = n0 + u * (26 - n0) - 1e-3; j = int(f); p = st[j] + (st[j + 1] - st[j]) * (f - j); t = T[j]; az = q.uniform(0, 2 * math.pi); e1 = np.cross(t, [0, 1, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(t, e1); side = e1 * math.cos(az) + e2 * math.sin(az); sp = q.uniform(.15, .75); L0 = (.030 + .085 * math.sin(math.pi * min(1, .18 + u * .74))) * q.uniform(.6, 1.15); d = t + side * sp; tn = np.array([4.5, 0, -2.6]) * q.uniform(.4, 1.6) + q.normal(0, 1.6, 3); b = bend(p, d, None, L0, tn, 7); A.append((b, np.linspace(.00075, .00028, 8)))
-        for z in range(3): c = int(q.integers(1, 6)); A.append((bend(b[c], b[c + 1] - b[c] + q.normal(0, .0045, 3), None, L0 * q.uniform(.35, .75), tn * 1.3 + q.normal(0, 3, 3), 5), np.linspace(.00062, .00022, 6)))
-    for i in range(int(q.integers(1, 4))): z = int(q.integers(1, 9)); a = q.uniform(0, 6.28); stems.append((bend(st[z], T[z] + np.array([math.cos(a) * .5, math.sin(a) * .5, 0]), None, q.uniform(.18, .38), np.array([2.4, 0, -1.5]) * q.uniform(.6, 1.6), 10), np.concatenate([[.0016], np.linspace(.0030, .0003, 10)])))
-    return hairs(f'plume{k}', A, PLUME), hairs(f'stem{k}', stems, STEM)
-def tuft(k):
-    q = np.random.default_rng(300 + k); A = []
-    for i in range(int(q.integers(26, 46))): a = q.uniform(0, 6.28); g = q.uniform(.12, .55); l = q.uniform(.22, .66); A.append((bend(np.array([q.normal(0, .035), q.normal(0, .035), 0]), np.array([math.cos(a) * g + .15, math.sin(a) * g, 1]), None, l, np.array([q.uniform(.8, 2.6), q.uniform(-.4, .4), -q.uniform(.4, 1.6)]), 14), np.concatenate([[.0016], np.linspace(.0030, .0002, 14)]) * q.uniform(.6, 1.15)))
-    return (hairs(f'tuft{k}', A, LEAF),)
-def field(k=1.):
-    """where it grows: in patches, higher to the right, and open sand round the sword and towards the eye"""
-    P = [plant(i) for i in range(16)]; Tf = [tuft(i) for i in range(8)]; q = np.random.default_rng(5); out = {'back': [], 'mid': [], 'front': []}; n = 0
-    def clump(x, y): return .5 + .5 * math.sin(x * 2.1 + y * 1.4 + 1.3 * math.sin(x * .9 - y * .8)) * math.sin(y * 1.9 - x * .7 + 2)
-    def put(data, x, y, z, sc): 
-        name = 'front' if y < -2.35 else 'mid' if y < -.02 else 'back'; yaw = q.normal(0, .42); tilt = q.normal(0, .10)
-        for d in data: o = link(bpy.data.objects.new('g', d)); o.matrix_world = Mat.Translation((x, y, z)) @ Mat.Rotation(yaw, 4, 'Z') @ Mat.Rotation(tilt, 4, 'Y') @ Mat.Scale(sc, 4); out[name].append(o)
-    tries = 0
-    while n < 2300 * k and tries < 60000:
-        tries += 1; y = -3.9 + 5.6 * q.uniform() ** .8; d = y + 5.4; hw = d * math.tan(FOV / 2) * 16 / 9 * 1.55; x = q.uniform(-hw, hw); u = x / (d * math.tan(FOV / 2) * 16 / 9); gx = TIP[0] * d / 5.3; open_ = math.exp(-((x - gx + .10) / (.30 + .07 * d)) ** 2) * (1 if y < .25 else .25); c = clump(x, y)
-        if q.uniform() < open_ * 1.05 or q.uniform() > .10 + 1.05 * c ** 1.3: continue
-        if math.hypot(x - TIP[0], y - TIP[1]) < .20: continue
-        if y < -2.35 and q.uniform() < .62: continue
-        sc = (1.5 if q.uniform() < .035 else 1) * (.60 + .42 * min(1, max(0, (u + .10) * .95)) + .10 * math.sin(2.3 * x + y)) * q.uniform(.72, 1.22) * (.86 + .24 * c) * (1 - .35 * open_)
-        if y > .3: sc *= .78
-        z = float(h(np.array(x), np.array(y))) - .02
-        if q.uniform() < .40: put(Tf[int(q.integers(8))], x, y, z, sc * 1.05)
-        if q.uniform() < .82: put(P[int(q.integers(16))], x, y, z, sc)
-        n += 1
-    return out
-# ---- the sea of dunes behind, up to 260 m away
-def farland():
-    nx, ny = 1500, 900; X, V = np.meshgrid(np.linspace(-1, 1, nx), np.linspace(0, 1, ny)); Y = 9 + 255 * V ** 1.7; X = X * (Y + 5.4) * .306 * 16 / 9 * 1.75; hs = lambda a, b: np.sin(a * 1.0 + 1.7 * np.sin(b * .7 + 1.1) + .6 * np.sin(a * 2.3 + b)); w = 9 * np.sin(X * .021 + .8) + 5 * np.sin(X * .047 + Y * .013 + 2) + 1.7 * np.sin(X * .12 + Y * .05) + .5 * np.sin(X * .33 + 1); Z = np.zeros_like(X)
-    for lam, amp, ph, sh in ((88, 8.8, .30, .95), (37, 3.6, 1.1, 1.25), (15, .9, 2.0, .7)):
-        p = ((Y + w * lam / 60 + sh * X) / lam + ph) % 1; c = .74; prof = np.where(p < c, (p / c) ** 1.35, ((1 - p) / (1 - c)) ** 1.05); prof = prof - .035 * np.exp(-((p - c) / .02) ** 2); Z += amp * prof * (.45 + .55 * (.5 + .5 * np.sin(X * .035 / (lam / 74) + ph * 5 + Y * .01)))
-    Z = Z * np.clip((Y - 9) / 40, .10, 1) * (.75 + .0022 * Y) - 2.2 + .0085 * Y + .020 * np.sin(Y * 5.2 + 1.5 * np.sin(X * .8) + X * .9) * np.exp(-Y / 45); W = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange((ny - 1) * nx).reshape(ny - 1, nx)[:, :-1].ravel(); me = bpy.data.meshes.new('far'); me.vertices.add(len(W)); me.vertices.foreach_set('co', W.astype('f4').ravel()); F = np.stack([i, i + 1, i + nx + 1, i + nx], 1); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel().astype('i4')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 4, dtype='i4')); me.update(calc_edges=True); me.validate(); me.shade_smooth(); me.materials.append(SAND); return link(bpy.data.objects.new('far', me))
-_l = bpy.data.lights.new('sun', 'SUN'); _l.energy = 5.2; _l.angle = math.radians(5); _l.color = (1, .93, .84); SUN = link(bpy.data.objects.new('sun', _l)); SUN.rotation_euler = Vec((-.80, .52, .33)).to_track_quat('Z', 'Y').to_euler()
-s.cycles_curves.shape = 'RIBBONS'; s.cycles_curves.subdivisions = 2; cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 5.35; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '1.6')); cam.data.sensor_height = 24
-def heights():
-    """every material says how far above its root it is; the wind of the game needs it"""
+_l = bpy.data.lights.new('sun', 'SUN'); _l.energy = 5.2; _l.angle = math.radians(1.6); _l.color = (1, .76, .50); SUN = link(bpy.data.objects.new('sun', _l)); SUN.rotation_euler = Vec((-.838, .484, .235)).to_track_quat('Z', 'Y').to_euler()
+cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 5.35; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '5')); cam.data.sensor_height = 24
+def depths():
+    """how far away everything is: the game lets haze and blown sand live in the picture with it. 0 at 3 m, 1 at 400 m, in steps of equal ratio"""
     for m in bpy.data.materials:
-        nt = m.node_tree; o = nt.nodes['Material Output']; e = nt.nodes.new('ShaderNodeEmission'); tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); mm = nt.nodes.new('ShaderNodeMapRange'); mm.inputs[2].default_value = .66; mm.inputs[1].default_value = .04; nt.links.new(tc.outputs['Object'], sp.inputs[0]); nt.links.new(sp.outputs[2], mm.inputs[0])
-        if m.name in ('plume', 'stem', 'leaf'): nt.links.new(mm.outputs[0], e.inputs[0])
-        else: e.inputs[0].default_value = (0, 0, 0, 1)
-        nt.links.new(e.outputs[0], o.inputs[0])
-    s.cycles.samples = 20; s.cycles.use_denoising = False
+        nt = m.node_tree; o = nt.nodes['Material Output']; e = nt.nodes.new('ShaderNodeEmission'); c = nt.nodes.new('ShaderNodeCameraData'); l = nt.nodes.new('ShaderNodeMath'); l.operation = 'LOGARITHM'; l.inputs[1].default_value = 400 / 3; d = nt.nodes.new('ShaderNodeMath'); d.operation = 'DIVIDE'; d.inputs[1].default_value = 3; nt.links.new(c.outputs['View Z Depth'], d.inputs[0]); nt.links.new(d.outputs[0], l.inputs[0]); nt.links.new(l.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0])
+    s.cycles.samples = 8; s.cycles.use_denoising = False; cam.data.dof.use_dof = False
 if PART in ('land', 'try'):
-    # everything stands in every picture and gives its light and shadow; only what is asked for is seen by the eye
-    HH = int(os.environ.get('HH', '1050')) if PART == 'land' else 500; sw = saif()
+    # the sword gives its light and shadow to the sand even where only the sand is seen
+    HH = int(os.environ.get('HH', '1250')) if PART == 'land' else 540; sw = saif()
     for o in sw: o.matrix_world = PLACE @ o.matrix_world; o.visible_camera = PART == 'try'
-    d = dune(); fa = farland(); G = field(); WANT = os.environ.get('LAYERS', 'back,mid,front,far,sword').split(','); print('grass', {k: len(v) for k, v in G.items()}, flush=True)
+    d = dune(); print('ground', flush=True); LBOX = (-.2, float(os.environ.get('UP', '.22')), 1.2, float(os.environ.get('DOWN', '1')))
     if PART == 'try': [shoot('try', (0, 0, 1, 1), HH, l) for l in 'AB']
     else:
-        BOXES = {'far': (-.2, .34, 1.2, .84), 'back': (-.2, .50, 1.2, 1.0), 'mid': (-.2, .40, 1.2, 1.0), 'front': (-.2, .40, 1.2, 1.0), 'sword': (.44, .04, .84, .92)}; base = s.cycles.samples
-        def only(n):
-            for k, v in G.items():
-                for o in v: o.visible_camera = k == n
-            d.visible_camera = n in ('back', 'sword'); d.is_holdout = n == 'sword'; fa.visible_camera = n == 'far'; s.cycles.samples = base * (2 if n == 'sword' else 1); cam.data.dof.use_dof = n != 'sword'; cam.data.dof.aperture_fstop = 9. if n == 'far' else float(os.environ.get('FSTOP', '1.6'))
+        for n in os.environ.get('LAYERS', 'land,sword').split(','):
+            d.is_holdout = n == 'sword'; d.visible_glossy = n != 'sword';          # steel that mirrors nothing but sand looks like wood
+            cam.data.dof.use_dof = n != 'sword'
             for o in sw: o.visible_camera = n == 'sword'
-        for n in WANT:
-            only(n)
-            for l in 'AB': shoot(n, BOXES[n], 1600 if n == 'sword' else HH, l)
-        heights()
-        for n in G:
-            only(n); s.cycles.samples = 20; shoot(n, BOXES[n], HH * .5, 'H')
+            for l in 'AB': shoot(n, (.44, .04, .84, .92) if n == 'sword' else LBOX, 1600 if n == 'sword' else HH, l)
+        if n != 'sword':
+            for o in sw: o.visible_camera = False
+            d.is_holdout = False; depths(); shoot(n, LBOX, HH * .5, 'Z')
     sys.exit()
 SUN.hide_render = True; cam.data.dof.use_dof = False
 if PART in ('sword', 'mask', 'test', 'foot'):

@@ -268,3 +268,30 @@ The menu, the display and each power were looked at in pictures on wide, tall an
 - The Glass Sea and the Red Wadi share the same dunes in the menu; only their weather differs.
 - Two touch tests (a second swipe far too early; a swipe while guarding) still fail on the slow test machine, as in Phase 4.
 - Nobody has judged how strong the powers feel, and nothing was measured on a real phone or graphics card.
+
+# The sand desert, a new display, and moments that can be felt
+
+The user asked for a very realistic sand desert instead of the stormy grass, for a better display with better lettering and fewer things to choose from (Hick's law), and for every power and every timed press to be felt.
+
+## Found and fixed
+1. The first dunes looked like crumpled paper and had beads along their crests. Crests are now measured as distances from drawn lines, with a hollow slope towards the wind and a steep fall away from it.
+2. When the view swayed, the sand tore along every crest and stepped on flat ground. The picture now bends by a softened depth kept in two bytes.
+3. The far dunes were cut off flat: the picture was too low. A strip above was rendered and laid in.
+4. Streaks of blown sand lay across the dune faces as straight bands. They now run only over the flat ground.
+5. The old display showed up to fourteen things at once and up to three timing marks on top of each other. Now one ring closes at a time, on the man it is meant for, and one number counts the damage.
+6. While a blow is coming, only the arrows that work stay lit. Two power buttons became one.
+7. The symbols looked like torn paper. They are now written in light.
+8. The word MISSED was printed over the health number, and key signs fell off the lower edge.
+
+## Measured
+- Symbols by real mouse and real touch: 18 of 18 read rightly; three perfect presses by real clicks and taps; a straight swipe while a symbol hangs is still a cut.
+- All four powers with perfect, good and missed presses, over the half-turn and as a last blow: no errors.
+- The whole road, normal and skipped, with a defeat in it; the lessons; wide and tall phones; without storage: no errors.
+- Bots, 2 duels each on both arenas: random swiping lost all, perfect parrying won all. Parry windows at four frame rates agree to within 10 ms.
+- The nine sound models checked have no clipping and no broken samples. The single file is 38.6 MB and needs only Three.js from outside.
+
+## Still weak
+- The new sounds were checked by numbers only; nobody has listened to them yet.
+- Vibration was not tried on a phone. Safari on the iPhone offers no vibration to web pages, so there the answer is only heard and seen.
+- The menu's desert is a picture with depth: the view can sway, not walk.
+- Two touch tests (a second swipe far too early; a swipe while guarding) still fail on the slow test machine, as in Phase 4.
