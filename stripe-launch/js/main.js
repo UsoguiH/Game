@@ -2,8 +2,9 @@ import { el } from './util.js';
 import { sceneHook } from './act0.js';
 import { sceneOpen, scenePeople, sceneList, sceneClock, sceneRing } from './act1.js';
 import { scenePanel, sceneClaims, sceneCTA, sceneEnd } from './act2.js';
+import { FRAMES, warp } from './timing.js';
 import { sceneCheckout, sceneEarn } from './act3.js';
-export const FRAMES = 1964, FPS = 60;
+export const FPS = 60;
 // [first frame, scene, frames to subtract to get the scene's own clock]
 const A = 318, C = A + 424, CUTS = [[1, sceneHook, 0], [A + 1, sceneOpen, A], [A + 163, scenePeople, A], [A + 223, sceneList, A], [A + 307, sceneClock, A], [A + 403, sceneRing, A], [A + 523, scenePanel, A],
   [A + 767, sceneCheckout, A + 766], [A + 983, sceneEarn, A + 766], [C + 855, sceneClaims, C], [C + 1005, sceneCTA, C], [C + 1075, sceneEnd, C]];
@@ -16,7 +17,7 @@ async function boot() {
   await Promise.all([...urls].map(u => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(r); i.src = u; })));
   scenes.forEach(s => { s.fn(s.at + 40); s.e.style.display = 'none'; });
 }
-export function render(f) { let k = 0; scenes.forEach((s, i) => { if (f >= s.at) k = i; }); scenes.forEach((s, i) => { s.e.style.display = i === k ? 'block' : 'none'; }); scenes[k].fn(f); }
+export function render(n) { const f = warp(n); let k = 0; scenes.forEach((s, i) => { if (f >= s.at) k = i; }); scenes.forEach((s, i) => { s.e.style.display = i === k ? 'block' : 'none'; }); scenes[k].fn(f); }
 window.ready = boot().then(() => { window.render = render; render(1); });
 const q = new URLSearchParams(location.search);
 if (!q.has('capture')) {

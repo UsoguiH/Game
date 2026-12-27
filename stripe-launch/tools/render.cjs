@@ -1,6 +1,6 @@
 // node tools/render.cjs <outDir> [frames: "a-b" | "1,50,300"] [workers]   → numbered 1920×1080 stills of each frame
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), out = path.resolve(process.argv[2] || 'frames'), spec = process.argv[3] || '1-1964', W = +(process.argv[4] || 4);
+const root = path.join(__dirname, '..'), out = path.resolve(process.argv[2] || 'frames'), spec = process.argv[3] || '1-2089', W = +(process.argv[4] || 4);
 const list = spec.includes('-') ? (([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i))(spec.split('-').map(Number)) : spec.split(',').map(Number);
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
