@@ -8,9 +8,9 @@ function a0(t,a,b){const c=t<UP0?0:12*Math.pow(lin(UP0,UP1,t),.92),x=ss(UP1-.1,U
 function a1(t,a,b){const d=ss(A(1,5)-.1,A(1,6)+.35,t),f=d>.05&&d<.9?flk(t,1):1,k=lerp(1,.05,d)*f;RM(t,d>.5?'liD':'liN',{cz:6.6,lif:{k,red:0},n:'١٢',p:{all:.55*(1-d)}});
  P('rim',t,V(.1,0,7.0),{f:.5,look:[.8,-.2],eyes:'soft',mouth:'flat',brow:.2,...(d>.4?{eyes:'wide',mouth:'o',look:[.8,-.5]}:{})});slide(t,1.3,.12*(1-d));
  kc([[a,[-1.35,3.35,5.35],[.25,1.35,7.0],58],[b,[-.95,2.6,5.45],[.3,1.45,7.0],50,L1]],t,.05,t,.006);}
-function a2(t,a,b){const L=A(1,8)+.05,k=ss(L-.32,L,t)*(.86+.14*Math.sin(t*37));RM(t,'liD',{cz:6.6,lif:{k:.02,red:k*1.2},n:'',p:{all:0,x:[13,k,ss(L-.42,L-.1,t)]}});const c=BP(13);
+function a2(t,a,b){const L=A(1,9)-.05,k=ss(L-.32,L,t)*(.86+.14*Math.sin(t*37));RM(t,'liD',{cz:6.6,lif:{k:.02,red:k*1.2},n:'',p:{all:0,x:[13,k,ss(L-.42,L-.1,t)]}});const c=BP(13);
  kc([[a,[...PW(-.02,1.62,1.62).toArray()],[...PW(-.02,1.72,0).toArray()],50],[b,[...PW(-.13,2.16,.78).toArray()],[...PW(-.14,2.22,0).toArray()],46,eo]],t,.0,t,.004);near(t,.55);redG(k*.5,430,620);}
-function a3(t,a,b){const h=A(1,10)-.05,k=.9+.1*Math.sin(t*37);RM(t,'liD',{cz:6.6,lif:{k:.02,red:1.5*k},n:'',p:{all:0,x:[13,k,1]}});const re=ss(a,h,t)*.80-ss(h,h+.12,t)*.55;
+function a3(t,a,b){const h=A(1,11)-.05,k=.9+.1*Math.sin(t*37);RM(t,'liD',{cz:6.6,lif:{k:.02,red:1.5*k},n:'',p:{all:0,x:[13,k,1]}});const re=ss(a,h,t)*.80-ss(h,h+.12,t)*.55;
  P('rim',t,V(.55,0,6.9),{f:-.35,look:[-.5,-.4],eyes:'wide',mouth:t<h?'o':'ah',brow:-.5,browLift:1,armR:[92,-300],armL:[-112-40*re,-440-60*re],bL:-.6,x:t>h?cold(t):0,lean:t>h?-.05*eo(lin(h,h+.15,t)):.03,rd:[-190,-640,620,1]});
  kc([[a,[1.36,2.05,5.92],[.52,1.52,6.95],56],[h,[1.30,2.0,6.0],[.52,1.54,6.95],54],[h+.14,[1.12,1.86,6.2],[.54,1.56,6.95],52,eo],[b,[1.08,1.84,6.24],[.54,1.57,6.95],51,L1]],t,-.05,t,.006,shk(t,h,.05,.5));near(t,.5);}
 // ================= 2  yesterday, at the aunt's
