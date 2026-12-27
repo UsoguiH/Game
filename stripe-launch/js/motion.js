@@ -60,7 +60,7 @@ export const M = {"card":[2,[[1.438,1.137,1153.392,649.237],[2.179,1.64,1152.369
 const at = (v, i, d) => { const n = v.length; return i < 0 ? 2 * v[0][d] - v[1][d] : i >= n ? 2 * v[n - 1][d] - v[n - 2][d] : v[i][d]; };
 for (const k in M) if (!Array.isArray(M[k][1][0])) { M[k][1] = M[k][1].map(v => [v]); M[k].one = true; }
 export function mv(name, f) {
-  const c = M[name], v = c[1], n = v.length, x = Math.min(n - 1, Math.max(0, (f - c[0]) / 2)), i = Math.min(n - 2, Math.floor(x)), t = x - i, t2 = t * t, t3 = t2 * t;
+  const c = M[name], v = c[1], n = v.length, x = Math.min(n - 1, Math.max(-.5, (f - c[0]) / 2)), i = Math.max(0, Math.min(n - 2, Math.floor(x))), t = x - i, t2 = t * t, t3 = t2 * t;
   const out = v[0].map((_, d) => { const a = at(v, i - 1, d), b = at(v, i, d), e = at(v, i + 1, d), g = at(v, i + 2, d); return b + .5 * ((e - a) * t + (2 * a - 5 * b + 4 * e - g) * t2 + (3 * b - 3 * e + g - a) * t3); });
   return c.one ? out[0] : out;
 }
