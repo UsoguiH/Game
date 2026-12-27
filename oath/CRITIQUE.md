@@ -238,3 +238,33 @@ The road was played by scripts from the first duel to the ending and into the se
 - Two touch tests (a second swipe far too early; a swipe while guarding) still fail on the slow test machine, as in Phase 4.
 - The feints and the second round were not judged by a person for difficulty.
 - Nobody has heard the sound or the music, and speed was never measured on a real graphics card or phone.
+
+# The new main menu, the Sand Duel display, and the powers
+
+The menu, the display and each power were looked at in pictures on wide, tall and very wide screens, in English and Arabic, and played by scripts.
+
+## Found and fixed
+1. The first menu used drawn grass and looked painted. It was replaced by layers that were modelled hair by hair and path-traced, under a photographed storm.
+2. The wind folded the plumes into worms. Neighbours now lean together in long waves.
+3. The blade ended in a notch, as if cut off above the sand. The sand is now piled against it.
+4. The red cloth began in the air. It now comes out of a knot on the grip.
+5. The far dunes were a blur. They are now sharp, and shadows of clouds pass over them.
+6. On a tall screen the sword covered the list. The list now has the sky and the sword stands below it.
+7. In the Arabic options the values were printed over the names.
+8. Losing a duel stopped the game: a leftover from the removal of the old name label. Found by the script that plays the whole road.
+9. The single file had grown to 40.5 MB. The models are now packed twice without loss: 39.6 MB.
+
+## Measured
+- The whole road runs in order, normally and with every scene skipped, with one defeat in it.
+- Symbols drawn with a real mouse and with real touch: 18 of 18 read rightly, also shaky, squeezed or drawn backwards. A straight swipe while a symbol hangs is still a cut.
+- Bots, 2 duels each on both arenas: random swiping lost all, perfect parrying won all. These bots do not use powers.
+- Parry windows at 30, 60, 144 and uneven frames per second agree to within 10 ms.
+- The menu costs about a seventeenth of a fight picture on the software renderer.
+- The single file starts, goes from the menu into the fight without errors, and needs only Three.js from outside.
+
+## Still weak
+- The lower half of the blade is plain, because it mirrors plain sand.
+- The menu's sword, grass and dunes are pictures in depth, so the view can only sway a little.
+- The Glass Sea and the Red Wadi share the same dunes in the menu; only their weather differs.
+- Two touch tests (a second swipe far too early; a swipe while guarding) still fail on the slow test machine, as in Phase 4.
+- Nobody has judged how strong the powers feel, and nothing was measured on a real phone or graphics card.

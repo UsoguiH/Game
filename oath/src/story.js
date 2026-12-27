@@ -30,16 +30,18 @@ export class Story {
     const o = this.old; if (o) { const k = soft(this.shotT / o.d); if (k >= 1) this.old = null; else { n.p.lerpVectors(o.p, n.p, k); n.l.lerpVectors(o.l, n.l, k); n.f = lerp(o.f, n.f, k); n.ap = lerp(o.ap, n.ap, k); n.focus = lerp(o.focus, n.focus, k); n.ex = lerp(o.ex, n.ex, k); } } n.p.y = Math.max(n.p.y, this.x.height(n.p.x, n.p.z) + .18); return n;
   }
   // ---- a finger on the screen while nothing is being fought
-  touch() { if (this.mode === 'off' || this.free) return; if (this.mode === 'title') { if (this.t > .15) this.begin(); return; } if (this.jump && this.t > .7) { const f = this.jump; this.jump = null; this.q.length = 0; this.dur = 0; f(); } }
-  // ---- the title: a man in the wind
-  title() { const { x } = this; x.set({ dist: this.C.story.dist, mood: 'title', rest: true }); x.words.title(true); x.words.hint(say('begin'), 1e9); x.words.ways(x.W.name); x.music.go('title'); this.play('title', 0, [], null); this.shot('title'); }
+  touch() { if (this.mode === 'off' || this.free) return; if (this.mode === 'title') return; if (this.jump && this.t > .7) { const f = this.jump; this.jump = null; this.q.length = 0; this.dur = 0; f(); } }
+  // ---- the main menu, and the ways out of it
+  async title() { const { x } = this; this.play('title', 0, [], null); this.leaving = false; x.words.hint(''); x.music.go('title'); await x.menu(true); x.words.title(true); }
+  async start(k) {
+    if (this.mode !== 'title' || this.leaving) return; this.leaving = true; const { x } = this; if (k === 'fresh') x.save.fresh(); const s = x.save.d; if (k === 'plus') s.round = Math.max(1, s.round || 0); if (k !== 'go') s.at = k === 'sea' ? 'sea' : 'wadi'; x.save.write(); const at = s.at; x.ahead(at); await x.wait(.45); x.veil(true); await x.wait(1.35); await x.menu(false); x.words.title(false); if (at !== x.W.name) await this.go(at); this.meeting(); x.veil(false); }
   begin() { const { x } = this, { h, n } = x.duel; x.words.title(false); x.words.hint(''); x.music.go('meet'); x.mood.to(this.sky('noon'), 9);
     this.play('meet', 10.6, [[0, () => this.shot('reveal', 1.4)], [3.3, () => n.begin('salute', { up: 1.5, hold: 3.3 })], [3.5, () => this.shot('meet', 1.5)], [4.3, () => x.words.say(this.line('line1'), 4.2)], [6.3, () => h.begin('salute', { up: 1.0, hold: 1.1 })], [6.1, () => this.shot('honour', this.C.shots.honour.glide ?? 1.8)], [9.1, () => this.weight(0, 2.6)]], () => this.live(), () => this.hurry()); }
   /** the short way: both take their guard at once */
   hurry() { const { x } = this, { h, n } = x.duel; x.words.say(''); x.words.hint(''); x.words.title(false); if (h.act?.type !== 'home') h.begin('home', { d: .8 }); if (n.act?.type !== 'home') n.begin('home', { d: .9 }); this.weight(0, 1.1); x.mood.to(this.sky('noon'), 5); this.live(); }
   /** again before him, after a defeat */
   back() { const { x } = this, { h, n } = x.duel; x.set({ dist: this.C.story.dist - .8, mood: this.sky('noon'), rest: true }); x.music.go('meet'); this.play('back', 3.5, [[0, () => { this.shot('honour'); h.begin('salute', { up: .8, hold: .7 }); n.begin('salute', { up: .9, hold: .7 }); }], [2.1, () => this.weight(0, 2.2)]], () => this.live(), () => this.hurry()); }
-  live() { const { x } = this, D = x.duel, s = x.save.d; this.mode = 'fight'; this.t = 0; this.dur = 0; this.q = []; this.free = true; x.scene(false); D.asleep = false; D.M.t = s.taught ? 1.7 : .5; D.known = this.seen; D.skill = s.skill; D.pass = s.pass; D.quick = s.round > 0; D.lessons = s.taught || this.sea ? null : this.C.teach.list.map(l => ({ ...l })); x.words.foe(this.line('foe')); x.music.go('fight'); }
+  live() { const { x } = this, D = x.duel, s = x.save.d; this.mode = 'fight'; this.t = 0; this.dur = 0; this.q = []; this.free = true; x.scene(false); D.asleep = false; D.M.t = s.taught ? 1.7 : .5; D.known = this.seen; D.skill = s.skill; D.pass = s.pass; D.quick = s.round > 0; D.lessons = s.taught || this.sea ? null : this.C.teach.list.map(l => ({ ...l })); x.announce(this.line('foe')); x.music.go('fight'); }
   // ---- while they fight: the sun sinks with his strength
   fight(real) { const { x } = this, D = x.duel, n = D.hp.n; if (D.over) return; x.mood.to(D.phase > 1 || D.turning ? n < 24 ? 'gold' : 'storm' : n < 86 ? this.sky('low') : this.sky('noon'), D.phase > 1 || D.turning ? n < 24 ? 10 : 5 : 26); }
   /** what the duel reports */
@@ -51,12 +53,12 @@ export class Story {
   }
   // ---- he is beaten: the wind covers him, and he wakes beside the road
   fall() {
-    const { x } = this, D = x.duel, s = x.save.d; s.falls++; const m = this.seen; for (const k in D.met) m[k] = Math.min(this.C.memory.most, (m[k] || 0) + 1); x.save.write(); x.mood.to('buried', 3.5); this.x.words.foe('');
+    const { x } = this, D = x.duel, s = x.save.d; s.falls++; const m = this.seen; for (const k in D.met) m[k] = Math.min(this.C.memory.most, (m[k] || 0) + 1); x.save.write(); x.mood.to('buried', 3.5);
     this.play('fall', 7.0, [[0, () => { this.shot('fallen', 2.4); this.weight(1, .9); }], [.2, () => D.n.move(0, 1.2, D.away(D.n, .55), { world: true, keep: true })], [.7, () => D.n.begin('stand', { d: 1.7 })], [.5, () => x.bury(4.4)], [5.6, () => x.veil(true)]], () => this.dawn(), () => { x.veil(true); this.play('fall', 1.4, [], () => this.dawn()); });
   }
   dawn() { const { x } = this, { h } = x.duel; x.shrineside(); x.veil(false); x.music.go('dawn'); this.play('dawn', 9.6, [[0, () => this.shot('dawn')], [2.0, () => h.begin('rise')], [8.3, () => x.veil(true)]], () => { this.back(); x.veil(false); }, () => { x.veil(true); this.play('dawn', 1.4, [], () => { this.back(); x.veil(false); }); }); }
   // ---- he has won: the other kneels and gives what he knew, and the wind lies down
-  gift() { const { x } = this, { h } = x.duel, s = x.save.d, on = () => this.road(); s.won = s.skill = s.taught = true; s.at = 'sea'; x.save.write(); x.ahead('sea'); x.words.foe(''); x.mood.to('healed', 6.5); this.play('gift', 17, [[0, () => { this.shot('gift', 0); this.weight(1, 1.8); }], [.8, () => h.begin('salute', { up: 1.3, hold: 1.6 })], [2.6, () => x.words.say(say('line2'), 3.8)], [2.8, () => x.music.go('healed')], [7.2, () => { this.shot('healed', 5.0); h.begin('stand', { d: 1.4 }); }], [8.6, () => x.words.learn(say('skill'), say('how'), this.C.technique.cuts)], [15.6, () => { x.veil(true); x.words.learn(''); }]], on, () => { x.veil(true); x.words.say(''); x.words.learn(''); this.play('gift', 1.4, [], on); }); }
+  gift() { const { x } = this, { h } = x.duel, s = x.save.d, on = () => this.road(); s.won = s.skill = s.taught = true; s.at = 'sea'; x.save.write(); x.ahead('sea'); x.mood.to('healed', 6.5); this.play('gift', 17, [[0, () => { this.shot('gift', 0); this.weight(1, 1.8); }], [.8, () => h.begin('salute', { up: 1.3, hold: 1.6 })], [2.6, () => x.words.say(say('line2'), 3.8)], [2.8, () => x.music.go('healed')], [7.2, () => { this.shot('healed', 5.0); h.begin('stand', { d: 1.4 }); }], [8.6, () => x.words.learn(say('skill'), say('how'), this.C.technique.cuts)], [15.6, () => { x.veil(true); x.words.learn(''); }]], on, () => { x.veil(true); x.words.say(''); x.words.learn(''); this.play('gift', 1.4, [], on); }); }
   /** the way from one place to the next, in the dark: loading is part of it */
   async go(name) { this.play('dark', 0, [], null); this.x.veil(true); await this.x.travel(name); }
   /** a man walks out over the mirror until he finds the one who taught him */
@@ -65,9 +67,7 @@ export class Story {
   meeting() { const { x } = this; x.set({ dist: this.C.story.dist, mood: 'title', rest: true }); this.shot('title'); this.begin(); }
   // ---- the last of it. He kneels, opens his hand, and seven winds go home
   ending() {
-    const { x } = this, D = x.duel, { h } = D, s = x.save.d; s.pass = true; s.at = 'wadi'; s.round = Math.min(9, (s.round || 0) + 1); x.save.write(); x.ahead('wadi'); x.words.foe(''); x.mood.to('gold', 3); const on = async () => { x.words.end(''); x.words.learn(''); await this.go('wadi'); this.title(); x.veil(false); };
+    const { x } = this, D = x.duel, { h } = D, s = x.save.d; s.pass = true; s.at = 'wadi'; s.round = Math.min(9, (s.round || 0) + 1); x.save.write(); x.ahead('wadi'); x.mood.to('gold', 3); const on = async () => { x.words.end(''); x.words.learn(''); await this.go('wadi'); await this.title(); x.veil(false); };
     this.play('ending', 41, [[0, () => { this.shot('gift', 0); this.weight(1, 1.8); }], [.8, () => h.begin('salute', { up: 1.4, hold: 2.4 })], [2.8, () => x.words.say(this.line('line2'), 4.4)], [3.0, () => x.music.go('healed')], [8.0, () => { x.mood.to('healed', 13); x.winds(); }], [8.2, () => { this.shot('winds', 3.5); h.begin('stand', { d: 1.6 }); x.music.go('ending'); }], [17.0, () => x.words.learn(this.line('skill'), this.line('how'), [])], [23.5, () => x.words.learn('')], [21.0, () => this.shot('sky', 6.5)], [28.5, () => x.words.end(say('end'))], [35.0, () => x.words.end(say('again'))], [39.4, () => { x.veil(true); x.words.end(''); }]], on, () => { x.veil(true); x.words.say(''); x.words.end(''); this.play('ending', 1.4, [], on); });
   }
-  /** from the title straight to the other place */
-  async choose(name) { if (this.mode !== 'title' || name === this.x.W.name) return; this.x.words.title(false); this.x.words.hint(''); await this.go(name); this.x.save.d.at = name; this.x.save.write(); this.title(); this.x.veil(false); }
 }
