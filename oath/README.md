@@ -1,6 +1,6 @@
 # Oath of the Seventh Wind
 
-A one-on-one sword duel for the browser. This is **Phase 4, the full first duel**: a live title screen, a skippable introduction, lessons inside the fight, two halves, a defeat at dawn by a shrine, and a victory in which Noon gives up his technique. Arena 1 (the Red Wadi) and one opponent; Arena 2, menus and settings come later.
+A one-on-one sword duel for the browser. This is **Phase 6, the final duel and the ending**. The Red Wadi (Phase 4) leads over a dark walk to the Glass Sea, where the hero meets the Seventh Wind, the master who taught him. After the ending the road begins again with other weather and a faster rhythm. Phase 5 (Arena 2 and the Hush) was skipped at the user's request and is still to be built; menus and settings come later.
 
 ## Run
 
@@ -21,7 +21,8 @@ An action asked for a little too early is kept for 120 ms.
 ## How an exchange is decided
 
 - **Parry**: a swipe within 45 degrees of the direct answer, in the last 180 ms before the blades meet. In the last 70 ms it is a **perfect parry**: far more posture taken, slow motion and one mark of breath. Too early, or with a blade swung less than half a second ago, it only softens the blow. A thrust is beaten to either side.
-- **Step**: avoids falling cuts and thrusts. Level cuts reach whoever steps the wrong way.
+- Opponents attack from only three sides, as the player sees them: **above, left and right**.
+- **Step**: from the left, step left; from the right, step right; from above, step either way. The wrong way is hit.
 - **Guard**: always holds, but the buckler dents and in the end breaks for the rest of the duel.
 - When Noon's posture breaks he stands open for 2.5 seconds. Cuts from changing directions do more than the same cut again. He recovers sooner if the player waits.
 - Outcomes come from the data of the attack and the time of the input, in fixed steps of 1/120 s; the bodies are then led so that the steel meets at one point.
@@ -36,7 +37,15 @@ F1, or a tap with four fingers, opens the hidden panel: slow motion, a player fo
 - **Victory**: the weather heals and Noon gives the **Noon Cut**. While he stands open, cut left, right, then down: it costs one breath.
 - Progress is kept in the browser under `oath.save`; without storage the game still runs.
 
-Address options: `?lang=ar` or `?lang=en`, `?q=low`, `?q=medium` or `?q=high`, `?story=0` (straight into the fight).
+Address options: `?lang=ar` or `?lang=en`, `?q=low`, `?q=medium` or `?q=high`, `?story=0` (straight into the fight), `?duel=1` or `?duel=3` (the wadi or the sea).
+
+## The final duel
+
+- **The Glass Sea**: two centimetres of still water that mirror the sky and both men, standing stones, a storm wall on one side and a burning sunset on the other. Steps, falling men and rain make rings.
+- **The spear**: longer reach, held in both hands. He begins cuts that he does not finish. At half of his health the shaft breaks and he fights with both halves; he steps aside when the player only repeats cuts, and his falling cut can send a wall of water.
+- **Lightning** in two or three uneven pulses with real shadows; thunder follows by distance. "Lightning: soft" on the title, or the system's reduced-motion setting, softens it.
+- **Ending**: seven winds rise from the water and the storm clears to morning. The hero learns the **Seventh Step**: with one breath, step aside at the last moment and the opponent stands open.
+- The title offers both places directly.
 
 ## Layout
 
@@ -46,7 +55,8 @@ Address options: `?lang=ar` or `?lang=en`, `?q=low`, `?q=medium` or `?q=high`, `
 | `src/glsl.js` | the lighting model: sun shadows, baked light, material patches |
 | `src/post.js` | the image pipeline |
 | `src/arena.js` | the wadi, scatter, tent cloth, ground memory |
-| `src/fighter.js`, `cast.js`, `cloth.js` | skinning, pose solver, the two fighters, cloth |
+| `src/sea.js` | the Glass Sea: mirror, rings, spray, rain, lightning, stones |
+| `src/fighter.js`, `cast.js`, `cloth.js` | skinning, pose solver, the three fighters, cloth |
 | `src/poses.js` | the key poses of all cuts, parries, guard and charge |
 | `src/motion.js` | joins the poses: timing chain from hip to blade, way of the steel round the body, elbow and wrist planning, feet that hold the ground |
 | `src/duel.js` | the referee, Noon's decisions, and the point where steel meets steel or body |
@@ -68,6 +78,7 @@ All third-party material is CC0. The armour, weapons, clothing cuts, terrain, cl
 | [MakeHuman](http://www.makehumancommunity.org) base mesh, default weights, body targets | the bodies under the armour |
 | [Universal Animation Library 2](https://quaternius.com) by Quaternius, CC0 1.0 | the 65-joint skeleton of both fighters and the clips `Idle_Shield_Loop`, `Sword_Regular_A`, `Sword_Regular_A_Rec`, `Sword_Block`. Its grey mannequin is not in this project |
 | [Poly Haven](https://polyhaven.com) HDRI `harties_cliff_view` | sky and sky light (sun removed and placed again by us) |
+| Poly Haven HDRIs `cedar_bridge_sunset_1`, `the_sky_is_on_fire`, `umhlanga_sunrise` | the storm sky and the morning sky of the Glass Sea |
 | Poly Haven models `rock_face_01`, `rock_face_02`, `namaqualand_boulder_02` to `06`, `namaqualand_stones_01`, `namaqualand_rocks_01`, `dry_branches_medium_01`, `dead_tree_trunk` | scanned rock, stones, dead wood |
 | Poly Haven textures `sandy_gravel_02`, `gravelly_sand`, `cliff_side`, `rock_face_03`, `weathered_planks` | ground, rock and wood surfaces |
 | Poly Haven textures `brown_leather`, `fabric_leather_01`, `fabric_leather_02` | leather, inside the fighter bakes |

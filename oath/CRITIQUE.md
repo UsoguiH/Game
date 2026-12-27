@@ -204,3 +204,37 @@ The whole story was played by scripts from the title to victory and to defeat, l
 - The clearer warnings of known attacks were checked in the code and the save, not judged by eye.
 - Two input tests (a second swipe far too early; a swipe while guarding) fail on the slow test machine because it delivers finger events late.
 - Nobody has heard the sound or the music, and speed was never measured on a real graphics card or phone.
+
+# Phase 6: the Glass Sea, the final duel and the ending
+
+The road was played by scripts from the first duel to the ending and into the second round, and looked at on a wide and a tall screen, in English and Arabic.
+
+## Found and fixed
+1. The sun and the sky near it washed out to a pale grey. Haze and light shafts were lowered; the sunset now burns.
+2. The first second of both victory scenes was black: the camera glided through the hero's body. It now cuts.
+3. The master's wall of water never appeared, and then looked like sand. It is now mist and falling drops.
+4. The mirrored lightning broke into dots. Its width now follows the size of the picture.
+5. The hood was closed at the nape and showed the head inside. Modelled and baked again.
+6. The master's left elbow jumped above his shoulder in the attack from the left.
+7. The red skirt came through the long cloak.
+8. The camera flew through empty space before the bow; it now cuts to both men.
+9. The ending returned to the title while still on the sea.
+10. Each change of place left one shape behind in memory.
+11. The single file had grown to 41.9 MB. Its assets are now written in a denser way without loss: 38.7 MB.
+
+## Measured
+- The road runs in the right order, normally and with every scene skipped: first duel, gift, walk, sea, defeat, dawn, victory, ending, second round. Progress is saved.
+- Bots, 2 duels each on both arenas: random swiping lost all, perfect parrying won all (60 frames a second; on the sea also at 30).
+- Three attack directions: the right step misses and the wrong step is hit, for both opponents and both stances.
+- Parry windows on the sea agree to within 10 ms at 30, 60, 144 and uneven frames per second.
+- Blades and shafts meet within 3 mm; sparks start on the steel within 7 mm.
+- Eight changes of place: textures and shaders steady, memory grows by about 0.2 MB a round trip.
+- The single file starts and reaches the sea without errors and needs only Three.js from outside.
+
+## Still weak
+- The standing stones are plain and browner than they should be, and their mirror image is stepped at low quality.
+- Against the sunset the master is close to a silhouette; his armour is hard to read from the duel camera.
+- The hero's cape hangs as one large sheet in the close picture.
+- Two touch tests (a second swipe far too early; a swipe while guarding) still fail on the slow test machine, as in Phase 4.
+- The feints and the second round were not judged by a person for difficulty.
+- Nobody has heard the sound or the music, and speed was never measured on a real graphics card or phone.

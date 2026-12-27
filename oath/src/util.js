@@ -4,12 +4,16 @@ export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imu
 const H = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 export const vnoise = (x, y, wrap = 0) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const w = q => wrap ? ((q % wrap) + wrap) % wrap : q; return lerp(lerp(H(w(i), w(j)), H(w(i + 1), w(j)), f), lerp(H(w(i), w(j + 1)), H(w(i + 1), w(j + 1)), f), g); };
 export async function gunzip(url, onp) {
-  const b = globalThis.OATH_ASSETS?.[url], r = await fetch(b || url); if (!r.ok) throw new Error('missing ' + url); const buf = await r.arrayBuffer(), u = new Uint8Array(buf, 0, 2); onp?.();
+  const b = globalThis.OATH_ASSETS?.[url]; let buf; if (b) buf = thick(b); else { const r = await fetch(url); if (!r.ok) throw new Error('missing ' + url); buf = await r.arrayBuffer(); } const u = new Uint8Array(buf, 0, 2); onp?.();
   if (u[0] !== 0x1f || u[1] !== 0x8b) return buf; return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
-export const getJSON = async (url, onp) => { const r = await fetch(globalThis.OATH_ASSETS?.[url] || url); const j = await r.json(); onp?.(); return j; };
+/** in the single file every asset is written with 91 printable signs: 13 or 14 bits in two of them, a tenth shorter than base64 */
+const SIGNS = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)).filter(c => !'"\\<'.includes(c)).join('');
+function thick(t) { const D = thick.D ??= (() => { const d = new Uint8Array(128); for (let i = 0; i < 91; i++) d[SIGNS.charCodeAt(i)] = i; return d; })(), n = t.length, o = new Uint8Array(Math.ceil(n * 7 / 8)); let k = 0, b = 0, c = 0; for (let i = 0; i + 1 < n; i += 2) { const v = D[t.charCodeAt(i)] + D[t.charCodeAt(i + 1)] * 91, w = (v & 8191) > 88 ? 13 : 14; b |= v << c; c += w; while (c > 7) { o[k++] = b & 255; b >>>= 8; c -= 8; } } if (n & 1) o[k++] = (b | D[t.charCodeAt(n - 1)] << c) & 255; return o.buffer.slice(0, k); }
+function inline(url) { const t = globalThis.OATH_ASSETS?.[url]; if (!t) return null; const u = new Uint8Array(thick(t)); let s = ''; for (let i = 0; i < u.length; i += 24573) s += btoa(String.fromCharCode.apply(null, u.subarray(i, i + 24573))); return 'data:image/webp;base64,' + s; }
+export const getJSON = async (url, onp) => { const b = globalThis.OATH_ASSETS?.[url], j = b ? JSON.parse(new TextDecoder().decode(thick(b))) : await (await fetch(url)).json(); onp?.(); return j; };
 export async function tex(url, { srgb = false, repeat = true, aniso = 8, flipY = false } = {}, onp) {
-  const im = new Image(); im.decoding = 'async'; im.src = globalThis.OATH_ASSETS?.[url] || url; await im.decode(); const t = new THREE.Texture(im); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = flipY; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; onp?.(); return t;
+  const im = new Image(); im.decoding = 'async'; im.src = inline(url) || url; await im.decode(); const t = new THREE.Texture(im); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = flipY; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; onp?.(); return t;
 }
 /** four tiling micro-surfaces: 0 steel, 1 leather, 2 weave, 3 mail. rg = normal, b = height, a = cavity */
 export function detailArray(S = 512) {

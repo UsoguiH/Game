@@ -71,7 +71,7 @@ export class Duel {
     if (this.dodged(k)) { k.result = 'miss'; if (this.pass && this.breath > 0 && h.act.t < .315) return this.through(k, v); this.take('n', F.gain.dodge); this.steps.push(h.act.a.side); if (this.steps.length > 6) this.steps.shift(); this.tell('miss', { k, v }); return; }
     if (this.dist() > F.clash + .75) { k.result = 'miss'; this.tell('miss', { k, v }); return; }
     // nothing stops it: the blow lands where the blade first reaches the body
-    this.touch = { ...this.body(n, this.H, k.A, k.def.aim), by: n, A: k.A, go: b => { k.result = 'hit'; const lv = this.local(h, v); this.hurt(k, 1, lv, b.p, v); this.tell('hit', { on: 'h', p: b.p, v, w: W, n: b.n, heavy: true }); } };
+    this.touch = { ...this.body(n, this.H, k.A, k.def.aim), by: n, A: k.A, go: b => { k.result = 'hit'; const lv = this.local(h, v); this.hurt(k, 1, lv, b.p, v); this.tell('hit', { on: 'h', k, p: b.p, v, w: W, n: b.n, heavy: true }); } };
   }
   /** the seventh step, learned: one breath, one step at the last moment, and he stands beside a man who has struck at nothing */
   through(k, v) { const { h, n } = this; this.breath--; this.M.list = []; this.atk = null; this.wait = 0; this.last = []; this.tell('miss', { k, v }); this.tell('through', { k, v }); n.begin('open', { v: this.local(n, v), dur: 1.45 + .55 }); }

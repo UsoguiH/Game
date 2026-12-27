@@ -5,7 +5,7 @@ const SKY = /* glsl */`uniform sampler2D tA,tB; uniform float uMix,uTime,uBolt; 
 vec3 deco(vec3 c){ return pow(c,vec3(2.4))*12.; }
 vec3 sky(vec3 d){ vec2 s=normalize(uSun.xz); float e=asin(clamp(d.y,0.,1.)), a=atan(dot(d.xz,vec2(-s.y,s.x)),dot(d.xz,s)); a+=uTime*.00035*smoothstep(.12,.9,e); float v=pow(e/1.5707963,1./1.7), u=a/6.2831853+.5; vec2 q=vec2(u,clamp(v,.001,.999)); vec3 c=deco(textureLod(tA,q,0.).rgb)*(1.-uMix); if(uMix>0.) c+=deco(textureLod(tB,q,0.).rgb)*uMix;
   // the photographs burn out round the sun: there the light is held back and turned to the red of the last minutes
-  float r=length(vec2(a,e-uDisc.x)), k0=(1.-uMix)*exp(-length(vec2(a*.8,e*1.5))*1.7), l0=dot(c,vec3(.25,.6,.15)); c*=mix(vec3(1.),vec3(.98,.47,.19),k0)/(1.+max(0.,l0-.55)*.95*(1.-uMix)); float ds=smoothstep(.0205,.0185,r)*smoothstep(.0,.004,e)*min(1.,uDisc.y); c=mix(c,vec3(3.4,1.05,.13)*(.82+.30*smoothstep(0.,.045,e)),ds); c+=vec3(1.,.27,.045)*uDisc.y*exp(-r*15.)*.55*(1.-ds);
+  float r=length(vec2(a,e-uDisc.x)), k0=(1.-uMix)*exp(-length(vec2(a*.8,e*1.5))*1.7), l0=dot(c,vec3(.25,.6,.15)); c*=mix(vec3(1.),vec3(.98,.47,.19),k0)/(1.+max(0.,l0-.55)*.95*(1.-uMix)); float ds=smoothstep(.0205,.0185,r)*smoothstep(.0,.004,e)*min(1.,uDisc.y); c=mix(c,vec3(3.0,.64,.07)*(.82+.30*smoothstep(0.,.045,e)),ds); c+=vec3(1.,.27,.045)*uDisc.y*exp(-r*15.)*.55*(1.-ds);
   c*=uSkyT; if(uBolt>0.){ vec2 b=normalize(uBoltD.xz); float k=max(dot(normalize(d.xz+1e-5),b),0.), l=dot(c,vec3(.25,.6,.15)); c+=uBolt*vec3(.62,.80,1.20)*(l*l*5.+l*.8+.02)*(pow(k,26.)*2.4*exp(-e*2.6)+pow(k,3.)*.5); } return c; }`;
 export class Sea {
   static total = 3;
