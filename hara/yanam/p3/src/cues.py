@@ -186,15 +186,16 @@ def bg(t):
     n=lambda L:any(abs(t-x)<.01 for x in L)
     if n(SB1):return .27,3000,.8
     if n(SB2):return .30,2600,1.0
-    if n(FB):return .30,6000,.25
     if t<S(8):return .06,1500,1.1
     if t<S(12)-.1:return .15,2000,1.
     if t<S(13)-.1:return .20,5000,.4
     if t<S(33):return .075,1600,1.1
     if t<S(47):return .15,2100,1.
     if t<S(55):return .10,1900,1.1
-    if t<S(66):return .040,6000,.2
-    return .050,6000,.3
+    if t<OFFT+.1:return .040,6000,.2# beside his bed, in the sun
+    if t<S(71)-.1:return .27,2600,1.0# the same sound that has been in the house all along
+    if t<LST:return .30,4200,.6
+    return .34,6000,.25
 for _t in BEEP:beep(_t,*bg(_t))
 # 0  the street, the window, the pages
 wind(-.1,Z0,.12);f(whoosh(1.3,-2,3400),.0,.34,0,.3);f(whoosh(.8,1,4600),.95,.26,0,.2);thud(.0,.5,-8);[scr(.05+i*.09,.05+i*.09+.06,.05) for i in range(8)]
@@ -250,14 +251,20 @@ pc=lambda a,z,g,d=.21:[scr(q,q+d*.62,g*(.7+.3*np.sin(i*2.6))) for i,q in enumera
 pc(EY0,EY0+1.35,.060);pc(NO0,NO0+.55,.050,.24);pc(RS0,RS0+1.2,.052,.17);[shim(q,.045,k) for q,k in((EY0+1.2,0),(NO0+.5,3),(RS0+1.1,5),(TE0+.2,8))];drop(TE0+.45,.10,2,-.1);drop(TE0+1.05,.08,4,.1);breath(EY0-.1,.05,0,1.2);sob(S(50)-.25,.07,-2)
 cloth(S(50)-.02,.16,-4);cloth(A(51,1)-.05,.14);step(A(51,3)-.05,.22,-1);rub(S(52)-.1,S(53)-.25,.09,.15);sob(S(52)-.05,.07,5);rub(S(53)+.75,S(54)-.2,.11,.12)
 f(whoosh(1.6,3,8000),S(54)-1.0,.26,0,.6);shim(S(54)-.05,.10,5);[f(fx('k:glass_001.wav',9+i*2,None,9000),S(54)+.2+i*.17,.05,.4*(-1)**i,.6) for i in range(6)]
-# 56  morning
-gasp(S(56)-.06,.18,7);cloth(S(56)+.1,.16);runS(S(56)+.35,S(56)+1.6,.21,.11,.4,1);[sob(q,.10,k) for q,k in((E(56)+.0,4),(S(58)-.1,4),(A(58,2)+.1,5),(E(58)-.1,4),(E(59)-.05,-2))];chirp(S(57)-.05,.07,.4);chirp(S(57)+.7,.05,-.4);chirp(S(59)+.6,.03,.5);cloth(S(57)-.05,.10)
-[(pop(S(58)+.05+i*.5,.10,9)) for i in range(3)];cloth(S(59)-.05,.26,-3);cloth(A(59,2),.16,-4)
-clk_(S(60)-.05,S(61)-.2,.25,.045);[tick(S(60)-.1+i*(A(60,3)-S(60))/7,.10,i) for i in range(7)]
-creak(A(61,3)+.05,.08,.4,4);door(A(61,4)+.25,S(62)-.25,.05,.4);cloth(A(62,3),.10);chirp(S(63)+.4,.03,-.3)
-cloth(S(65)+.05,.08);pop(A(65,3)-.05,.15,4);[pop(A(65,5)-.03+i*.11,.10,9+i*3) for i in range(2)]
-# 66  the cup
-f(whoosh(.30,-2,2600),CUPT,.12,0,.2);smash(CUPF-.01,1.25);splash(CUPF+.01,.20,0,.4);[clink(CUPF+.25+i*.11,.06*(1-i*.15),5+i*3,.3*(-1)**i) for i in range(5)];gasp(CUPF+.30,.14,4)
-hush(S(67)-.1,S(72)+.1,.04);hb(S(67),S(69)-.1,.20,.30,66,76);breath(S(67)+.1,.06,-.1,.6);breath(A(67,2)+.1,.05,.1,.8);sob(S(68)-.1,.08,4);sob(E(68)+.02,.10,4);sob(S(70)-.2,.09,4);paper(S(70)-.12,.07,0,-3);breath(E(71)-.05,.06,0,.5);sob(S(72)-.30,.10,4)
-# the last two seconds: a small hand
-cloth(HO-.02,.10,3);shim(HO+.62,.10,4);[f(fx('k:glass_001.wav',12+i*3,None,9000),HO+.78+i*.12,.05,.3*(-1)**i,.6) for i in range(3)];nothing(BLACK,.3,.62)
+# 55  she opens her eyes: a real morning
+f(whoosh(.9,4,8000),S(55)-.20,.12,0,.6);breath(A(55,1)-.05,.08,0,.8);chirp(S(56)-.05,.08,.4);chirp(S(56)+.85,.06,-.4);chirp(S(58)+1.2,.035,.5);f(whoosh(.7,2,6000),S(56)-.12,.10,-.3,.5)
+gasp(A(57,1)-.12,.15,6);cloth(A(57,1),.14,2);pop(A(57,1)-.05,.08,7);sob(S(58)-.1,.08,4);sob(E(58)-.1,.07,-2);[pop(A(58,1)+.05+i*.42,.10,9) for i in range(2)];cloth(A(58,4)-.05,.24,-3);cloth(A(58,6),.16,-4)
+# 59  he sees her, and jumps
+gasp(A(59,1)-.08,.20,7);cloth(A(59,2)-.05,.14,3);f(whoosh(.35,2,6000),A(59,3)-.22,.20,0,.3)
+creak(S(60)-.10,.12,-.1,5);boing(S(60)-.02,.16,6,.4);cloth(S(60),.30);f(whoosh(.85,3,6500),S(60)+.02,.32,-.1,.3);JP=A(60,3)-.12;step(JP-.10,.30,2,.1,0);step(JP-.02,.26,3,.1,1)
+smack(JP+.10,.10);thud(JP+.10,.55,-4);cloth(JP+.08,.40,-4);cloth(JP+.45,.18,-6);shim(JP+.12,.09,2);[f(fx('k:glass_001.wav',9+i*2,None,9000),JP+.16+i*.07,.05,.3*(-1)**i,.5) for i in range(5)]
+runS(S(61)-.10,A(61,2)-.05,.19,.13,-.3,-3);runS(S(61)-.02,A(61,2),.21,.13,.4,-5);cloth(A(61,2)-.05,.36,-5);cloth(A(61,2)+.35,.22,-7);thud(A(61,2),.32,-8);shim(A(61,2)+.05,.08,3)
+[sob(q,.10,k) for q,k in((S(62)-.18,4),(A(62,1)+.15,6),(A(62,1)+.45,2))];[sob(A(62,2)+.05+i*.15,.07,7+i%2) for i in range(4)]
+# 63  one, two, three: the wires come off
+for i in range(3):q=A(63,2)-.12+i*(A(63,5)+.1-A(63,2))/3;pop(q+.04,.30,3+i*3,.1);scr(q-.04,q+.04,.08);cloth(q+.10,.06,5)
+click(OFFT-.02,.75,-2);f(np.sin(np.cumsum(1500*np.exp(-T(.34)*9)+60)/SR*TA)*np.exp(-T(.34)*7),OFFT,.12,.1,.2);powerdn(OFFT,.20);thud(OFFT,.22,-4)
+cloth(S(64)+.15,.10,-2);[cloth(A(64,1)+i*.22,.06,4) for i in range(3)];chirp(S(65)+.2,.04,-.3);chirp(S(66)+.5,.04,.4);[sob(A(66,1)+.1+i*.16,.05,8) for i in range(3)]
+[shim(S(67)-.05+i*.62,.07,1+i) for i in range(3)];[sob(A(67,2)+.05+i*.15,.05,7+i%3) for i in range(4)];chirp(A(67,1),.05,-.4)
+# 68  but
+nothing(S(68)-.10,.4,.6);hush(S(68)-.05,LST-.03,.045);breath(S(68)+.55,.05,0,.6);hb(S(70)-.1,S(73)-.1,.18,.40,58,72)
+breath(S(70)-.35,.06,.1,.7);cloth(A(70,1),.05,-3);nothing(S(71)-.12,.4,.40);gasp(A(72,0)-.20,.07,4);breath(A(72,2)-.35,.07,0,.9);thud(A(73,1)-.03,.55,-9);gasp(A(73,1)+.05,.10,5)

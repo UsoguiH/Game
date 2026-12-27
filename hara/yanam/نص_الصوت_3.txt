@@ -1,7 +1,7 @@
 «أخوي ما ينام» — الجزء الأخير — صوت Lama
 
 Style:
-A Saudi girl telling a true story to a friend at night, Saudi dialect, quick lively natural pace, short pauses only. The first two lines are calm, curious storytelling, a little quick from the very first word, not whispered and not excited. Then she slowly understands, sad and shaken. When she lets her brother go she is tender and brave, holding back tears. The hospital is warm and happy, until the mother's last words: slow, low and trembling.
+A Saudi girl telling a true story to a friend at night, Saudi dialect, quick lively natural pace, short pauses only. The first two lines are calm, curious storytelling, a little quick from the very first word, not whispered and not excited. Then she slowly understands, sad and shaken. When she lets her brother go she is tender and brave, holding back tears. The hospital is pure happiness: bright, smiling, close to happy tears, moving along at a good pace. After «بس» everything drops: low, slow and trembling, almost afraid to look.
 
 [curious] في حارَتْنا، لِقيت صورَتي مَرْسومَة في دَفْتَر أَخوي… مَع كِلّ شَي حَلَم فيه!
 [curious] والرَّجّال اللي ما لَه وَجْه… دَخَل البَيت.
@@ -55,20 +55,21 @@ A Saudi girl telling a true story to a friend at night, Saudi dialect, quick liv
 [softly] اِبْتَسَمْت لَه… وقِلْت:
 [softly] صَباح الخَير… يا أَخوي.
 [softly] وكِلّ شَي… صار أَبْيَض.
-[happy] فَتَح عْيونَه! يا دِكْتور، فَتَح عْيونَه!
-[relieved] شَمْس… وغُرْفَة بَيضا.
-[happy] وأُمّي تْبوس يَدينَه وتِبْكي.
-[happy] وأَبوي حاضْنَه… وما يَبي يْفِكَّه.
-[calm] سَبْع أَيّام وهو نايِم… وكِلّ يَوم أُمَّه وأَبوه جَنْب سَريرَه يْكَلِّمونَه.
-[softly] وأَخوي يْطالِع باب الغُرْفَة… كَأَنَّه يِنْتِظِر أَحَد.
-[happy] أُمّي ضِحْكَت وهي تِمْسَح دْموعْها: وَين كِنْت يا روحي؟
-[softly] قال: كِنْت أَلْعَب مَع أُخْتي.
-[softly] أُمّي اِبْتَسَمَت: أَنْت ما عِنْدَك أُخْت يا ماما… كِنْت تِحْلَم.
-[softly] قال: لا… اِسِمْها ريما. وفي شَعَرْها فْيونْكات صَفْرا.
-[nervous] وطاح الكوب مِن يَد أُمّي.
-[nervous] طالَعَت أَبوي… وأَبوي طالَعْها.
-[trembling] وقالَت، وصَوتْها يَرْجِف:
-[trembling] مين قال لَك عَن ريما؟
-[trembling] ريما كانَت أُخْتَك…
-[crying] وقَبْل لا تْجي أَنْت لِلدِّنْيا…
-[crying] ماتَت.
+[softly] وفَتَحْت عْيوني.
+[relieved] غُرْفَة بَيضا… وشَمْس.
+[happy] وأَخوي… صاحي! قاعِد بِسَريرَه.
+[happy] وأُمّي تْبوس يَدينَه وتِبْكي… وأَبوي حاضْنَه، وما يَبي يْفِكَّه.
+[excited] أَخوي شافْني… وصَرَخ: ريما!
+[happy] ونَطّ مِن سَريرَه… وحَضَنْني بِكِلّ قُوَّتَه.
+[happy] وأُمّي وأَبوي… حَضَنونا الِاثْنَين.
+[laughing] وكِلِّنا نِبْكي… ونِضْحَك.
+[calm] والدِّكْتور فَكّ الأَسْلاك عَن صَدْر أَخوي… وطَفّى الجِهاز.
+[relieved] وقال: خَلاص… رِجَع لَكُم.
+[softly] قِلْت لِأَخوي: قِلْت لَك… أَنا وَراك.
+[happy] طِلَع… ما كان كِذْب.
+[happy] أَحْلى لَحْظَة… في حَياتي.
+[nervous] بَسّ…
+[nervous] الصَّوت… لِلْحين مَوجود.
+[scared] وجْهاز أَخوي… مَطْفي.
+[trembling] نَزَّلْت عْيوني… لِصَدْري.
+[trembling] وكان عَلَيه… أَسْلاك.

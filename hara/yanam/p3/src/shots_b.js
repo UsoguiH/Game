@@ -1,8 +1,8 @@
 // ================= the machine: slow, then slower, then nearly nothing. at the very end it is quick, and it is a real one
-const SB1=[S(8)+.02,A(8,1)+.02],SB2=[S(33)+.02,A(33,1)+.02],FB=[0,1,2,3].map(k=>A(55,k)+.02);
-const BEEP=[...SB1,...SB2,...FB];{const G=[[1.4,1.5],[S(8)-.4,99],[S(9)+.6,1.5],[S(13),1.7],[S(24),2.0],[S(28)-.3,2.3],[S(33)-.6,99],[S(34)+.35,1.25],[S(47)-.2,1.9],[S(54)-.1,99],[S(56)+.1,.78],[S(66)-.1,99],[S(67),.78],[E(72)-.3,1]];for(let i=0;i<G.length-1;i++)for(let u=G[i][0];u<G[i+1][0]-.35;u+=G[i][1])BEEP.push(u);BEEP.sort((x,y)=>x-y);}
-const CARD=999,BLACK=E(72)+2.30,END_=BLACK+.75;
-for(const i of[8,33,55,28])nocap(S(i)-.02,S(i+1)-.021);nocap(E(72)+.12,END_+9);
+const SB1=[S(8)+.02,A(8,1)+.02],SB2=[S(33)+.02,A(33,1)+.02];
+const OFFT=A(63,7)+.10,LST=E(73)+.42,BEEP=[...SB1,...SB2];{const G=[[1.4,1.5],[S(8)-.4,99],[S(9)+.6,1.5],[S(13),1.7],[S(24),2.0],[S(28)-.3,2.3],[S(33)-.6,99],[S(34)+.35,1.25],[S(47)-.2,1.9],[S(54)-.1,99],[S(56)+.1,.78],[OFFT+.35,99],[S(69)+.02,1.5],[LST-.10,1]];for(let i=0;i<G.length-1;i++)for(let u=G[i][0];u<G[i+1][0]-.35;u+=G[i][1])if(Math.abs(u-OFFT-.35)>.01)BEEP.push(u);BEEP.push(LST+.08,LST+1.06);BEEP.sort((x,y)=>x-y);}
+const CARD=999,BLACK=LST+1.26,END_=BLACK+.75;
+for(const i of[8,33,69,28])nocap(S(i)-.02,S(i+1)-.021);nocap(E(73)+.34,END_+9);
 const own=(g,set)=>{const p=g.parent,q=g.position.clone(),r=g.rotation.clone(),s=g.scale.clone();(w.sets[set]||scene).add(g);restore.push(()=>{p.add(g);g.position.copy(q);g.rotation.copy(r);g.scale.copy(s);});};
 const KP=4.6;// where she and her brother stand
 const Q3RP=V(-.42,.02,KP),AP=V(.30,.02,KP+.12);
