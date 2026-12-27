@@ -251,7 +251,8 @@ const LX=2.2,VEL=15;
 const sky=(k=1)=>{w.farT.material.color.setScalar(k);w.farT.material.opacity=Math.min(1,.25+k);w.farG2.material.opacity=k;w.farG.visible=k>.01;};
 const RD=(t,l='rdN',o={})=>{look(l,V(0,0,o.cz??-8),o.e||26);inside('');w.sets.rod.visible=true;w.scr(o.d||0);w.rodM.position.x=0;w.refl.material.color.set('#ffd890').multiplyScalar(o.rf??1.2);sky(o.far??1);};
 // inside the car. o.d: how far it has come; o.k: the light of the dashboard
-const CB=(t,l='cbN',o={})=>{look(l,V(0,0,0),7);inside('');w.sets.rod.visible=w.sets.cab.visible=true;w.scr(o.d??t*VEL);w.rodM.position.x=-LX;w.farG.position.x=-LX;w.refl.material.color.set('#ffd890').multiplyScalar(1.4);sky(o.far??1);const k=o.k??1;w.cbL[0].intensity=5*k;w.cbL[1].intensity=2.4*k;w.cbL[2].intensity=o.bl??2.2;w.gaP.material.color.setScalar(.05+1.2*k);w.bds.rotation.z=.10*Math.sin(t*2.3)+(o.bd||0);w.whlQ.rotation.z=.05*Math.sin(t*1.1)+(o.wh||0);
+const clkT=t=>t<S(12)?w.clock('١٠:٥٠'):t<S(21)?w.clock('١١:٠٦'):t<S(24)?w.clock('١١:١٠'):t<A(47,1)-.04?w.clock('١١:١١',{col:'#ff7a3a',k:.85}):w.clock('١١:١٢');
+const CB=(t,l='cbN',o={})=>{clkT(t);look(l,V(0,0,0),7);inside('');w.sets.rod.visible=w.sets.cab.visible=true;w.scr(o.d??t*VEL);w.rodM.position.x=-LX;w.farG.position.x=-LX;w.refl.material.color.set('#ffd890').multiplyScalar(1.4);sky(o.far??1);const k=o.k??1;w.cbL[0].intensity=5*k;w.cbL[1].intensity=2.4*k;w.cbL[2].intensity=o.bl??2.2;w.gaP.material.color.setScalar(.05+1.2*k);w.bds.rotation.z=.10*Math.sin(t*2.3)+(o.bd||0);w.whlQ.rotation.z=.05*Math.sin(t*1.1)+(o.wh||0);
  // what the headlights reach
  if(o.hl!==0)part(V(.0,.25,-9),9,'#ffe2a0',.20*k,1,1);};
 const DL=(t,x=1)=>({rd:[-150*x,-180,620,.62],rc:'255,176,96',re:.34});// the dashboard's light from below
@@ -299,7 +300,7 @@ const front=(t,o={})=>{w.mrG.scale.setScalar(.70);w.mrG.position.set(0,2.24,-1.1
 const SG=(t,T,z0,v)=>z0+(t-T)*v;// where a board stands when the car has gone on
 function f2(t,a,b){const h=A(11,2);const z=SG(t,b,-17,13);CB(t,'cbN',{d:t*13});front(t);w.mirror(t,{});sgnAt('١٠٠',5.0,z,1.05);kc([[a,[.0,1.74,.95],[.30,2.02,-6],58],[b,[-.14,1.74,.40],[1.10,2.32,-6],56,L1]],t,.0,t,.007);}
 // ten minutes: the clock turns, the road runs
-function g1(t,a,b){const m=Math.floor(lerp(50,60.99,ss(a+.1,b-.25,t))),s=m<60?'١٠:'+AR(m):'١١:٠'+AR(m-60);CB(t,'cbN',{d:t*40});w.cbF.visible=w.cbR.visible=false;w.whlQ.visible=false;w.gauge(112,.62);w.clock(s,{dots:Math.floor(t*8)%2});kc([[a,[.05,1.62,-.42],[.22,1.36,-1.26],44],[b,[.22,1.50,-.58],[.32,1.32,-1.26],42,L1]],t,-.05,t,.004);near(t,.4);}
+function g1(t,a,b){const m=Math.floor(lerp(50,60.99,ss(a+.1,b-.25,t))),s=m<60?'١٠:'+AR(m):'١١:٠'+AR(m-60);CB(t,'cbN',{d:t*40});w.cbF.visible=w.cbR.visible=false;w.whlQ.visible=false;w.gauge(112,.62);w.clock(s,{dots:Math.floor(t*8)%2});kc([[a,[.10,1.62,.68],[.32,1.36,-1.26],45],[b,[.30,1.50,.44],[.34,1.34,-1.26],43,L1]],t,-.05,t,.004);near(t,.4);}
 // the same board, the same number. The camera comes to it slowly
 function g2(t,a,b){RD(t,'rdX',{cz:-14,far:.35});sgnAt('١٠٠',7.4,-20,lerp(.95,1.12,ss(a,b,t))*(t>b-.55&&t<b-.42?.5:1));const u=ss(a-.4,b+.5,t);w.car(w.fc,LX,lerp(24,4,lin(a,b,t)),{st:t*14});part(V(7,3,-18.5),10,'#9ad8c0',.10,1,1);kc([[a,[2.6,1.7,-3.5],[7.0,4.5,-20],46],[b,[5.6,3.7,-10.4],[7.4,4.66,-20],44,k=>k]],t,.03*(1-u),t,.005);near(t,.5);}
 function h1(t,a,b){CB(t,'cbN');w.cbF.visible=w.mrG.visible=w.whlQ.visible=false;const k=eo(lin(A(14,1)-.1,A(14,1)+.2,t));akhS(t,{al:1});rimC(t,{f:-.15,look:[-.3,-.3],eyes:'wide',mouth:talkS(t,'o'),brow:-.5,browLift:1,armR:[lerp(64,128,k),lerp(-330,-640,k)],bR:.4,y:-26*k,lean:-.04*k});kc([[a,[-.42,1.86,-1.05],[.22,1.55,1.05],56],[b,[-.30,1.80,-.80],[.24,1.56,1.05],54,L1]],t,-.05,t,.008,shk(t,A(14,1),.03,.4));}
