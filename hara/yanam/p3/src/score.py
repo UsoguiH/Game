@@ -42,14 +42,14 @@ hi_=lambda a,z,g=.04,ms=(74,75),f=.8:st('vtrem',list(ms),a,z,g*2.4,f)
 bell=lambda *q:[play(M,'glock',m,R(t),.42,None,.14,.9,.002) for t,m in q]
 hp=lambda *q:[play(M,'harp',m,R(t),.38,None,.26,.7,.002) for t,m in q]
 Z0=S(1)-.10;AS1=A(12,4)-.08;LO=A(13,2)+.05;LN=A(13,3)-.02;CL1=A(18,2)-.1;DRM=A(24,1)-.10;OPN=A(35,0)+.08;OFF=[A(35,3)-.05,A(35,3)+.30,A(35,5)-.10,A(35,5)+.25,A(35,6)-.02]
-EY0=A(47,3)-.35;NO0=A(47,5)+.55;RS0=S(48)-.15;TE0=S(49)-.15;OFFT=A(63,7)+.10;LST=E(73)+.42;BLACK=LST+1.26;END_=BLACK+.75
+EY0=A(47,3)-.35;NO0=A(47,5)+.55;RS0=S(48)-.15;TE0=S(49)-.15;OFFT=A(63,7)+.10;LST=E(73)+.25;EYT=LST+3.95;BLACK=LST+5.0;END_=BLACK+.72
 SB1=[S(8)+.02,A(8,1)+.02];SB2=[S(33)+.02,A(33,1)+.02];BEEP=SB1+SB2# the same list as in the picture
 _G=[(1.4,1.5),(S(8)-.4,99),(S(9)+.6,1.5),(S(13),1.7),(S(24),2.0),(S(28)-.3,2.3),(S(33)-.6,99),(S(34)+.35,1.25),(S(47)-.2,1.9),(S(54)-.1,99),(S(56)+.1,.78),(OFFT+.35,99),(S(69)+.02,1.5),(LST-.10,1)]
 for (_a,_d),(_b,_) in zip(_G,_G[1:]):
     while _a<_b-.35:
         if abs(_a-OFFT-.35)>.01:BEEP.append(_a)
         _a+=_d
-BEEP+=[LST+.08,LST+1.06];BEEP.sort()
+BEEP+=[LST+.10,LST+1.55,LST+3.0,EYT+.21,EYT+.45,EYT+.67,EYT+.89];BEEP.sort()
 def runD(a,z,d=.235,g=.34,ms=(38,38,41,38,43,41,39,37)):# the drum that runs, and low strings chopping with it
     for i,t in enumerate(np.arange(a,z,d)):
         u=(t-a)/(z-a);M.add(perc('BDrumNewhit_v2_rr1*'),R(t),g*(1 if i%4==0 else .62)*(.75+.35*u),0,.15)
@@ -148,3 +148,9 @@ k=glad(S(64)-.05,S(65)-.14,1.05,.52,box=1,fl=.7,pad=1.1,bass=.9,k0=0);k=glad(S(6
 st('vsus',[76,79,84],S(67)-.14,S(68)-.10,.19,.5);k=glad(S(67)-.14,S(68)-.10,1.7,.46,box=1.1,fl=1.1,pad=2.3,bass=1.2,pls=1.0,k0=0);arp(M,[72,76,79,84,88,91,96],A(67,3)+.05,.075,g=.24)
 # (it stops in the middle of a note.) the machine; one low string; nothing at all under the last picture
 low(S(70)-.15,A(73,2)-.05,.060,1.4);hi_(S(71)-.05,A(73,1)-.05,.035,(79,80),1.8);cold(S(72)-.05,S(73),.8)
+# the last five seconds. a blow, and she is somewhere else; it climbs while the lights go; then nothing; then her eyes
+big(LST+.0,.62,1);st('csus',[24,31,36],LST,LST+3.60,.20,.05);cold(LST+.35,LST+2.2,1.2);trc(LST+1.3,EYT-.33,.15,(36,37),2.1);hi_(LST+1.7,EYT-.33,.13,(83,84),1.9);hi_(LST+2.6,EYT-.33,.12,(89,90),1.0)
+for _i in range(3):big(LST+2.30+_i*.30,.34+.12*_i,_i)
+rarp(EYT-1.35,EYT-.33,(36,39,42,48,51,54,60,63,66,72),g=.62)
+big(EYT,1.15,2);stab(EYT,(20,27,32,38,44),.8);stab(EYT+.012,(74,75,80,81,86,87),.62);hi_(EYT,BLACK,.17,(86,87),.02);trc(EYT,BLACK,.20,(39,40),.02)
+big(BLACK-.01,1.0,0);stab(BLACK,(24,31,36,43),.7)

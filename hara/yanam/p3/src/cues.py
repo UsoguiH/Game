@@ -195,7 +195,8 @@ def bg(t):
     if t<OFFT+.1:return .040,6000,.2# beside his bed, in the sun
     if t<S(71)-.1:return .27,2600,1.0# the same sound that has been in the house all along
     if t<LST:return .30,4200,.6
-    return .34,6000,.25
+    if t<EYT:return .34,6000,.30
+    return .30,6000,.25
 for _t in BEEP:beep(_t,*bg(_t))
 # 0  the street, the window, the pages
 wind(-.1,Z0,.12);f(whoosh(1.3,-2,3400),.0,.34,0,.3);f(whoosh(.8,1,4600),.95,.26,0,.2);thud(.0,.5,-8);[scr(.05+i*.09,.05+i*.09+.06,.05) for i in range(8)]
@@ -268,3 +269,10 @@ cloth(S(64)+.15,.10,-2);[cloth(A(64,1)+i*.22,.06,4) for i in range(3)];chirp(S(6
 # 68  but
 nothing(S(68)-.10,.4,.6);hush(S(68)-.05,LST-.03,.045);breath(S(68)+.55,.05,0,.6);hb(S(70)-.1,S(73)-.1,.18,.40,58,72)
 breath(S(70)-.35,.06,.1,.7);cloth(A(70,1),.05,-3);nothing(S(71)-.12,.4,.40);gasp(A(72,0)-.20,.07,4);breath(A(72,2)-.35,.07,0,.9);thud(A(73,1)-.03,.55,-9);gasp(A(73,1)+.05,.10,5)
+# the last five seconds
+thud(LST,1.0,-10);f(whoosh(.6,-7,1600),LST-.10,.34,0,.5);hush(LST,EYT-.3,.05);breath(LST+.45,.10,0,.9);f(whoosh(1.4,-5,2200),LST+.85,.24,0,.6)
+for i in range(3):q=LST+2.30+i*.30;lampoff(q,.62);thud(q,.85,-8-i);f(fx('Effects/Footsteps/largethud.ogg',-7-i,None,2200),q,.6,.4*(-1)**i,.7)
+f(whoosh(.75,1,6500),EYT-1.02,.55,0,.3);hb(LST+1.6,EYT-.3,.30,.62,80,150)
+scream(EYT-.01,.20,.62);gasp(EYT+.01,.55,3);thud(EYT,1.25,-9);thud(EYT+.015,.9,-3);smash(EYT,.16);f(whoosh(.4,3,8000),EYT-.03,.40,0,.3);heartS(EYT+.1,BLACK,.55)
+thud(BLACK,1.2,-10);thud(BLACK+.01,.8,-6);boom(BLACK,.5)
+lampoff(BLACK-.42,.75);thud(BLACK-.42,1.0,-10);nothing(BLACK-.40,.3,.5)
