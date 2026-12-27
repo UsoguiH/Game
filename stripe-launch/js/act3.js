@@ -35,12 +35,12 @@ export function sceneCheckout(root) {
   const spin = el('<svg viewBox="0 0 24 24" width="26" height="26" style="position:absolute"><circle cx="12" cy="12" r="9" fill="none" stroke="#ffffff55" stroke-width="2.6"/><path d="M12 3a9 9 0 019 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'), tick = el('<svg viewBox="0 0 24 24" width="28" height="28" style="position:absolute"><path d="M4.500 12.800l5 5L19.500 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/></svg>');
   btn.append(spin, tick); cam.append(btn); const cf = canvas(cam), cx = cf.getContext('2d'); fit(cf, 0, 0, W, H);
   const drag = el(`<div>${chip('#a99fff', '#6a59ff', '#2a2270')}</div>`), hg = el(`<div style="left:-32px;top:-30px;transform-origin:32px 30px">${GRAB(66)}</div>`), hp = el(`<div style="left:-15px;top:-5px;transform-origin:15px 5px">${POINT(68)}</div>`), hand = el('<div style="left:0;top:0"></div>'); hand.append(drag, hg, hp); cam.append(hand);
-  const wash = el('<div style="overflow:hidden"></div>'), wc = canvas(wash); root.append(wash);
+  const wash = el('<div style="overflow:hidden"></div>'), world = el(`<div style="left:0;top:0;width:${W}px;height:${H}px;overflow:hidden"></div>`); wash.append(world); const earn = sceneEarn(world), wc = canvas(wash); root.append(wash);
   const type = (s, f, a, d) => s.slice(0, Math.max(0, Math.floor((f - a) / d)));
   return f => {
     const t = outExpo(ramp(f, -6, 92)), back = Math.sin((f - 60) / 40) * ramp(f, 60, 110), kick = f >= 84 ? Math.exp(-(f - 84) / 7) * Math.sin((f - 84) / 3.2) : 0;
     box.style.transform = `translateZ(${lerp(-240, 0, t) - 26 * kick}px) rotateX(${lerp(56, 0, t) + .9 * back}deg) rotateY(${lerp(-16, 0, t) + 1.2 * back}deg) rotateZ(${lerp(-34, 0, t)}deg)`;
-    const push = 1 + .19 * smooth(ramp(f, 86, 214)) + .035 * (f >= 137 ? 1 - outExpo(ramp(f, 137, 170)) : 0); cam.style.transform = `scale(${push})`;
+    const open = (u => u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2)(ramp(f, 186, 232)), beat = smooth(ramp(f, 135, 141)) * (1 - smooth(ramp(f, 141, 172))), push = 1 + .19 * smooth(ramp(f, 86, 214)) + .03 * beat; cam.style.transform = `scale(${push * (1 + .5 * open)})`;
     grid.style.transform = `translate(${lerp(-70, 0, t)}px,${lerp(46, 0, t)}px) scale(${lerp(1.22, 1, t)})`;
     for (const { e, from, at } of it) { const q = 1 - outExpo(ramp(f, at, at + 38)), on = f >= at; e.style.display = on ? '' : 'none'; if (on) e.style.transform = `translate3d(${from[0] * q}px,${from[1] * q}px,${from[2] * q + .3}px) rotateX(${from[3] * q}deg) rotateY(${from[4] * q}deg)`; }
     num.textContent = type('4242 4242 4242 4242', f, 52, 1.35); exp.textContent = type('08 / 29', f, 76, 1.5); cvc.textContent = type('•••', f, 88, 3);
@@ -52,19 +52,25 @@ export function sceneCheckout(root) {
     const pr = clamp(ramp(f, 106, 110) - ramp(f, 111, 115)); hand.style.transform = `translate(${hx}px,${hy}px)`;
     drag.style.display = hg.style.display = closed ? '' : 'none'; hp.style.display = closed ? 'none' : ''; hg.style.transform = `translate(12px,16px) rotate(${tilt}deg)`; drag.style.transform = `rotate(${tilt * .7}deg)`; hp.style.transform = `rotate(${lerp(10, -10, ramp(f, 84, 104))}deg) scale(${1 - .08 * pr})`;
     /* tile → button → spinner → paid */
-    btn.style.display = f >= 84 && f < 217 ? '' : 'none';
+    btn.style.display = f >= 84 && f < 200 ? '' : 'none';
     if (f >= 84) {
-      const q = outExpo(ramp(f, 84, 102)), pop = f >= 137 ? .07 * (1 - outExpo(ramp(f, 137, 166))) : 0, sc = 1 - .045 * smooth(pr) + pop, w = lerp(62, 392, q) * sc, h = lerp(62, 56, q) * sc, dx = -2.2 * back, paid = f >= 137;
+      const q = outExpo(ramp(f, 84, 102)), pop = .06 * beat, green = outCubic(ramp(f, 135, 144)), sc = 1 - .045 * smooth(pr) + pop, w = lerp(62, 392, q) * sc, h = lerp(62, 56, q) * sc, dx = -2.2 * back, paid = f >= 137;
       rect(btn, bx - w / 2 + dx, by - h / 2, bx + w / 2 + dx, by + h / 2); btn.style.borderRadius = lerp(15, 12, q) + 'px'; const g = Math.max(1 - ramp(f, 84, 112), paid ? 1 - ramp(f, 137, 205) : 0); btn.style.boxShadow = `0 0 ${14 + 30 * g}px ${paid ? '#19c99a' : '#7f70ff'}${g > .02 ? 'cc' : '55'},0 0 ${110 * g}px ${paid ? '#2fdca5' : '#6a59ff'}`;
-      fit(sheen, 0, 0, w, h); paint(sheen, [0, 0, 392, 90], { cx: 190, S: 90, ph: .5, a: 0, k: .8, L: 2.4, soft: .45, streak: .16, blob: .1, t: f / 50, off: [0, .04, -.05, .05, 0, .03, 0], g: .38 - (f - 84) * .004 }, PAL.badge); sheen.style.opacity = paid ? 0 : .8 * ramp(f, 86, 96); btn.style.background = paid ? '#12b98a' : '#533afd';
+      fit(sheen, 0, 0, w, h); paint(sheen, [0, 0, 392, 90], { cx: 190, S: 90, ph: .5, a: 0, k: .8, L: 2.4, soft: .45, streak: .16, blob: .1, t: f / 50, off: [0, .04, -.05, .05, 0, .03, 0], g: .38 - (f - 84) * .004 }, PAL.badge); sheen.style.opacity = .8 * ramp(f, 86, 96) * (1 - green); btn.style.background = green > 0 ? `radial-gradient(circle at 50% 50%,#12b98a ${green * 112 - 12}%,#533afd ${green * 112}%)` : '#533afd';
       lab.mid(w / 2, h / 2 + 7.4).op(f >= 88 && f < 112 ? 1 : 0); const sp = f >= 113 && !paid; spin.style.display = sp ? '' : 'none'; spin.style.left = w / 2 - 13 + 'px'; spin.style.top = h / 2 - 13 + 'px'; spin.style.transform = `rotate(${(f - 113) * 15}deg)`;
       done.at(w / 2 - 10, h / 2 + 8).op(paid ? 1 : 0); tick.style.display = paid ? '' : 'none'; tick.style.left = w / 2 - 46 + 'px'; tick.style.top = h / 2 - 14 + 'px'; tick.firstElementChild.style.strokeDashoffset = 1 - outCubic(ramp(f, 137, 155));
     }
     /* burst */
     cx.setTransform(SC, 0, 0, SC, 0, 0); cx.clearRect(0, 0, W, H);
-    for (const [a, k, n, c0] of [[84, 0, 22, ['#a99fff', '#7f70ff', '#533afd', '#ffb8e0']], [137, 40, 60, ['#2fdca5', '#533afd', '#ff9c3f', '#ff7fc4', '#a99fff']]]) { const v = f - a, D = k ? 72 : 34; if (v < 0 || v > D) continue; for (let i = 0; i < n; i++) { const an = i / n * 6.283 + hash(i + k) * .4, sp = 90 + 330 * hash(i + k + 9), d = outExpo(v / D) * sp, x = bx + Math.cos(an) * (150 * (k ? 1 : .3) + d), y = by + Math.sin(an) * (22 + d * .8) + (k ? .035 : .09) * v * v, s = (1 - v / D) * (5 + 6 * hash(i + k + 3)); cx.save(); cx.translate(x, y); cx.rotate(an + v * .12 * (i % 2 ? 1 : -1)); cx.fillStyle = c0[i % c0.length]; cx.beginPath(); cx.roundRect(-s, -s * .45, s * 2, s * .9, s * .3); cx.fill(); cx.restore(); } }
-    /* the paid button swallows the screen */
-    const g = ramp(f, 193, 217); const fill = outCubic(ramp(f, 179, 197)); wash.style.display = fill > 0 ? '' : 'none'; if (fill > 0) { const q = g ** 2.6, w = lerp(392 * push, W + 60, q) * fill, h = lerp(56 * push, 760, q), x = lerp(bx, 578, q), y = lerp(by, 325, q); rect(wash, x - w / 2, y - h / 2, x + w / 2, y + h / 2); wash.style.borderRadius = '14px'; fit(wc, 0, 0, w, h, .7); paint(wc, [x - w / 2, y - h / 2, x + w / 2, y + h / 2], { cx: 578, S: 260, ph: .5, a: .4, b: .3, k: .45, L: 7, soft: .02, streak: .1, t: f / 40, g: .30 - (f - 189) * .013 }); }
+    for (const [a, k, n, c0] of [[84, 0, 22, ['#a99fff', '#7f70ff', '#533afd', '#ffb8e0']], [137, 40, 60, ['#2fdca5', '#533afd', '#ff9c3f', '#ff7fc4', '#a99fff']]]) { const v = f - a, D = k ? 72 : 34; if (v < 0 || v > D) continue; for (let i = 0; i < n; i++) { const an = i / n * 6.283 + hash(i + k) * .4, sp = 90 + 330 * hash(i + k + 9), d = outExpo(v / D) * sp, x = bx + Math.cos(an) * (150 * (k ? 1 : .3) + d), y = by + Math.sin(an) * (22 + d * .8) + (k ? .035 : .09) * v * v, s = (1 - v / D) * (5 + 6 * hash(i + k + 3)) * (k ? outCubic(ramp(v, 0, 5)) : 1); cx.save(); cx.translate(x, y); cx.rotate(an + v * .12 * (i % 2 ? 1 : -1)); cx.fillStyle = c0[i % c0.length]; cx.beginPath(); cx.roundRect(-s, -s * .45, s * 2, s * .9, s * .3); cx.fill(); cx.restore(); } }
+    /* the paid button is a window: it opens until the chart behind it is the whole picture, so there is no cut */
+    const fill = outCubic(ramp(f, 177, 195)); wash.style.display = fill > 0 ? '' : 'none';
+    if (fill > 0) {
+      const w = lerp(392 * push, W, open) * fill, h = lerp(56 * push, H, open), x = lerp(bx, W / 2, open), y = lerp(by, H / 2, open), z = lerp(.47, 1, open), veil = 1 - smooth(ramp(f, 189, 203));
+      rect(wash, x - w / 2, y - h / 2, x + w / 2, y + h / 2); wash.style.borderRadius = lerp(14, 0, open ** 2) + 'px'; wash.style.boxShadow = `0 0 ${70 * Math.sin(Math.PI * open)}px rgba(106,89,255,.75)`;
+      earn(f); world.style.transform = `translate(${w / 2 - W / 2}px,${h / 2 - H / 2}px) scale(${z})`;
+      wc.style.display = veil > 0 ? '' : 'none'; if (veil > 0) { fit(wc, 0, 0, w, h, .7); wc.style.opacity = veil; paint(wc, [x - w / 2, y - h / 2, x + w / 2, y + h / 2], { cx: 578, S: 260, ph: .5, a: .4, b: .3, k: .45, L: 7, soft: .02, streak: .1, t: f / 40, g: .30 - (f - 177) * .002 }); }
+    }
   };
 }
 
