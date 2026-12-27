@@ -2,7 +2,7 @@ import { el } from './util.js';
 import { sceneOpen, scenePeople, sceneList, sceneClock, sceneRing } from './act1.js';
 import { scenePanel, sceneEditor, sceneClaims, sceneCTA, sceneEnd } from './act2.js';
 export const FRAMES = 1222, FPS = 60;
-const CUTS = [[1, sceneOpen], [165, scenePeople], [223.5, sceneList], [307.5, sceneClock], [403.5, sceneRing], [523.5, scenePanel], [768.5, sceneEditor], [855.5, sceneClaims], [1005.5, sceneCTA], [1075.5, sceneEnd]];
+const CUTS = [[1, sceneOpen], [163, scenePeople], [223, sceneList], [307, sceneClock], [403, sceneRing], [523, scenePanel], [767, sceneEditor], [855, sceneClaims], [1005, sceneCTA], [1075, sceneEnd]];
 const view = document.getElementById('view'), stage = document.getElementById('stage');
 let scenes;
 async function boot() {

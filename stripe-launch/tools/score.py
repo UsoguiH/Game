@@ -94,25 +94,25 @@ mus *= duck; bass *= np.sqrt(duck)
 
 # ---- sound design, frame-locked
 add(fx, boom(1.4), fr(16), .30); add(fx, whoosh(.45, .8), .02, .16)
-for f in (20, 27, 36, 44): add(fx, tick(2300 + 12 * f), fr(f), .20)                        # opening words
-for i, f in enumerate((62, 74, 84, 94, 104, 114, 124, 134)): add(fx, pop(300 + 40 * i, 700 + 70 * i), fr(f), .10, (-.5, .4)[i % 2])
-for f, d in ((165, .5), (223.5, .45), (307.5, .4), (351.5, .5), (403.5, .55), (523.5, .6), (768.5, .5), (855.5, .55), (1005.5, .6), (1053, .45), (1075.5, .4)): add(fx, whoosh(d, .72), fr(f) - d * .72, .27)
-for i, f in enumerate((166, 172, 178, 184)): add(fx, tick(2000 + 220 * i), fr(f), .17, -.6 + .4 * i)
-for i, f in enumerate((226, 234, 242, 250)): add(fx, pop(520 + 60 * i, 1100 + 90 * i), fr(f), .11, (-.4, .4)[i % 2])
+for f in (45, 49, 53, 57, 61): add(fx, tick(2000 + 12 * f), fr(f), .20)                        # opening words
+for i, f in enumerate((45, 49, 53, 57, 61, 97, 101, 105, 109, 115)): add(fx, pop(300 + 34 * i, 700 + 60 * i), fr(f), .085, (-.5, .4)[i % 2])
+for f, d in ((163, .5), (223, .45), (307, .4), (351, .5), (403, .55), (523, .6), (767, .5), (855, .55), (1005, .6), (1055, .45), (1075, .4)): add(fx, whoosh(d, .72), fr(f) - d * .72, .27)
+for i, f in enumerate((163, 351, 353, 355)): add(fx, tick(2000 + 220 * i), fr(f), .17, -.3 + .2 * i)
+for i, f in enumerate((223, 227, 231, 235)): add(fx, pop(520 + 60 * i, 1100 + 90 * i), fr(f), .11, (-.4, .4)[i % 2])
 for k in range(12): add(fx, tick(3200 if k % 2 else 2700, .022), fr(309) + k * .1105, .13)    # clock
 add(fx, whoosh(1.9, .5, 180, 2600), fr(404), .13)                                         # ring turning
 add(fx, pop(260, 620), fr(566), .16)                                                     # bar expands
 for f in (596, 599, 602, 605, 608, 611, 612, 614.5, 617.5, 620.5, 623.5, 626.5): add(fx, keyc(), fr(f), .34, rng.uniform(-.2, .2))
-add(fx, click(), fr(640), .36); add(fx, whoosh(.5, .4, 900, 9000), fr(640), .10); add(fx, pluck(89, .6), fr(652), .10)
-add(fx, pop(), fr(682), .13, -.3); add(fx, pop(500, 1200), fr(688), .11, .3); add(fx, click(), fr(705), .36)
-add(fx, whoosh(.45, .5, 500, 5000), fr(745), .14, -.4); add(fx, pop(300, 520), fr(788), .26); add(fx, boom(.5), fr(788), .18)
-for i, f in enumerate((803, 808, 808, 814, 819)): add(fx, pluck((72, 75, 79, 80, 84)[i], .5), fr(f), .15, -.3 + .15 * i)
-for f in (854, 858, 861, 864, 873, 876, 880): add(fx, tick(2400), fr(f), .13)
-for f in (880, 910, 940, 960): add(fx, tick(1500, .04), fr(f), .10)
-add(fx, whoosh(1.0, .92, 200, 9000), fr(1005.5) - .92, .24)                               # riser
-add(fx, boom(2.), fr(1006), .40); add(fx, pop(340, 800), fr(1006), .20)
-add(fx, pop(380, 760), fr(1077), .20); add(fx, pluck(84, .9), fr(1077), .13)
-for i, f in enumerate((1102.5, 1114.5, 1120.5)): add(fx, pluck((75, 79, 84)[i], 1.1), fr(f), .15, -.2 + .2 * i)
+add(fx, click(), fr(640), .36); add(fx, whoosh(.5, .4, 900, 9000), fr(640), .10); add(fx, pluck(89, .6), fr(652), .10); add(fx, whoosh(.4, .3, 700, 7000), fr(666), .12)
+add(fx, pop(), fr(681), .13, -.3); add(fx, pop(500, 1200), fr(687), .11, .3); add(fx, click(), fr(705), .36)
+add(fx, whoosh(.45, .5, 500, 5000), fr(745), .14, -.4); add(fx, pop(300, 520), fr(787), .26); add(fx, boom(.5), fr(787), .18)
+for i, f in enumerate((801, 807, 807, 813, 817)): add(fx, pluck((72, 75, 79, 80, 84)[i], .5), fr(f), .15, -.3 + .15 * i)
+for f in (855, 857, 859, 861, 871, 875, 881): add(fx, tick(2400), fr(f), .13)
+for f in (879, 909, 935, 959): add(fx, tick(1500, .04), fr(f), .10)
+add(fx, whoosh(1.0, .92, 200, 9000), fr(1005) - .92, .24)                               # riser
+add(fx, boom(2.), fr(1005), .40); add(fx, pop(340, 800), fr(1005), .20)
+add(fx, pop(380, 760), fr(1075), .20); add(fx, pluck(84, .9), fr(1075), .13)
+for i, f in enumerate((1103, 1115, 1119)): add(fx, pluck((75, 79, 84)[i], 1.1), fr(f), .15, -.2 + .2 * i)
 add(fx, whoosh(1.1, .75, 250, 6000), 18.35, .13)
 
 # ---- shared stereo reverb, mix, gentle limiting

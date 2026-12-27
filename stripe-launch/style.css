@@ -4,7 +4,7 @@
 :root{--bg:#f5f3ff;--ink:#1b1830}
 *{box-sizing:content-box}html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #view{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:var(--bg);transform-origin:0 0}
-#stage{position:absolute;left:0;top:0;width:1156px;height:650.25px;transform:scale(1.660899654);transform-origin:0 0;font-family:Host;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1156px;height:650.25px;/* laid out at 4x and drawn at a quarter: boxes land on quarter pixels, so slow moves glide */zoom:6.643598616;transform:scale(.25);transform-origin:0 0;font-family:Host;color:var(--ink);-webkit-font-smoothing:antialiased}
 #stage div,#stage canvas,#stage span.a{position:absolute}#stage canvas{display:block}
 .scene{inset:0;overflow:hidden;display:none}
 .t{white-space:nowrap;line-height:1;transform-origin:0 0}

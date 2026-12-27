@@ -18,6 +18,7 @@ frame from a reference film; copy, brand, colour, imagery and sound are new. The
 | `js/act2.js` | search panel, editor, claims, call to action, sign-off |
 | `js/gradient.js` | the folded-light gradient shader and its palettes (`PAL`) |
 | `js/tiles.js` | the collage tiles |
+| `js/motion.js` | the movement curves: every element's position on each reference film frame, smoothed |
 | `js/main.js` | scene cuts (frame numbers) and the player |
 | `tools/score.py` | the original score and sound effects, fully synthesised |
 
