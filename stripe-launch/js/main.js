@@ -3,10 +3,10 @@ import { sceneHook } from './act0.js';
 import { sceneOpen, scenePeople, sceneList, sceneClock, sceneRing } from './act1.js';
 import { scenePanel, sceneClaims, sceneCTA, sceneEnd } from './act2.js';
 import { sceneCheckout, sceneEarn } from './act3.js';
-export const FRAMES = 1752, FPS = 60;
+export const FRAMES = 1964, FPS = 60;
 // [first frame, scene, frames to subtract to get the scene's own clock]
-const A = 318, C = A + 212, CUTS = [[1, sceneHook, 0], [A + 1, sceneOpen, A], [A + 163, scenePeople, A], [A + 223, sceneList, A], [A + 307, sceneClock, A], [A + 403, sceneRing, A], [A + 523, scenePanel, A],
-  [A + 767, sceneCheckout, A + 766], [A + 928, sceneEarn, A + 766], [C + 855, sceneClaims, C], [C + 1005, sceneCTA, C], [C + 1075, sceneEnd, C]];
+const A = 318, C = A + 424, CUTS = [[1, sceneHook, 0], [A + 1, sceneOpen, A], [A + 163, scenePeople, A], [A + 223, sceneList, A], [A + 307, sceneClock, A], [A + 403, sceneRing, A], [A + 523, scenePanel, A],
+  [A + 767, sceneCheckout, A + 766], [A + 983, sceneEarn, A + 766], [C + 855, sceneClaims, C], [C + 1005, sceneCTA, C], [C + 1075, sceneEnd, C]];
 const view = document.getElementById('view'), stage = document.getElementById('stage');
 let scenes;
 async function boot() {

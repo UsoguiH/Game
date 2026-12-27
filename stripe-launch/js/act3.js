@@ -1,4 +1,4 @@
-// The Pay tile lands in a checkout that builds itself, gets paid, and the first sale becomes the first million (300 frames)
+// The Pay tile lands in a checkout that builds itself, gets paid, and the first sale becomes the first million (513 frames)
 import { el, css, key, ramp, clamp, lerp, smooth, outCubic, rect } from './util.js';
 import { paint, PAL } from './gradient.js';
 import { Txt, canvas, fit, SC } from './kit.js';
@@ -40,31 +40,31 @@ export function sceneCheckout(root) {
   return f => {
     const t = outExpo(ramp(f, -6, 92)), back = Math.sin((f - 60) / 40) * ramp(f, 60, 110), kick = f >= 84 ? Math.exp(-(f - 84) / 7) * Math.sin((f - 84) / 3.2) : 0;
     box.style.transform = `translateZ(${lerp(-240, 0, t) - 26 * kick}px) rotateX(${lerp(56, 0, t) + .9 * back}deg) rotateY(${lerp(-16, 0, t) + 1.2 * back}deg) rotateZ(${lerp(-34, 0, t)}deg)`;
-    const push = 1 + .19 * smooth(ramp(f, 86, 158)) + .035 * (f >= 137 ? 1 - outExpo(ramp(f, 137, 158)) : 0); cam.style.transform = `scale(${push})`;
+    const push = 1 + .19 * smooth(ramp(f, 86, 214)) + .035 * (f >= 137 ? 1 - outExpo(ramp(f, 137, 170)) : 0); cam.style.transform = `scale(${push})`;
     grid.style.transform = `translate(${lerp(-70, 0, t)}px,${lerp(46, 0, t)}px) scale(${lerp(1.22, 1, t)})`;
     for (const { e, from, at } of it) { const q = 1 - outExpo(ramp(f, at, at + 38)), on = f >= at; e.style.display = on ? '' : 'none'; if (on) e.style.transform = `translate3d(${from[0] * q}px,${from[1] * q}px,${from[2] * q + .3}px) rotateX(${from[3] * q}deg) rotateY(${from[4] * q}deg)`; }
     num.textContent = type('4242 4242 4242 4242', f, 52, 1.35); exp.textContent = type('08 / 29', f, 76, 1.5); cvc.textContent = type('•••', f, 88, 3);
     slot.style.display = f < 85 ? '' : 'none'; slot.style.borderColor = f > 66 ? '#533afd' : '#b3a8ff';
     /* hand: carries the tile in from the right, lets go, taps */
-    const bx = 148 + 432 + 196, by = 92 + 382 + 28, closed = f < 84; hand.style.display = f < 156 && f >= 30 ? '' : 'none';
+    const bx = 148 + 432 + 196, by = 92 + 382 + 28, closed = f < 84; hand.style.display = f < 190 && f >= 30 ? '' : 'none';
     const u = 1 - (1 - ramp(f, 30, 83)) ** 3, tilt = lerp(-26, 0, u) - 7 * Math.sin(u * Math.PI);
-    const hx = closed ? lerp(1290, bx, u) : key(f, [[84, bx + 12], [98, bx + 92], [110, bx + 88], [128, bx + 96], [140, bx + 150], [156, bx + 470]]), hy = closed ? lerp(300, by, u) - 90 * Math.sin(u * Math.PI) * (1 - u) : key(f, [[84, by + 8], [98, by + 30], [108, by + 12], [111, by + 10], [116, by + 16], [128, by + 26], [140, by + 60], [156, by + 260]]);
+    const hx = closed ? lerp(1290, bx, u) : key(f, [[84, bx + 12], [98, bx + 92], [110, bx + 88], [134, bx + 96], [154, bx + 130], [190, bx + 520]]), hy = closed ? lerp(300, by, u) - 90 * Math.sin(u * Math.PI) * (1 - u) : key(f, [[84, by + 8], [98, by + 30], [108, by + 12], [111, by + 10], [116, by + 16], [134, by + 26], [154, by + 48], [190, by + 280]]);
     const pr = clamp(ramp(f, 106, 110) - ramp(f, 111, 115)); hand.style.transform = `translate(${hx}px,${hy}px)`;
     drag.style.display = hg.style.display = closed ? '' : 'none'; hp.style.display = closed ? 'none' : ''; hg.style.transform = `translate(12px,16px) rotate(${tilt}deg)`; drag.style.transform = `rotate(${tilt * .7}deg)`; hp.style.transform = `rotate(${lerp(10, -10, ramp(f, 84, 104))}deg) scale(${1 - .08 * pr})`;
     /* tile → button → spinner → paid */
-    btn.style.display = f >= 84 && f < 163 ? '' : 'none';
+    btn.style.display = f >= 84 && f < 217 ? '' : 'none';
     if (f >= 84) {
-      const q = outExpo(ramp(f, 84, 102)), pop = f >= 137 ? .07 * (1 - outExpo(ramp(f, 137, 156))) : 0, sc = 1 - .045 * smooth(pr) + pop, w = lerp(62, 392, q) * sc, h = lerp(62, 56, q) * sc, dx = -2.2 * back, paid = f >= 137;
-      rect(btn, bx - w / 2 + dx, by - h / 2, bx + w / 2 + dx, by + h / 2); btn.style.borderRadius = lerp(15, 12, q) + 'px'; const g = Math.max(1 - ramp(f, 84, 112), paid ? 1 - ramp(f, 137, 165) : 0); btn.style.boxShadow = `0 0 ${14 + 30 * g}px ${paid ? '#19c99a' : '#7f70ff'}${g > .02 ? 'cc' : '55'},0 0 ${110 * g}px ${paid ? '#2fdca5' : '#6a59ff'}`;
+      const q = outExpo(ramp(f, 84, 102)), pop = f >= 137 ? .07 * (1 - outExpo(ramp(f, 137, 166))) : 0, sc = 1 - .045 * smooth(pr) + pop, w = lerp(62, 392, q) * sc, h = lerp(62, 56, q) * sc, dx = -2.2 * back, paid = f >= 137;
+      rect(btn, bx - w / 2 + dx, by - h / 2, bx + w / 2 + dx, by + h / 2); btn.style.borderRadius = lerp(15, 12, q) + 'px'; const g = Math.max(1 - ramp(f, 84, 112), paid ? 1 - ramp(f, 137, 205) : 0); btn.style.boxShadow = `0 0 ${14 + 30 * g}px ${paid ? '#19c99a' : '#7f70ff'}${g > .02 ? 'cc' : '55'},0 0 ${110 * g}px ${paid ? '#2fdca5' : '#6a59ff'}`;
       fit(sheen, 0, 0, w, h); paint(sheen, [0, 0, 392, 90], { cx: 190, S: 90, ph: .5, a: 0, k: .8, L: 2.4, soft: .45, streak: .16, blob: .1, t: f / 50, off: [0, .04, -.05, .05, 0, .03, 0], g: .38 - (f - 84) * .004 }, PAL.badge); sheen.style.opacity = paid ? 0 : .8 * ramp(f, 86, 96); btn.style.background = paid ? '#12b98a' : '#533afd';
       lab.mid(w / 2, h / 2 + 7.4).op(f >= 88 && f < 112 ? 1 : 0); const sp = f >= 113 && !paid; spin.style.display = sp ? '' : 'none'; spin.style.left = w / 2 - 13 + 'px'; spin.style.top = h / 2 - 13 + 'px'; spin.style.transform = `rotate(${(f - 113) * 15}deg)`;
-      done.at(w / 2 - 10, h / 2 + 8).op(paid ? 1 : 0); tick.style.display = paid ? '' : 'none'; tick.style.left = w / 2 - 46 + 'px'; tick.style.top = h / 2 - 14 + 'px'; tick.firstElementChild.style.strokeDashoffset = 1 - outCubic(ramp(f, 137, 147));
+      done.at(w / 2 - 10, h / 2 + 8).op(paid ? 1 : 0); tick.style.display = paid ? '' : 'none'; tick.style.left = w / 2 - 46 + 'px'; tick.style.top = h / 2 - 14 + 'px'; tick.firstElementChild.style.strokeDashoffset = 1 - outCubic(ramp(f, 137, 155));
     }
     /* burst */
     cx.setTransform(SC, 0, 0, SC, 0, 0); cx.clearRect(0, 0, W, H);
-    for (const [a, k, n, c0] of [[84, 0, 22, ['#a99fff', '#7f70ff', '#533afd', '#ffb8e0']], [137, 40, 60, ['#2fdca5', '#533afd', '#ff9c3f', '#ff7fc4', '#a99fff']]]) { const v = f - a; if (v < 0 || v > 34) continue; for (let i = 0; i < n; i++) { const an = i / n * 6.283 + hash(i + k) * .4, sp = 90 + 330 * hash(i + k + 9), d = outExpo(v / 34) * sp, x = bx + Math.cos(an) * (150 * (k ? 1 : .3) + d), y = by + Math.sin(an) * (22 + d * .8) + .09 * v * v, s = (1 - v / 34) * (5 + 6 * hash(i + k + 3)); cx.save(); cx.translate(x, y); cx.rotate(an + v * .12 * (i % 2 ? 1 : -1)); cx.fillStyle = c0[i % c0.length]; cx.beginPath(); cx.roundRect(-s, -s * .45, s * 2, s * .9, s * .3); cx.fill(); cx.restore(); } }
+    for (const [a, k, n, c0] of [[84, 0, 22, ['#a99fff', '#7f70ff', '#533afd', '#ffb8e0']], [137, 40, 60, ['#2fdca5', '#533afd', '#ff9c3f', '#ff7fc4', '#a99fff']]]) { const v = f - a, D = k ? 72 : 34; if (v < 0 || v > D) continue; for (let i = 0; i < n; i++) { const an = i / n * 6.283 + hash(i + k) * .4, sp = 90 + 330 * hash(i + k + 9), d = outExpo(v / D) * sp, x = bx + Math.cos(an) * (150 * (k ? 1 : .3) + d), y = by + Math.sin(an) * (22 + d * .8) + (k ? .035 : .09) * v * v, s = (1 - v / D) * (5 + 6 * hash(i + k + 3)); cx.save(); cx.translate(x, y); cx.rotate(an + v * .12 * (i % 2 ? 1 : -1)); cx.fillStyle = c0[i % c0.length]; cx.beginPath(); cx.roundRect(-s, -s * .45, s * 2, s * .9, s * .3); cx.fill(); cx.restore(); } }
     /* the paid button swallows the screen */
-    const g = ramp(f, 151, 163); wash.style.display = g > 0 ? '' : 'none'; if (g > 0) { const q = g ** 2.6, w = lerp(392 * push, W + 60, q), h = lerp(56 * push, 760, q), x = lerp(bx, 578, q), y = lerp(by, 325, q); rect(wash, x - w / 2, y - h / 2, x + w / 2, y + h / 2); wash.style.borderRadius = '14px'; fit(wc, 0, 0, w, h, .7); paint(wc, [x - w / 2, y - h / 2, x + w / 2, y + h / 2], { cx: 578, S: 260, ph: .5, a: .4, b: .3, k: .45, L: 7, soft: .02, streak: .1, t: f / 40, g: .30 - (f - 147) * .022 }); }
+    const g = ramp(f, 193, 217); const fill = outCubic(ramp(f, 179, 197)); wash.style.display = fill > 0 ? '' : 'none'; if (fill > 0) { const q = g ** 2.6, w = lerp(392 * push, W + 60, q) * fill, h = lerp(56 * push, 760, q), x = lerp(bx, 578, q), y = lerp(by, 325, q); rect(wash, x - w / 2, y - h / 2, x + w / 2, y + h / 2); wash.style.borderRadius = '14px'; fit(wc, 0, 0, w, h, .7); paint(wc, [x - w / 2, y - h / 2, x + w / 2, y + h / 2], { cx: 578, S: 260, ph: .5, a: .4, b: .3, k: .45, L: 7, soft: .02, streak: .1, t: f / 40, g: .30 - (f - 189) * .013 }); }
   };
 }
 
@@ -75,27 +75,32 @@ export function sceneEarn(root) {
   const img = Object.fromEntries(['headphones', 'coffee', 'ceramic', 'lamp', 'plant', 'watch', 'store', 'grocery'].map(n => { const i = new Image(); i.src = `assets/img/${n}.jpg`; return [n, i]; }));
   const money = new Txt(root, '$249', { size: 114, ls: -.035, weight: 500, color: '#fff' }), A = ['First', 'sale.'].map(s => new Txt(root, s, { size: 58, ls: -.055, color: '#b8aeff' })), Bm = ['First', 'million.'].map(s => new Txt(root, s, { size: 58, ls: -.055, color: '#fff' }));
   const WX = 5200, WY = 3000, yv = x => { const e = 3.6; return (Math.exp(e * x) - 1) / (Math.exp(e) - 1) + .012 * Math.sin(x * 34) * (.4 + x) + .008 * Math.sin(x * 71 + 1) * (.3 + x); };
-  const EV = [[.075, 'headphones', 'Studio headphones', '+$249.00'], [.15, 'coffee', 'Coffee, Dublin', '+€4.50'], [.215, 'ceramic', 'Clay set, Kyoto', '+¥9,800'], [.285, null, 'New subscriber', '+$29/mo'], [.35, 'lamp', 'Desk lamp, Berlin', '+€129.00'], [.41, 'plant', 'Aloe, São Paulo', '+R$84'], [.47, null, 'Invoice paid', '+$12,400'], [.53, 'watch', 'Smart watch, Riyadh', '+SAR 799'], [.59, null, 'Payout sent', '$48,210'], [.65, 'store', 'In-store, London', '+£310'], [.71, null, 'New subscriber', '+$99/mo'], [.77, 'grocery', 'Groceries, Lagos', '+₦18,200'], [.83, null, 'Invoice paid', '+$36,000'], [.89, 'headphones', 'Studio headphones', '+$249.00']];
+  const EV = [[.075, 'headphones', 'Studio headphones', '+$249.00'], [.15, 'coffee', 'Coffee, Dublin', '+€4.50'], [.215, 'ceramic', 'Clay set, Kyoto', '+¥9,800'], [.285, null, 'New subscriber', '+$29/mo'], [.35, 'lamp', 'Desk lamp, Berlin', '+€129.00'], [.41, 'plant', 'Aloe, São Paulo', '+R$84'], [.47, null, 'Invoice paid', '+$12,400'], [.53, 'watch', 'Smart watch, Riyadh', '+SAR 799'], [.59, null, 'Payout sent', '$48,210'], [.65, 'store', 'In-store, London', '+£310'], [.71, null, 'New subscriber', '+$99/mo'], [.77, 'grocery', 'Groceries, Lagos', '+₦18,200'], [.805, null, 'Invoice paid', '+$36,000'], [.89, 'headphones', 'Studio headphones', '+$249.00']];
+  const Bk = ['First', 'ten', 'thousand.'].map(s => new Txt(root, s, { size: 58, ls: -.055, color: '#d6cfff' }));
+  // how far along the line is: flows, gathers speed into the million (429), then glides
+  const HIT = 429, OUT = 487, END = 513, head = f => f < HIT ? .035 + .22 * outCubic(ramp(f, 208, 325)) + .505 * ramp(f, 208, HIT) ** 1.9 : .76 + .085 * outCubic(ramp(f, HIT, END)) + .05 * ramp(f, OUT, END) ** 2.4;
+  const born = EV.map(([x]) => { let q = 208; while (q < END && head(q) < x) q += .25; return q; });
   return f => {
     c.setTransform(SC, 0, 0, SC, 0, 0); const bg = c.createRadialGradient(820, 260, 40, 700, 330, 900); bg.addColorStop(0, '#2a1896'); bg.addColorStop(.5, '#120851'); bg.addColorStop(1, '#080322'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
     // the head of the line drives everything; the camera backs off as the numbers grow
-    const u = ramp(f, 158, 300), h = .035 + .30 * outCubic(ramp(f, 158, 226)) + .565 * u ** 2.1, zm = lerp(1.05, .30, smooth(ramp(f, 172, 300)) ** .9) , sx = lerp(520, 905, smooth(ramp(f, 160, 262))), sy = lerp(400, 168, smooth(ramp(f, 176, 290))) - 330 * ramp(f, 284, 300) ** 2.4;
+    const h = head(f), zm = lerp(1.05, .36, smooth(ramp(f, 226, 450)) ** .9) - .03 * ramp(f, 400, END), sx = lerp(520, 905, smooth(ramp(f, 212, 400))), sy = lerp(400, 176, smooth(ramp(f, 232, 440))) - 330 * ramp(f, OUT, END) ** 2.6;
     const hx = h * WX, hy = yv(h) * WY, X = x => sx + (x * WX - hx) * zm, Y = x => sy - (yv(x) * WY - hy) * zm, x0 = Math.max(0, h - (sx + 60) / (WX * zm)), N = 220;
     const gs = 260 * zm, k0 = Math.floor((hx - sx / zm) / 260); c.lineWidth = 1; for (let i = 0; i < W / gs + 2; i++) { const x = sx + ((k0 + i) * 260 - hx) * zm; c.fillStyle = `rgba(150,135,255,${.10 * clamp(gs / 90)})`; c.fillRect(x, 0, 1, H); } const j0 = Math.floor((hy + (sy - H) / zm) / 260); for (let j = 0; j < H / gs + 2; j++) c.fillRect(0, sy - ((j0 + j) * 260 - hy) * zm, W, 1);
     const path = new Path2D(); for (let i = 0; i <= N; i++) { const x = lerp(x0, h, i / N); path[i ? 'lineTo' : 'moveTo'](X(x), Y(x)); }
     const area = new Path2D(path); area.lineTo(sx, H + 20); area.lineTo(X(x0), H + 20); area.closePath(); let g = c.createLinearGradient(0, sy - 20, 0, H); g.addColorStop(0, 'rgba(140,110,255,.50)'); g.addColorStop(1, 'rgba(83,58,253,.02)'); c.fillStyle = g; c.fill(area);
     g = c.createLinearGradient(X(x0), 0, sx, 0); [[0, '#533afd'], [.45, '#8f7bff'], [.72, '#ff7fc4'], [.92, '#ffab6b'], [1, '#fff1e2']].forEach(([a, b]) => g.addColorStop(a, b)); c.strokeStyle = g; c.lineJoin = c.lineCap = 'round'; for (const [w, o] of [[34, .10], [17, .20], [6.5, 1]]) { c.globalAlpha = o; c.lineWidth = w; c.stroke(path); } c.globalAlpha = 1;
     const r = 58 + 5 * Math.sin(f / 4); g = c.createRadialGradient(sx, sy, 0, sx, sy, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.14, 'rgba(255,236,220,.95)'); g.addColorStop(.3, 'rgba(255,170,150,.42)'); g.addColorStop(1, 'rgba(255,127,196,0)'); c.fillStyle = g; c.fillRect(sx - r, sy - r, r * 2, r * 2);
-    for (const d of [0, 6]) { const q = ramp(f, 243 + d, 275 + d); if (q > 0 && q < 1) { c.strokeStyle = `rgba(255,214,190,${(1 - q) * .9})`; c.lineWidth = 16 * (1 - q); c.beginPath(); c.arc(sx, sy, 900 * outExpo(q), 0, 7); c.stroke(); } }
+    if (f >= HIT) { const q = Math.exp(-(f - HIT) / 11); c.fillStyle = `rgba(150,120,255,${.42 * q})`; c.fillRect(0, 0, W, H); }
+    for (const d of [0, 7, 14]) { const q = ramp(f, HIT + d, HIT + 46 + d); if (q > 0 && q < 1) { c.strokeStyle = `rgba(255,214,190,${(1 - q) * .9})`; c.lineWidth = 16 * (1 - q); c.beginPath(); c.arc(sx, sy, 900 * outExpo(q), 0, 7); c.stroke(); } }
     // each payment pops as the line passes it
-    EV.forEach(([x, im, a, b], i) => { if (h < x) return; let lo = 158; while (.035 + .30 * outCubic(ramp(lo, 158, 226)) + .565 * ramp(lo, 158, 300) ** 2.1 < x) lo += .5; const e = outExpo(ramp(f, lo, lo + 13)), px = X(x), py = Y(x), S = lerp(1.12, .72, smooth(ramp(f, 172, 292))); if (px < -260 || e <= .01) return;
+    EV.forEach(([x, im, a, b], i) => { if (h < x) return; const e = outExpo(ramp(f, born[i], born[i] + 24)), px = X(x), py = Y(x), S = lerp(1.12, .72, smooth(ramp(f, 226, 450))); if (px < -260 || e <= .01) return;
       const w = 226, hh = 58, up = i % 2 ? 1 : -1, oy = up < 0 ? -30 : 30; c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, 6 * e * S, 0, 7); c.fill(); c.save(); c.translate(px, py + oy * S); c.scale(e * S, e * S); if (up < 0) c.translate(-w * .82, -hh); else c.translate(-w * .12, 0);
       c.shadowColor = 'rgba(5,0,40,.5)'; c.shadowBlur = 26; c.shadowOffsetY = 12; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(0, 0, w, hh, 15); c.fill(); c.shadowColor = 'transparent';
       c.save(); c.beginPath(); c.roundRect(9, 9, 40, 40, 9); c.clip(); if (im) { const I = img[im], q = Math.min(I.width, I.height), ox = im === 'headphones' ? I.width - q : (I.width - q) / 2; c.drawImage(I, ox, (I.height - q) / 2, q, q, 9, 9, 40, 40); } else { c.fillStyle = '#533afd'; c.fillRect(9, 9, 40, 40); c.strokeStyle = '#fff'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(20, 30); c.lineTo(27, 37); c.lineTo(39, 22); c.stroke(); } c.restore();
       c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = '#7a758f'; c.font = '500 13px Inter'; c.fillText(a, 59, 25); c.fillStyle = '#17142a'; c.font = '600 17px Inter'; c.fillText(b, 59, 45); c.restore(); });
     // the total
-    const v = f < 172 ? 249 : f < 243 ? 249 * (1e6 / 249) ** (ramp(f, 172, 243) ** .92) : 1e6 * (1 + 2.4 * ramp(f, 250, 300) ** 2), n = f >= 243 && f < 250 ? 1e6 : Math.round(v); money.e.textContent = '$' + n.toLocaleString('en-US'); const z = 1 + .10 * (1 - outExpo(ramp(f, 243, 262))) * (f >= 243 ? 1 : 0), lead = -160 * ramp(f, 286, 300) ** 2.2;
+    const n = f < HIT ? Math.round(249 * (1e6 / 249) ** (ramp(f, 240, HIT) ** .92)) : 1e6; money.e.textContent = '$' + n.toLocaleString('en-US'); const z = 1 + .10 * (1 - outExpo(ramp(f, HIT, HIT + 34))) * (f >= HIT ? 1 : 0), lead = -170 * ramp(f, OUT, END) ** 2.4;
     money.at(62 + lead, 150, z); money.e.style.fontVariantNumeric = 'tabular-nums';
-    const row = (L, on, off) => { let q = 66 + lead; L.forEach((t, i) => { t.op(f >= on + i * 5 && f < off ? 1 : 0); t.at(q, 214); q += t.w + 14; }); }; row(A, 163, 216); row(Bm, 216, 400);
+    const row = (L, on, off) => { let q = 66 + lead; L.forEach((t, i) => { t.op(f >= on + i * 5 && f < off ? 1 : 0); t.at(q, 214); q += t.w + 14; }); }; row(A, 218, 323); row(Bk, 323, HIT); row(Bm, HIT, 999);
   };
 }
