@@ -134,3 +134,17 @@ def hb(a,z,g0,g1,bpm0=72,bpm1=84):# her heart. louder and faster with every pict
 def nothing(t,d=.5,g=.5):thud(t,g,-10);f(whoosh(.5,-8,900),t-.05,g*.35,0,.3)
 def drop(t,g=.12,s=0,p=0):x=T(.14);f(nz(np.sin(TA*np.cumsum((760+1500*x/.14)*2**(s/12))/SR)*np.exp(-x*26)),t,g,p,.8)
 Z=Bus(D)
+
+# ---- fright
+def sub(t,g=.6,d=1.1,a0=96,a1=30):x=T(d);ph=np.cumsum(a1+(a0-a1)*np.exp(-x*5))/SR*TA;f(nz((np.sin(ph)+.35*np.sin(2*ph)+.15*np.sin(3*ph))*np.minimum(1,x/.004)*np.exp(-x*2.6)),t,g,0,.05)
+def scream(t,d=.8,g=.30,s=0):# a dozen bows dragged up the string at once, none of them agreeing
+    x=T(d);y=np.zeros(len(x))
+    for i in range(12):
+        q=(900+137*i)*2**(s/12);u=q*(1+.22*np.minimum(1,x/(.10+.02*i)))*(1+.012*np.sin(TA*(7+i*.6)*x+i));ph=np.cumsum(u)/SR*TA;y+=sum(np.sin(h*ph)/h for h in(1,2,3))*(1-.04*i)
+    y=y*(.75+.25*np.sin(TA*23*x));y+=6*flt(rng.standard_normal(len(x)),1800,7000);f(nz(flt(y,600,7500)*np.minimum(1,x/.006)*np.exp(-x*2.4/d)*np.minimum(1,(d-x)/.05)),t,g,0,.35)
+def rev(t,d=.8,g=.3):# a sound played backwards that stops dead at t
+    x=T(d);y=flt(rng.standard_normal(len(x)),300,5200)+2.2*flt(rng.standard_normal(len(x)),60,260);f(nz(y*np.exp((x-d)*5.5/d)*np.minimum(1,x/.05)*np.minimum(1,(d-x)/.006)),t-d,g,0,.05)
+def glassH(t,g=.8,p=0):# a flat hand on a pane
+    smack(t,g*.55);thud(t,g,-3);kn(t+.004,g*.6,-7);f(grain(.09,900,5200,.018),t,g*.5,p,.15);f(fx('Items/Toys/card_tube_bonk.ogg',-9,None,1500),t+.005,g*.8,p,.2);[clink(t+.03+i*.035,g*.05,-6+i,p) for i in range(4)]
+def zap(t,g=.3):click(t,g*1.2,-3);x=T(.14);f(nz(np.sign(np.sin(TA*100*x))*np.exp(-x*16)+.8*flt(rng.standard_normal(len(x)),1500,8000)*np.exp(-x*30)),t,g*.6,.1,.2)
+def shock(t,k=1.,s=0,d=.8):sub(t,1.25*k);scream(t,d,.62*k,s);thud(t,1.3*k,-6);f(whoosh(.5,-6,1800),t,.4*k,0,.3)

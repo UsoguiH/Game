@@ -11,7 +11,7 @@ Object.assign(LOOK,{
  hmX:{...LOOK.alley,si:1.15,sd:[5,9,-5],hi:1.05,fog:'#141a46',fn:22,ff:110,tint:'#a8b0ea',p:{...LOOK.night.p,vig:.74,expo:1.08,bloom:.52}}});
 const NOCAP=[],nocap=(a,b)=>NOCAP.push([a,b]);
 const S=i=>RL[i][0],E=i=>RL[i][1],A=(i,k)=>RW[i][k];
-const near=(t,k)=>over.push(c=>{const g=c.createRadialGradient(540,900,300,540,900,1080);g.addColorStop(0,'rgba(4,3,18,0)');g.addColorStop(1,`rgba(4,3,18,${k})`);c.fillStyle=g;c.fillRect(0,0,W,HH);});
+const near=(t,k)=>{if(k>=.45){F.sat*=.90;grain(t,.13);}over.push(c=>{const g=c.createRadialGradient(540,900,300,540,900,1080);g.addColorStop(0,'rgba(4,3,18,0)');g.addColorStop(1,`rgba(4,3,18,${k})`);c.fillStyle=g;c.fillRect(0,0,W,HH);});};
 const dim=(k,col='4,4,24')=>{if(k>.004)over.push(c=>{c.fillStyle=`rgba(${col},${k})`;c.fillRect(0,0,W,HH);});};
 const shk=(t,a,k=.05,d=.5)=>t<a?0:k*Math.exp(-(t-a)/d*4);
 const jumpK=(t,a,k=30)=>t<a||t>a+.35?0:-Math.sin((t-a)/.35*Math.PI)*k;
@@ -53,3 +53,25 @@ const lant=(c,x,y,s,k=1,t=0)=>{c.save();c.translate(x,y);c.scale(s,s);c.lineJoin
  c.lineWidth=9;c.strokeStyle=INK;c.beginPath();c.arc(0,16,26,Math.PI,0);c.stroke();stroke2(c,()=>{c.beginPath();c.moveTo(-14,8);c.lineTo(14,8);c.lineTo(30,28);c.lineTo(-30,28);c.closePath();},'#c9862a',7);stroke2(c,()=>{c.beginPath();c.moveTo(-28,28);c.lineTo(28,28);c.lineTo(34,94);c.lineTo(-34,94);c.closePath();},k>0?`rgb(${Math.round(120+135*k)},${Math.round(90+130*k)},${Math.round(80+60*k)})`:'#4a4a6a',7);
  if(k>0){const h=(1+.12*Math.sin(t*19))*k;c.fillStyle='#ff8a2a';c.beginPath();c.ellipse(0,68,12,22*h,0,0,TAU);c.fill();c.fillStyle='#fffbe0';c.beginPath();c.ellipse(0,73,6,12*h,0,0,TAU);c.fill();}
  c.lineWidth=5;c.beginPath();c.moveTo(0,28);c.lineTo(0,94);c.globalAlpha=.55;c.stroke();c.globalAlpha=1;stroke2(c,()=>{c.beginPath();c.roundRect(-40,92,80,18,6);},'#a8661c',7);c.restore();};
+
+// ================= fright: faces that are almost ours, hands on glass, lights that go out
+// white eyes, a pin for a pupil, a smile that is too wide. k: how wide (0: none)
+const uf=(k=1)=>(c,p)=>{c.save();c.translate(0,-462);c.rotate(p.head||0);c.translate((p.f||0)*30,462+(p.fy||0)*12);c.lineJoin=c.lineCap='round';const L=p.look||[0,0];
+ for(const s of[-1,1]){const g=c.createRadialGradient(s*39,-570,12,s*39,-566,58);g.addColorStop(0,'rgba(18,4,38,.92)');g.addColorStop(.55,'rgba(24,6,46,.55)');g.addColorStop(1,'rgba(24,6,46,0)');c.fillStyle=g;c.beginPath();c.arc(s*39,-566,58,0,TAU);c.fill();}
+ for(const s of[-1,1]){c.beginPath();c.arc(s*39,-571,27,0,TAU);c.fillStyle='#f6f8ff';c.fill();c.lineWidth=6;c.strokeStyle=INK;c.stroke();c.beginPath();c.arc(s*39+L[0]*10,-571+L[1]*10,4.6,0,TAU);c.fillStyle=INK;c.fill();}
+ if(k>.04){const w2=lerp(20,74,k),y=-520-14*k,lo=-505+66*k,M=new Path2D(`M${-w2} ${y}Q0 ${-508+6*k} ${w2} ${y}Q0 ${lo} ${-w2} ${y}Z`);c.fillStyle='#fffdf2';c.fill(M);c.save();c.clip(M);c.lineWidth=3.4;c.beginPath();for(let x=-66;x<=66;x+=13){c.moveTo(x,-560);c.lineTo(x*.92,-440);}c.stroke();c.restore();c.lineWidth=7;c.stroke(M);c.lineWidth=6;for(const s of[-1,1]){c.beginPath();c.moveTo(s*(w2-3),y-9);c.quadraticCurveTo(s*(w2+8),y-1,s*(w2+5),y+9);c.stroke();}}
+ c.restore();};
+const UFO=(k=1,o={})=>({eyes:'closed',mouth:'flat',brow:.15,browLift:.5,look:[0,0],f:0,onHead:uf(k),...o});
+const FAMU=(k=1,o={})=>({rim:UFO(k,o),mom:UFO(k,{head:0,lean:0,...o}),dad:UFO(k,o),akh:UFO(k,{head:-.25,...o})});
+// the four of them as a shadow on a wall
+let SHM=null;const famSh=(x,y,z,wd)=>{if(!SHM){const k=document.createElement('canvas');k.width=1500;k.height=1000;const c=k.getContext('2d');[['dad',250,1.18],['mom',600,1.08],['rim',930,1.02],['akh',1240,.90]].forEach(([n,X,s])=>{c.save();c.translate(X,970);man(c,{...CAST[n],s,eyes:'closed',mouth:'flat',armL:[-92,-300],armR:[92,-300],bL:.8,bR:-.8});c.restore();});c.globalCompositeOperation='source-in';c.fillStyle='#1c0a34';c.fillRect(0,0,1500,1000);const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;SHM=new T.Mesh(new T.PlaneGeometry(1,2/3),new T.MeshBasicMaterial({map:t,transparent:true,opacity:.86,depthWrite:false,fog:false}));SHM.renderOrder=3;scene.add(SHM);}
+ SHM.visible=true;SHM.position.set(x,y,z);SHM.scale.set(wd,wd,1);restore.push(()=>{SHM.visible=false;});};
+// lights out from a for d seconds; what=.. how black
+const blk=(t,a,d=.08,k=1)=>{if(t>=a&&t<a+d)over.push(c=>{c.fillStyle=`rgba(2,1,8,${k})`;c.fillRect(0,0,W,HH);});};
+// the blow itself: one white frame or two, then a red edge that sinks
+const hit=(t,a,k=1)=>{const d=t-a;if(d<0||d>.7)return;F.sat*=.72;over.push(c=>{if(d<.07){c.fillStyle=`rgba(235,240,255,${.62*k})`;c.fillRect(0,0,W,HH);}const e=k*Math.exp(-d*4.2),g=c.createRadialGradient(540,900,360,540,900,1120);g.addColorStop(0,'rgba(120,0,16,0)');g.addColorStop(1,`rgba(130,0,20,${.75*e})`);c.fillStyle=g;c.fillRect(0,0,W,HH);});};
+// a hand laid flat on the glass
+const palm=(c,x,y,s=1,r=0,col=INK,al=1)=>{c.save();c.globalAlpha=al;c.translate(x,y);c.rotate(r);c.scale(s,s);c.strokeStyle=c.fillStyle=col;c.lineCap='round';c.beginPath();c.ellipse(0,0,62,70,0,0,TAU);c.fill();for(const[x0,y0,x1,y1,w2]of[[-44,-34,-74,-134,31],[-15,-52,-24,-172,33],[17,-52,28,-168,33],[45,-32,76,-126,30],[-52,22,-122,-22,33]]){c.lineWidth=w2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();}c.restore();};
+const slap=(t,a,x,y,s,r)=>{if(t<a)return;const k=eo(lin(a,a+.07,t));over.push(c=>{c.save();palm(c,x,y,s*lerp(1.5,1,k),r);c.globalAlpha=.16;palm(c,x+4,y+8,s*.80,r,'#8f9cff',.20);c.restore();});};
+const KSL=E(22)+.46,MR=E(31)+.62,RS=E(37)+1.40,HP=E(27)+.16,G0=A(1,7)-.02,JN=A(20,4)-.06,SGT=E(13)+.30,S3=A(39,4)-.05;
+const Z0=A(64,1)-.03,Z1=Z0+.16,Z2=Z0+1.02,V6=A(6,12)-.03;

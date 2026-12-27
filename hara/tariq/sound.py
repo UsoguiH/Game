@@ -6,7 +6,7 @@ HB=[(48,43),(45,40),(41,43),(43,48)];HC=[(60,64,67),(60,64,69),(60,65,69),(59,62
 SNK=[72,0,75,74, 0,72,68,0, 67,0,71,74, 0,72,71,0, 68,0,72,77, 0,75,72,0, 71,72,74,71, 0,68,67,0]
 NB=[(36,43),(43,38),(41,36),(43,36)];NC=[(55,60,63),(55,59,62),(56,60,65),(55,59,62)]
 from studio import *
-E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][64][1]+.95)))
+E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['W'][64][1][0]+3.0)))
 R,D=warp(END);M=Bus(D);F=Bus(D);G=lambda t:Real(round(R(t)/E8)*E8)
 sneaky,held,arp=[onstory(q,R) for q in(sneaky,held,arp)]
 def mode(m,b,c):studio.MEL,studio.BASS,studio.CH=m,b,c
@@ -117,7 +117,9 @@ def runD(a,z,d=.235,g=.34,ms=(36,36,39,36,41,39,37,35)):# the drum that runs, an
         if i%2:M.add(perc('Tamb1-Hit*'),R(t),g*.20,.3,.2)
         play(M,'bass',ms[(i//2)%8],R(t),.22,None,.36*(.8+.3*u),.1);play(M,'harp',ms[(i//2)%8]+(24 if i%2 else 12),R(t),.2,None,.20,.2,.002)
 # ---- the same moments as in the picture
-HK=A(1,3)-.06;STP=A(24,2)-.02;TN0=A(39,1)-.16;TN1=A(39,3)+.42;CKR=A(47,1)-.04;GON=A(49,3)-.02;CARL=A(56,2)-.10;UP=A(63,2)-.05;BLACK=A(64,1)-.03;END_=E(64)+.95
+HK=A(1,3)-.06;STP=A(24,2)-.02;TN0=A(39,1)-.16;TN1=A(39,3)+.42;CKR=A(47,1)-.04;GON=A(49,3)-.02;CARL=A(56,2)-.10;UP=A(63,2)-.05;Z0=A(64,1)-.03;Z1=Z0+.16;Z2=Z0+1.02;BLACK=Z2+.86;END_=BLACK+1.15
+KS=E(22)+.46;MR=E(31)+.62;RS=E(37)+1.40;HP=E(27)+.16;G0=A(1,7)-.02;JN=A(20,4)-.06;SGT=E(13)+.30;S3=A(39,4)-.05;X3=S(40)-.44;V5=E(5)+.05;V6=A(6,12)-.03;SN=E(63)-.34
+HPS=[HP+.14+.17*i-.008*i*i for i in range(8)]
 SG100=lambda t:hp((t,60),(t+.16,67),(t+.32,63))# the board has its own three notes. every time the same, until the road lets them go
 def roadM(a,z,g=1.,d=.62,ms=(48,55,51,55,48,56,51,55)):# the road: one plucked line that goes round and never arrives
     for i,t in enumerate(np.arange(a,z,d)):play(M,'harp',ms[i%8],R(t),.5,None,.20*g,.8,.002);(i%8==0 and play(M,'bass',36,R(t),.7,None,.26*g,.2))
@@ -139,6 +141,8 @@ big(S(21)-.04,.26,-1);trm(S(21)-.1,A(21,6)-.05,.09);hi_(A(21,3),S(22),.07,(78,79
 # the clock stops: so does nearly everything
 hi_(S(23)-.05,STP-.03,.08,(80,81),.8);trm(S(23)-.05,STP-.03,.09);big(STP,.50);low(S(25)-.05,S(26)-.1,.07);bell((A(25,0)+.02,71),(A(25,1)+.02,71))
 trm(S(26)-.1,S(28)-.1,.075);hp((S(26),51),(A(26,1)+.0,48),(S(27),47),(A(27,1),42));hi_(S(27),S(28)-.1,.05,(77,78),1.);roadM(S(26),S(28)-.2,.5,.62,(36,43,39,43,36,44,39,43))
+# the blows
+big(KS,.62);big(KS+.05,.40,1);big(MR,.62);big(MR+.05,.42,2);big(RS,.70);big(RS+.05,.46,1);big(X3,.40,-1);big(HPS[7]+.24,.46);hi_(MR,MR+.85,.13,(85,86),.05);hi_(RS,RS+.85,.14,(86,87),.05);hi_(KS,KS+.7,.12,(84,85),.05);hi_(HP,HPS[7]+.2,.07,(80,81),1.2);trm(HP,HPS[7]+.2,.09,(36,37),1.);big(V5,.30,3);big(SGT,.38);big(JN+.09,.36,1);big(G0+.10,.30)
 # the mirror
 low(S(28)-.1,S(30),.07);cold(S(28),A(28,2)-.1,.7);hi_(A(28,2)-.05,S(29)-.05,.06,(79,80),.6);big(S(29)-.06,.26);trm(S(29),S(30)-.05,.08)
 low(S(30),S(32),.055);cold(S(31),A(31,2)-.1,.6,16);hi_(A(31,2),S(32)-.1,.075,(80,81),1.8);trm(A(31,4),S(32)-.1,.07,(36,37),1.)
@@ -337,6 +341,20 @@ def hb(a,z,g0,g1,bpm0=72,bpm1=84):# her heart. louder and faster with every pict
 def nothing(t,d=.5,g=.5):thud(t,g,-10);f(whoosh(.5,-8,900),t-.05,g*.35,0,.3)
 def drop(t,g=.12,s=0,p=0):x=T(.14);f(nz(np.sin(TA*np.cumsum((760+1500*x/.14)*2**(s/12))/SR)*np.exp(-x*26)),t,g,p,.8)
 Z=Bus(D)
+
+# ---- fright
+def sub(t,g=.6,d=1.1,a0=96,a1=30):x=T(d);ph=np.cumsum(a1+(a0-a1)*np.exp(-x*5))/SR*TA;f(nz((np.sin(ph)+.35*np.sin(2*ph)+.15*np.sin(3*ph))*np.minimum(1,x/.004)*np.exp(-x*2.6)),t,g,0,.05)
+def scream(t,d=.8,g=.30,s=0):# a dozen bows dragged up the string at once, none of them agreeing
+    x=T(d);y=np.zeros(len(x))
+    for i in range(12):
+        q=(900+137*i)*2**(s/12);u=q*(1+.22*np.minimum(1,x/(.10+.02*i)))*(1+.012*np.sin(TA*(7+i*.6)*x+i));ph=np.cumsum(u)/SR*TA;y+=sum(np.sin(h*ph)/h for h in(1,2,3))*(1-.04*i)
+    y=y*(.75+.25*np.sin(TA*23*x));y+=6*flt(rng.standard_normal(len(x)),1800,7000);f(nz(flt(y,600,7500)*np.minimum(1,x/.006)*np.exp(-x*2.4/d)*np.minimum(1,(d-x)/.05)),t,g,0,.35)
+def rev(t,d=.8,g=.3):# a sound played backwards that stops dead at t
+    x=T(d);y=flt(rng.standard_normal(len(x)),300,5200)+2.2*flt(rng.standard_normal(len(x)),60,260);f(nz(y*np.exp((x-d)*5.5/d)*np.minimum(1,x/.05)*np.minimum(1,(d-x)/.006)),t-d,g,0,.05)
+def glassH(t,g=.8,p=0):# a flat hand on a pane
+    smack(t,g*.55);thud(t,g,-3);kn(t+.004,g*.6,-7);f(grain(.09,900,5200,.018),t,g*.5,p,.15);f(fx('Items/Toys/card_tube_bonk.ogg',-9,None,1500),t+.005,g*.8,p,.2);[clink(t+.03+i*.035,g*.05,-6+i,p) for i in range(4)]
+def zap(t,g=.3):click(t,g*1.2,-3);x=T(.14);f(nz(np.sign(np.sin(TA*100*x))*np.exp(-x*16)+.8*flt(rng.standard_normal(len(x)),1500,8000)*np.exp(-x*30)),t,g*.6,.1,.2)
+def shock(t,k=1.,s=0,d=.8):sub(t,1.25*k);scream(t,d,.62*k,s);thud(t,1.3*k,-6);f(whoosh(.5,-6,1800),t,.4*k,0,.3)
 # ================= CUES
 def drv(a,z,g=.10,s=0,on=0):# inside the car: the engine a floor below, the tyres, a small rattle
     x=T(z-a);n=len(x);w=np.minimum(1,x/.12)*np.minimum(1,(x[-1]-x)/.12);ph=np.cumsum((46+1.5*np.sin(TA*.31*x))*2**(s/12))/SR*TA
@@ -395,11 +413,36 @@ f(whoosh(.35,0,4600),S(52)-.2,.18,0,.2);pop(A(52,1)-.02,.16,5);jin(A(52,3)-.03,.
 # 54  in bed
 crick(S(54)-.1,CARL-.05,.016);cloth(S(54)-.05,.26,-6);cloth(A(54,2),.12,-7);breath(E(54)-.2,.07,0,.9);thud(S(55)-.30,.25,-9);cloth(S(55)-.02,.14)
 # 56  the light. from here on, only what is there
-nothing(CARL+.02,.6,.8);f(whoosh(1.4,-2,3600),CARL-.12,.40,.4,.3);engine(CARL-.5,S(58)+.35,.34,.7,-.1,.72,-1);hush(CARL,BLACK,.05);buzz(CARL,CARL+.5,.03)
+nothing(CARL+.02,.6,.8);f(whoosh(1.4,-2,3600),CARL-.12,.40,.4,.3);engine(CARL-.5,S(58)+.35,.34,.7,-.1,.72,-1);hush(CARL,Z0,.05);buzz(CARL,CARL+.5,.03)
 gasp(CARL+.30,.14,6);cloth(S(57)-.15,.22,-3);[step(S(57)+.02+i*.42,.12,1,0,i) for i in range(4)];hb(S(57),S(59)-.1,.30,.44,88,104)
 f(whoosh(.5,-5,2200),S(58)-.2,.26,0,.3);thud(S(58)-.08,.8,-9);[creak(A(58,1),.09,.1,2)];powerdn(E(58)-.05,.26);click(E(58)+.02,.40,-6)
-for i,(a,p) in enumerate(((A(59,2),.3),(S(60),-.3),(S(61),.2),(S(62),-.1))):click(a-.36,.40,-5);creak(a-.30,.13,p,-2+i);thud(a-.04,.42,-2-i);step(a+.16,.24,-4+i,p,i);step(a+.50,.20,-4+i,p,i+1);cdoor(a+.36 if i<3 else a+.62,.30,p)
-hb(S(59),S(62)-.1,.32,.50,96,112);thud(S(62)-.10,.9,-9);nothing(S(62)-.06,.6,.6);breath(E(62)+.44,.16,0,.35);thud(S(63)-.04,.6,-9);hb(S(63),BLACK-.04,.40,.66,76,66);creak(UP,.08,0,-7);creak(UP+.6,.07,0,-5);cloth(E(63)+.08,.16,-3)
+for i,(a,p) in enumerate(((A(59,2),.3),(S(60),-.3),(S(61),.2),(S(62),-.1))):buzz(a-.42,a-.10,.09);zap(a-.10,.55);sub(a+.01,.55+.10*i,.8,80,34);thud(a+.01,.55,-5-i);creak(a+.22,.10,p,-4+i)
+hb(S(59),S(62)-.1,.32,.50,96,112);thud(S(62)-.10,.9,-9);nothing(S(62)-.06,.6,.6);breath(E(62)+.44,.16,0,.35);thud(S(63)-.04,.6,-9);hb(S(63),Z0-.04,.44,.76,80,70);creak(UP,.08,0,-7);creak(UP+.6,.07,0,-5);cloth(E(63)+.08,.16,-3)
+
+# ================= THE BLOWS
+rev(G0+.10,.45,.30);shock(G0+.10,.34);rev(V5,.30,.40);shock(V5,.55,3,.32);zap(V6,.35);sub(V6,.5,.4);zap(V6+.24,.35)
+buzz(SGT-.5,SGT-.14,.08);zap(SGT-.14,.5);shock(SGT,.50,-2,.45);zap(SGT+.42,.45);zap(SGT+.60,.40);powerup(SGT+.62,.14)
+zap(JN,.4);glassH(JN+.09,.55,.3);sub(JN+.09,.6,.7)
+# the old man on the glass
+rev(KS-.27,.75,.55);zap(KS-.26,.5);shock(KS,1.,0,.75);glassH(KS,1.5,-.4);glassH(KS+.09,1.3,.4);[glassH(KS+.32+i*.15,.7-.1*i,-.4 if i%2 else .4) for i in range(3)];zap(KS+.80,.6);zap(KS+.98,.45)
+zap(STP+.03,.5);sub(STP,1.1,1.4,80,26);powerup(STP+.46,.16)
+# small hands
+[(glassH(t,.34+.05*i,(-.6,.5,-.2,.6,-.6,.1,-.4,.7)[i]),squeak(t+.07,.035)) for i,t in enumerate(HPS)];rev(HPS[7]+.24,.35,.35);shock(HPS[7]+.24,.72,1,.5);glassH(HPS[7]+.24,1.4,0)
+# it comes on whenever the light goes
+for t in(A(28,3)+.10,A(28,5)-.03):zap(t-.07,.40);sub(t,.55,.6)
+for i,t in enumerate((A(31,3)-.03,A(31,4)+.02,A(31,5)-.03,A(31,6)-.03)):zap(t-.05,.32);sub(t,.40+.08*i,.5)
+zap(E(31)+.20,.5);zap(E(31)+.32,.6);shock(MR,1.05,2,1.0);scream(MR+.50,.42,.30,6);thud(MR+.86,1.,-8)
+# her head goes over; then she is on the glass behind
+zap(E(37)+.35,.35);[(creak(E(37)+.42+i*.16,.22,0,-6+i),kn(E(37)+.44+i*.16,.22,6-i)) for i in range(4)];rev(E(37)+1.14,.8,.55);zap(E(37)+1.06,.4);zap(E(37)+1.14,.6)
+shock(RS,1.12,1,1.0);glassH(RS,1.6,-.4);glassH(RS+.13,1.4,.4);[squeak(RS+.45+i*.2,.10) for i in range(3)]
+# the other one, head on
+engine(S3-.2,X3+.05,.70,0,0,.95,3);horn(X3-.62,.60,.34,0);rev(X3,.7,.45);shock(X3,.75,-3,.5);f(whoosh(.7,2,7000),X3-.1,.6,-.6,.3)
+shock(S(42)-.10+.59,.36,-5,.4)
+# the wall, and the street
+sub(CARL,1.0,1.6,70,28);rev(A(62,0)+.02,.5,.35);sub(A(62,0)+.02,1.0,1.3);scream(A(62,0)+.02,.35,.12,-8)
+shock(SN,.46,-4,.45);[kn(SN+i*.045,.45,3-i) for i in range(4)];zap(A(64,0)-.06,.3);sub(A(64,0),.6,.5)
+# nobody. then her
+zap(Z0,.8);lampoff(Z0+.01,.5);creak(Z0+.42,.05,.3,-3);shock(Z2,1.35,0,1.0);scream(Z2+.02,.9,.45,7);glassH(Z2,1.8,-.4);glassH(Z2+.10,1.6,.4);[glassH(Z2+.38+i*.14,.9,(-1)**i*.4) for i in range(3)]
 v,_=sf.read('audio/voice.wav')
 if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)
@@ -410,6 +453,11 @@ if __name__=='__main__':
         e=np.ones(len(q))
         for a,b,fi,lv in L:e=np.minimum(e,np.interp(q,pt(a-fi,a,b,b+.03),[1,lv,lv,1]))
         return x*np.interp(np.arange(len(x))/SR,q,e)[:,None]
-    X=dip(X,[(STP+.35,S(25)-.10,.10,.12),(S(33)+.45,S(34)-.2,.10,.25),(E(37)+.12,S(38)-.12,.06,0),(TN0-.10,TN0-.01,.03,.05),(CARL-.04,END_,.03,0)])
-    Fx=dip(room(F,1.0,.24,.45),[(BLACK,END_,.012,0)]+[(S(i)+.04,E(i),.05,k) for i,k in {1:.6,24:.55,32:.7,33:.27,34:.7,36:.36,37:.7,39:.62,56:.6,57:.75,58:.55,59:.8,60:.7,61:.7,62:.33,63:.7,64:.8}.items()]);Zx=dip(room(Z,1.0,.34,.9),[(BLACK,END_,.012,0)])
+    X=dip(X,[(STP+.35,S(25)-.10,.10,.12),(S(33)+.45,S(34)-.2,.10,.25),(E(37)+.12,S(38)-.12,.06,0),(TN0-.10,TN0-.01,.03,.05),(KS-.24,KS-.01,.03,0),(MR-.29,MR-.01,.03,0),(RS-.25,RS-.01,.03,0),(X3+.08,S(40)-.14,.03,.1),(CARL-.04,END_,.03,0)])
+    SIL=[(BLACK,END_,.012,0),(KS-.20,KS-.01,.05,.04),(MR-.24,MR-.01,.05,.0),(RS-.20,RS-.01,.05,.0),(Z0+.30,Z2-.01,.12,.10)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {1:.6,24:.55,32:.7,33:.27,34:.7,36:.36,37:.7,39:.62,56:.6,57:.75,58:.55,59:.8,60:.7,61:.7,62:.33,63:.7,64:.8}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
     final(v,X,Fx,D,'audio/mix.wav',m_under=14.5,f_under=13,solo=Zx)
+
+_m,_=sf.read('audio/mix.wav');_q=np.arange(len(_m))/SR;_e=np.ones(len(_m))
+for _a,_d,_k in((KS,.80,2.3),(HPS[7]+.24,.35,1.9),(MR,.95,2.5),(X3,.30,2.2),(RS,1.0,2.2),(Z2,.86,2.2)):
+    _a=float(R(_a));_e=np.maximum(_e,np.interp(_q,[_a-.004,_a,_a+_d*.45,_a+_d],[1,_k,_k*.8,1]))
+_y=_m*_e[:,None];_on=_e[:,None]>1;_m=np.where(_on,.70*np.tanh(_y/.70),_m);sf.write('audio/mix.wav',_m,SR)

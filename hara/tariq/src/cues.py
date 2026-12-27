@@ -56,8 +56,33 @@ f(whoosh(.35,0,4600),S(52)-.2,.18,0,.2);pop(A(52,1)-.02,.16,5);jin(A(52,3)-.03,.
 # 54  in bed
 crick(S(54)-.1,CARL-.05,.016);cloth(S(54)-.05,.26,-6);cloth(A(54,2),.12,-7);breath(E(54)-.2,.07,0,.9);thud(S(55)-.30,.25,-9);cloth(S(55)-.02,.14)
 # 56  the light. from here on, only what is there
-nothing(CARL+.02,.6,.8);f(whoosh(1.4,-2,3600),CARL-.12,.40,.4,.3);engine(CARL-.5,S(58)+.35,.34,.7,-.1,.72,-1);hush(CARL,BLACK,.05);buzz(CARL,CARL+.5,.03)
+nothing(CARL+.02,.6,.8);f(whoosh(1.4,-2,3600),CARL-.12,.40,.4,.3);engine(CARL-.5,S(58)+.35,.34,.7,-.1,.72,-1);hush(CARL,Z0,.05);buzz(CARL,CARL+.5,.03)
 gasp(CARL+.30,.14,6);cloth(S(57)-.15,.22,-3);[step(S(57)+.02+i*.42,.12,1,0,i) for i in range(4)];hb(S(57),S(59)-.1,.30,.44,88,104)
 f(whoosh(.5,-5,2200),S(58)-.2,.26,0,.3);thud(S(58)-.08,.8,-9);[creak(A(58,1),.09,.1,2)];powerdn(E(58)-.05,.26);click(E(58)+.02,.40,-6)
-for i,(a,p) in enumerate(((A(59,2),.3),(S(60),-.3),(S(61),.2),(S(62),-.1))):click(a-.36,.40,-5);creak(a-.30,.13,p,-2+i);thud(a-.04,.42,-2-i);step(a+.16,.24,-4+i,p,i);step(a+.50,.20,-4+i,p,i+1);cdoor(a+.36 if i<3 else a+.62,.30,p)
-hb(S(59),S(62)-.1,.32,.50,96,112);thud(S(62)-.10,.9,-9);nothing(S(62)-.06,.6,.6);breath(E(62)+.44,.16,0,.35);thud(S(63)-.04,.6,-9);hb(S(63),BLACK-.04,.40,.66,76,66);creak(UP,.08,0,-7);creak(UP+.6,.07,0,-5);cloth(E(63)+.08,.16,-3)
+for i,(a,p) in enumerate(((A(59,2),.3),(S(60),-.3),(S(61),.2),(S(62),-.1))):buzz(a-.42,a-.10,.09);zap(a-.10,.55);sub(a+.01,.55+.10*i,.8,80,34);thud(a+.01,.55,-5-i);creak(a+.22,.10,p,-4+i)
+hb(S(59),S(62)-.1,.32,.50,96,112);thud(S(62)-.10,.9,-9);nothing(S(62)-.06,.6,.6);breath(E(62)+.44,.16,0,.35);thud(S(63)-.04,.6,-9);hb(S(63),Z0-.04,.44,.76,80,70);creak(UP,.08,0,-7);creak(UP+.6,.07,0,-5);cloth(E(63)+.08,.16,-3)
+
+# ================= THE BLOWS
+rev(G0+.10,.45,.30);shock(G0+.10,.34);rev(V5,.30,.40);shock(V5,.55,3,.32);zap(V6,.35);sub(V6,.5,.4);zap(V6+.24,.35)
+buzz(SGT-.5,SGT-.14,.08);zap(SGT-.14,.5);shock(SGT,.50,-2,.45);zap(SGT+.42,.45);zap(SGT+.60,.40);powerup(SGT+.62,.14)
+zap(JN,.4);glassH(JN+.09,.55,.3);sub(JN+.09,.6,.7)
+# the old man on the glass
+rev(KS-.27,.75,.55);zap(KS-.26,.5);shock(KS,1.,0,.75);glassH(KS,1.5,-.4);glassH(KS+.09,1.3,.4);[glassH(KS+.32+i*.15,.7-.1*i,-.4 if i%2 else .4) for i in range(3)];zap(KS+.80,.6);zap(KS+.98,.45)
+zap(STP+.03,.5);sub(STP,1.1,1.4,80,26);powerup(STP+.46,.16)
+# small hands
+[(glassH(t,.34+.05*i,(-.6,.5,-.2,.6,-.6,.1,-.4,.7)[i]),squeak(t+.07,.035)) for i,t in enumerate(HPS)];rev(HPS[7]+.24,.35,.35);shock(HPS[7]+.24,.72,1,.5);glassH(HPS[7]+.24,1.4,0)
+# it comes on whenever the light goes
+for t in(A(28,3)+.10,A(28,5)-.03):zap(t-.07,.40);sub(t,.55,.6)
+for i,t in enumerate((A(31,3)-.03,A(31,4)+.02,A(31,5)-.03,A(31,6)-.03)):zap(t-.05,.32);sub(t,.40+.08*i,.5)
+zap(E(31)+.20,.5);zap(E(31)+.32,.6);shock(MR,1.05,2,1.0);scream(MR+.50,.42,.30,6);thud(MR+.86,1.,-8)
+# her head goes over; then she is on the glass behind
+zap(E(37)+.35,.35);[(creak(E(37)+.42+i*.16,.22,0,-6+i),kn(E(37)+.44+i*.16,.22,6-i)) for i in range(4)];rev(E(37)+1.14,.8,.55);zap(E(37)+1.06,.4);zap(E(37)+1.14,.6)
+shock(RS,1.12,1,1.0);glassH(RS,1.6,-.4);glassH(RS+.13,1.4,.4);[squeak(RS+.45+i*.2,.10) for i in range(3)]
+# the other one, head on
+engine(S3-.2,X3+.05,.70,0,0,.95,3);horn(X3-.62,.60,.34,0);rev(X3,.7,.45);shock(X3,.75,-3,.5);f(whoosh(.7,2,7000),X3-.1,.6,-.6,.3)
+shock(S(42)-.10+.59,.36,-5,.4)
+# the wall, and the street
+sub(CARL,1.0,1.6,70,28);rev(A(62,0)+.02,.5,.35);sub(A(62,0)+.02,1.0,1.3);scream(A(62,0)+.02,.35,.12,-8)
+shock(SN,.46,-4,.45);[kn(SN+i*.045,.45,3-i) for i in range(4)];zap(A(64,0)-.06,.3);sub(A(64,0),.6,.5)
+# nobody. then her
+zap(Z0,.8);lampoff(Z0+.01,.5);creak(Z0+.42,.05,.3,-3);shock(Z2,1.35,0,1.0);scream(Z2+.02,.9,.45,7);glassH(Z2,1.8,-.4);glassH(Z2+.10,1.6,.4);[glassH(Z2+.38+i*.14,.9,(-1)**i*.4) for i in range(3)]
