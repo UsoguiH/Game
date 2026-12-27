@@ -23,7 +23,7 @@ frame from a reference film; copy, brand, colour and imagery are new. The finish
 | `js/motion.js` | the movement curves: every element's position on each reference film frame, smoothed |
 | `js/timing.js` | which beat of the music each moment lands on |
 | `js/main.js` | scene cuts (frame numbers) and the player |
-| `tools/score.py` | cuts the music to the picture and places a click on every tap, word, card and cut |
+| `tools/score.py` | cuts the music to the picture and places a click on every tap and cut and on the main word or card of each group |
 
 ## Figures shown
 $1.9 trillion in 2025: Stripe's 2025 annual letter. 195 countries and 135+ currencies: stripe.com/payments.

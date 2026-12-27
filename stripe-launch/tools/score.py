@@ -42,17 +42,18 @@ BIG = [(fn(27), 'Tap "Pay $1"'), (fr(640), 'Click search'), (fr(705), 'Click the
 CUT = [(fn(107), '$1.9 trillion lands'), (fn(319), 'Cut: "One platform"'), (fr(163), 'Cut: people'), (fr(307), 'Cut: clock'), (fr(403), 'Cut: picture ring'), (fr(523), 'Cut: dashboard'), (fr(566), 'Search bar opens'), (fr(669), 'Results open'), (fn(K + 1), 'Cut: checkout'), (fn(K + 84), 'Pay button drops in'), (fn(K + 137), 'Paid'), (fn(K + 217), 'Cut: first sale'), (fn(K + 323), 'First ten thousand'), (fn(K + 429), 'First million'), (fr(855), 'Cut: features'), (fr(1005), 'Cut: "Start now"'), (fr(1075), 'Cut: badge'), (fr(1103), 'Stripe logo')]
 def head(f): q = lambda a, b: min(1, max(0, (f - a) / (b - a))); return .035 + .22 * (1 - (1 - q(208, 325)) ** 3) + .505 * q(208, 429) ** 1.9 if f < 429 else .76 + .085 * (1 - (1 - q(429, 513)) ** 3)
 SALES = [f for f in (next((f for f in np.arange(208, 487, .25) if head(f) >= x), None) for x in (.15, .215, .285, .35, .41, .47, .53, .59, .65, .71, .77, .805)) if f]
-WORD = [(fn(f), l) for f, l in ((114, '"on"'), (118, '"Stripe."'), (124, '"In"'), (128, '"one"'), (132, '"year."'), (187, '"195"'), (192, '"countries."'), (240, '"135+"'), (245, '"currencies."'))]
-WORD += [(fr(f), l) for f, l in ((45, '"Every"'), (49, '"payment"'), (53, '"you\'ll"'), (57, '"ever"'), (61, '"need"'), (97, 'Picture flash'), (105, 'Stripe Payments'), (223, 'List row 1'), (227, 'List row 2'), (231, 'List row 3'), (235, 'List row 4'), (351, '"on the"'), (355, '"fly"'), (681, 'Result card'), (687, 'Result card'), (861, 'Feature words'), (871, 'Feature words'), (881, 'Feature words'), (909, 'Highlight moves'), (935, 'Highlight moves'), (959, 'Highlight moves'), (1055, 'Card shrinks'), (1111, 'Tagline word'), (1119, 'Tagline word'))]
-WORD += [(fn(K + f), 'Checkout part lands') for f in (10, 18, 26, 34, 42)] + [(fn(K + f), 'New sale card') for f in SALES] + [(fn(K + 434), '"million."')]
-KEYS = [(fr(f), 'Type "payment link"') for f in (596, 602, 608, 612, 617.5, 623.5)] + [(fn(K + f), 'Type the card details') for f in (53, 58, 63, 68, 73, 78, 90, 96)]
+# one click per group, not one per word: the first word of a line, the first row of a list, every third sale
+WORD = [(fn(f), l) for f, l in ((114, '"on Stripe."'), (187, '"195 countries."'), (240, '"135+ currencies."'))]
+WORD += [(fr(f), l) for f, l in ((45, '"Every payment"'), (105, 'Stripe Payments'), (223, 'List'), (351, '"on the fly"'), (909, 'Highlight moves'), (959, 'Highlight moves'))]
+WORD += [(fn(K + f), 'Checkout part lands') for f in (10, 34)] + [(fn(K + f), 'New sale card') for f in SALES[1::3]]
+KEYS = []                                              # typing has its own soft sound
 for L, db in ((BIG, 0), (CUT, -2), (WORD, -3.5), (KEYS, -4.5)):
     for i, (t, l) in enumerate(L):
-        if any(e['track'] == 'click' and abs(e['at'] - t) < .055 for e in EVENTS): continue      # never two clicks on top of each other
+        if any(e['track'] == 'click' and abs(e['at'] - t) < (.055 if db > -3 else .3) for e in EVENTS): continue      # small clicks keep clear of the others
         put('click', t, db, l, pan=0. if db > -3 else (-.2, .2)[i % 2])
 # ---- the rest stays small
 put('type', fn(107) - 1.07, -15, 'Counter starts running'); put('type', fn(107) - .55, -12, 'Counter races to $1.9T')
-put('type', fr(596), -19, 'Type "payment link"', 'letters'); put('type', fn(K + 53), -19, 'Type the card number', 'letters')
+put('type', fr(596), -10, 'Type "payment link"', 'letters'); put('type', fn(K + 53), -10, 'Type the card number', 'letters')
 for t, db, l in [(fn(187), -9, '"195 countries."'), (fn(240), -9, '"135+ currencies."'), (fn(K + 137), -7, 'Paid!'), (fn(K + 429), -8, 'First million!'), (fr(1103), -10, 'Stripe logo')]: put('chime', t, db, l)
 for t, db, l in [(fn(196), -17, 'Payments fly between cities'), (fn(1322), -19, 'Sales start coming in')]: put('chirp', t, db, l)
 for k in range(6): put('gear', bt(19 + k / 2), -9 if k % 2 == 0 else -12, 'Clock tick', pan=(-.15, .15)[k % 2])
