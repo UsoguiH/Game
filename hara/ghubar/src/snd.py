@@ -22,6 +22,9 @@ tail=r(tail,"    final(v,X,","""    q=np.arange(len(X))/SR;pt=lambda *k:[float(R
         e=np.ones(len(q))
         for a,b,fi,lv in L:e=np.minimum(e,np.interp(q,pt(a-fi,a,b,b+.03),[1,lv,lv,1]))
         return x*np.interp(np.arange(len(x))/SR,q,e)[:,None]
+    gn=np.ones(len(q))
+    for a,b,k in((-.1,AT['c1'],2.2),(AT['ae'],AT['ah'],1.45),(S(56)-.1,MSTOP,1.5),(AT['e1'],C['PWO'],1.4),(TCH,TCH+.8,1.3)):gn=np.maximum(gn,np.interp(q,pt(a-.02,a+.25,b-.01,b+.01),[1,k,k,1]))
+    X=X*gn[:,None]
     X=dip(X,[(C['PWO']+.05,BAN-.01,.10,.05),(E(20)+.25,E(21)+.15,.15,.15),(E(33)+.35,AT['y1']-.02,.10,.2),(TCH-.20,TCH-.01,.04,0),(AT['zc']-.16,AT['zc']-.01,.04,0),(SLM+.25,S(48)-.1,.1,.1),(FS1-.02,AT['aa']-.01,.03,0),(MSTOP,END_,.010,0)])
     SIL=[(BLACK,END_,.010,0),(BAN-.12,BAN-.01,.05,.05),(TCH-.16,TCH-.01,.05,.0),(AT['zc']-.12,AT['zc']-.01,.05,0)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.8,1:.8,4:.8,5:.7,27:.8,37:.7,41:.8,46:.7,48:.85}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
     final(v,X,""");tail=r(tail,"room(F,1.0,.24,.45),D","Fx,D");tail=r(tail,"f_under=13.5)","f_under=13,solo=Zx)")

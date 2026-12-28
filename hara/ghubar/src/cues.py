@@ -25,29 +25,29 @@ pane(A(9,4)-.02,.16,2);pane(A(9,4)+.18,.14,2);f(whoosh(.5,-3,3000),A(10,5)-.15,.
 cloth(S(12)+.02,.12);snor(S(13)+.1,.06,6);tt(S(13),AT['n1']-.05,.5,.07)
 # twelve
 clkin(14,S(15)-.15,.34,.18);dust(AT['n1'],E(20),.12)
-for i,k in enumerate(KK):pane(k,.62+.14*i,i);frame(k+.05,.10+.04*i)
+for i,k in enumerate(KK):pane(k,.50+.12*i,i);frame(k+.05,.10+.04*i)
 gasp(E(15)+.12,.11,6);hush(S(16)-.1,S(18),.05);f(whoosh(.8,-2,3200),A(17,0)-.3,.16,-.3,.4);pane(E(17)+.10,.16,3);pane(E(17)+.24,.14,3)
 hb(S(16),S(19)-.1,.22,.36,84,104);cloth(S(18)-.05,.12);creak(C['HAN'],.14,.2,5);click(C['HAN']+.03,.18,-3);f(fx('p:Ratchet1-Slow*',2,None,4200,z=.4,fade=.1),A(18,2)-.05,.16,.2,.2)
 thud(S(19)-.05,.40,-6);cloth(S(19),.14);gasp(S(19)+.12,.12,6);f(whoosh(1.4,-5,2600),S(20)-.1,.32,0,.4);dust(S(20)-.1,E(20)+.2,.16);hush(E(20),AT['u1'],.045)
-[thud(t,.22,-9) for t in np.arange(E(21)+.12,HNDT-.2,.72)]
-squeak(HNDT-.16,.05);smack(HNDT-.02,.22);thud(HNDT,.55,-5);f(grain(.25,1500,6000,.08),HNDT,.12,0,.2);sub(HNDT,.45,.7);scr(A(22,4),A(22,4)+.5,.05);dust(HNDT+.2,AT['u1'],.09);thud(S(23)-.04,.55,-8)
+[thud(t,.30,-9) for t in np.arange(E(21)+.12,HNDT-.2,.72)]
+squeak(HNDT-.16,.05);smack(HNDT-.02,.22);thud(HNDT,.55,-5);f(grain(.25,1500,6000,.08),HNDT,.12,0,.2);sub(HNDT,.45,.7);scr(A(22,4),A(22,4)+.5,.05);dust(HNDT+.2,AT['u1'],.09);thud(S(23)-.04,.36,-8)
 # half past twelve
 clkin(24,S(25)-.1,.36,.19);dust(AT['u1'],AT['y1'],.10);f(whoosh(.6,-4,2600),S(25)-.2,.20,0,.4);creak(A(25,2),.08,.3,-3);cloth(S(25),.08)
 hb(S(27),S(30)-.1,.22,.32,84,96);step(C['FOOT'],.26,-3);thud(C['FOOT'],.26,-1);creak(C['FOOT']+.06,.22,.1,-2);thud(A(28,2)-.05,.42,-7);gasp(E(28)+.06,.10,6);step(S(29)+.25,.16,-4);creak(S(29)+.22,.12,-.1,1)
 thud(S(31)-.06,.46,-8);[f(whoosh(.5,-4,2400),q-.2,.18,0,.4) for q in(*C['RP3'],C['X4'])];hb(S(31),E(33)+.2,.26,.40,92,112);creak(E(33)-.1,.09,.2,-4)
 # one
 clkin(34,S(35)-.12,.40,.21);dust(AT['y1'],S(48),.075);walk(S(35)-.1,A(35,2)-.05,.36,.12);flameS(S(35),TCH-.3,.022);breath(A(35,2)+.1,.05,.2,.8);cloth(S(36)-.1,.12);hb(S(36),S(37)-.3,.22,.34,80,96)
-rev(AT['y5']+.03,.4,.22);sub(AT['y5']+.03,.62,.8);thud(AT['y5']+.03,.7,-7);ice(AT['y5'],S(39)-.1,.075);f(whoosh(1.4,3,8000),AT['y5']+.2,.20,.1,.4);gasp(E(37)+.10,.18,6);f(whoosh(1.2,2,7000),S(38)+.2,.16,-.1,.4)
+rev(AT['y5']+.03,.4,.22);sub(AT['y5']+.03,.50,.6);thud(AT['y5']+.03,.6,-7);ice(AT['y5'],S(39)-.1,.075);f(whoosh(1.4,3,8000),AT['y5']+.2,.20,.1,.4);gasp(E(37)+.10,.18,6);f(whoosh(1.2,2,7000),S(38)+.2,.16,-.1,.4)
 hb(E(38)+.05,TCH-.3,.24,.46,84,112);hush(E(38),TCH-.2,.05);stp(A(39,1),.07,0,-.4);stp(A(39,1)+.36,.09,1,-.3);creak(A(39,2)-.05,.08,-.3,3)
-rev(TCH-.01,.7,.45);shock(TCH,.86,1,.55);cloth(TCH,.30,-3);thud(TCH+.01,.9,-6);gasp(TCH+1.0,.20,6)
+rev(TCH-.01,.7,.45);shock(TCH,.80,1,.42);cloth(TCH,.30,-3);thud(TCH+.01,.9,-6);gasp(TCH+1.0,.20,6)
 sob(E(40)-.06,.05,8);hb(S(41),S(42)-.1,.30,.46,104,120);sub(TW,.5,.7);thud(TW,.6,-7);cloth(S(42)-.05,.28);f(whoosh(.5,0,5000),S(42)-.12,.30,.4,.2);thud(S(43)-.05,.26,-6);breath(S(43)+.1,.05,-.2,.7)
 rev(AT['zc'],.5,.40);shock(AT['zc'],.62,-2,.45);thud(AT['zc']+.01,.8,-8);breath(A(44,1)+.1,.09,.2,.9);ice(S(45)+1.1,E(45)+.4,.05);hb(S(45)-.1,S(46)-.1,.32,.44,112,124);pop(A(45,2)-.02,.10,3);thud(A(45,5)-.03,.36,-7)
 # the run, the door
 cloth(S(46)-.02,.22);runS(A(46,2)-.10,SLM-.10,.185,.26,-.1);runS(A(46,2)-.02,SLM-.12,.150,.16,.2,3);f(whoosh(.8,0,5000),A(46,3)-.3,.30,.3,.3)
-stamp(SLM,.80);thud(SLM,.9,-4);f(fx('Effects/paperdoor_openclose.ogg',-5,None,3600,z=.3,fade=.1),SLM-.12,.34,0,.3);key(SLM+.16,.34);cloth(E(47)+.05,.20,-4)
+stamp(SLM,.55);thud(SLM,.62,-4);f(fx('Effects/paperdoor_openclose.ogg',-5,None,3600,z=.3,fade=.1),SLM-.12,.34,0,.3);key(SLM+.16,.34);cloth(E(47)+.05,.20,-4)
 hush(S(48)-.2,AT['aa'],.05);breath(E(47)+.30,.05,-.2,.6);creak(A(48,1)-.1,.10,.3,-3)
-for i,t in enumerate(C['STEPS']):stp(t,.10+.14*min(1,i/9),i,.55-.05*i)
-creak(FS1+.02,.10,0,2);thud(FS1,.20,-6);gasp(FS1+.16,.06,6)
+for i,t in enumerate(C['STEPS']):stp(t,.20+.34*min(1,i/9),i,.55-.05*i)
+creak(FS1+.02,.16,0,2);thud(FS1,.40,-6);gasp(FS1+.16,.06,6)
 # dawn
 chirp(AT['aa']+.15,.09,.5);chirp(AT['aa']+.9,.07,-.4);chirp(S(50)-.1,.07,.3);chirp(S(51)+.5,.05,-.3);f(whoosh(1.6,3,7000),AT['aa']-.05,.24,0,.4);powerup(A(50,1)-.05,.32);cloth(S(51)-.05,.14);shim(A(51,2),.05,2)
 bolt(S(52)-.05,.26);f(fx('Effects/paperdoor_openclose.ogg',-3,None,4200,z=.6,fade=.2),A(52,1)-.25,.34,.1,.2);[step(A(52,3)+i*.26,.13,-2+2*(i%2),.2*(-1)**i,i) for i in range(4)];runS(S(53)-.75,S(53)-.10,.17,.18,0,2)
