@@ -38,5 +38,5 @@ FX = [('hit', 0, 116, -16, '"Meet" snaps together'), ('boom', 3, 158, -17, 'The 
 for name, n, f, db, l in FX:
     if s(f) >= QUIET: put(name, s(f), db, l, tuned(name, n) if n else name)
 # The song plays whole, never cut: its beat enters on the logo, its break falls on the cut to "ask", and it stops as the address appears
-kit.song('song.flac', start=2.33 - s(158), end=s(3017) + .22, title='Song from the uploaded recording', duck=.12)
+kit.song('song.flac', start=2.33 - s(158), end=s(3017) + .22, title='Song from the uploaded recording', duck=.12, lead=(1.326, 4.2087))   # its count-in is all sharp ticks: the end of its first bar plays there instead
 kit.save(sys.argv[1] if len(sys.argv) > 1 else 'score.wav', loud=-15.8)

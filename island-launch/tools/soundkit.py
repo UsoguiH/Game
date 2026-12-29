@@ -69,9 +69,12 @@ class Kit:
             x = x[:, :max(0, N - i0)]; mus[:, i0:i0 + x.shape[1]] += x
         self._bed(mus, title or os.path.basename(path), level, fade, .5)
 
-    def song(self, path, start, end=None, title='', level=.072, fade=.25, duck=.35):
-        """Play a track whole from its second `start`, fading out just before the film's second `end`. For songs with a voice: nothing is cut, and it dips less under the clicks."""
+    def song(self, path, start, end=None, title='', level=.072, fade=.25, duck=.35, lead=None):
+        """Play a track whole from its second `start`, fading out just before the film's second `end`. For songs with a voice: nothing is cut, and it dips less under the clicks.
+        lead=(at, src): what plays before the film's second `at` is taken from the song itself, the stretch that ends at its second `src` (to replace a count-in)."""
         path = path if os.path.exists(path) else os.path.join(self.dir, path); src = decode(path, max(0, start)); N = self.N; mus = np.zeros((2, N)); i = max(0, int(-start * SR)); x = src[:, :N - i]; mus[:, i:i + x.shape[1]] = x
+        if lead:
+            a, X = int(lead[0] * SR), int(.006 * SR); y = decode(path, lead[1] - lead[0], lead[0])[:, :a]; w = np.ones(a); w[:int(.03 * SR)] = np.linspace(0, 1, int(.03 * SR)); w[-X:] = np.linspace(1, 0, X); mus[:, :a - X] = 0; mus[:, a - X:a] *= np.linspace(0, 1, X); mus[:, a - y.shape[1]:a] += y * w[-y.shape[1]:]
         n = int(.004 * SR); mus[:, i:i + n] *= np.linspace(0, 1, n); mus[:, int((end or N / SR) * SR):] = 0; self._bed(mus, title or os.path.basename(path), level, fade, duck, end)
 
     def _bed(self, mus, title, level, fade, duck, end=None):
