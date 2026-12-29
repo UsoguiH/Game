@@ -46,12 +46,13 @@ class Kit:
         s[0, i:i + x.shape[1]] += x[0] * g * np.cos(p) * 1.414; s[1, i:i + x.shape[1]] += x[1] * g * np.sin(p) * 1.414
         self.events.append(dict(track=track, smp=smp, t=round(float(t), 4), at=round(float(at), 4), dur=round(self.smp[smp].shape[1] / SR, 3), db=db, pan=pan, label=label))
 
-    def clicks(self, moments, kind):
-        """moments: [(seconds, label)], kind: tap | cut | word | key. Add the loudest kind first: a click closer than 55 ms to one already placed is dropped."""
+    def clicks(self, moments, kind, smp=None):
+        """moments: [(seconds, label)], kind: tap | cut | word | key. Add the loudest kind first: a click closer than 55 ms to one already placed is dropped.
+        smp: names of the samples to take in turn (default: the one called 'click')."""
         db = LEVEL[kind]
         for i, (t, l) in enumerate(moments):
             if any(e['track'] == 'click' and abs(e['at'] - t) < .055 for e in self.events): continue
-            self.put('click', t, db, l, pan=0. if db > -3 else (-.2, .2)[i % 2])
+            self.put('click', t, db, l, smp=smp[i % len(smp)] if smp else None, pan=0. if db > -3 else (-.2, .2)[i % 2])
 
     def music(self, path, bpm, zero, first, plan, title='', level=.072, fade=1.6, lead=.02):
         """Cut a track on its own bar lines, at its own speed. zero: the track's first downbeat (s). first: where beat 0 falls in the film (s).
