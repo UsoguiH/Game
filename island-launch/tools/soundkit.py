@@ -67,12 +67,20 @@ class Kit:
             w = np.ones(n); w[:X] = np.linspace(0, 1, X); w[-X:] *= np.linspace(1, 0, X); x *= w
             if i0 < 0: x = x[:, -i0:]; i0 = 0
             x = x[:, :max(0, N - i0)]; mus[:, i0:i0 + x.shape[1]] += x
-        mus *= level / np.sqrt((mus ** 2).mean())
+        self._bed(mus, title or os.path.basename(path), level, fade, .5)
+
+    def song(self, path, start, end=None, title='', level=.072, fade=.25, duck=.35):
+        """Play a track whole from its second `start`, fading out just before the film's second `end`. For songs with a voice: nothing is cut, and it dips less under the clicks."""
+        path = path if os.path.exists(path) else os.path.join(self.dir, path); src = decode(path, max(0, start)); N = self.N; mus = np.zeros((2, N)); i = max(0, int(-start * SR)); x = src[:, :N - i]; mus[:, i:i + x.shape[1]] = x
+        n = int(.004 * SR); mus[:, i:i + n] *= np.linspace(0, 1, n); mus[:, int((end or N / SR) * SR):] = 0; self._bed(mus, title or os.path.basename(path), level, fade, duck, end)
+
+    def _bed(self, mus, title, level, fade, duck, end=None):
+        N = self.N; E = min(N, int((end or N / SR) * SR)); mus *= level / np.sqrt((mus[:, :E] ** 2).mean())
         for e in self.events:
             if e['track'] == 'click':
                 i = max(0, int((e['at'] - .008) * SR)); m = min(N - i, int(.13 * SR))
-                if m > 0: mus[:, i:i + m] *= 1 - (.65 if e['db'] == 0 else .5) * np.interp(np.arange(m) / m, [0, .06, .5, 1], [0, 1, 1, 0])
-        n = int(fade * SR); mus[:, -n:] *= np.linspace(1, 0, n) ** 1.3; self.stem['music'] = mus; self.tracks['music'][1] = title or os.path.basename(path)
+                if m > 0: mus[:, i:i + m] *= 1 - (duck + .15 if e['db'] == 0 else duck) * np.interp(np.arange(m) / m, [0, .06, .5, 1], [0, 1, 1, 0])
+        n = int(fade * SR); mus[:, E - n:E] *= np.linspace(1, 0, n) ** 1.3; self.stem['music'] = mus; self.tracks['music'][1] = title
 
     def save(self, out, loud=-15.):
         mix = sum(self.stem.values()); n = int(.3 * SR); mix[:, -n:] *= np.linspace(1, 0, n)
