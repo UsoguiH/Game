@@ -18,19 +18,17 @@ KEYS = [(f, 'Type on the site') for f in (941, 946, 951, 956, 961, 966, 971, 976
 # Few clicks while the word and the name come in (0-3 s), and none while the site types itself and is read (14-17 s): the effects below carry those moments
 OFF = {99, 104, 109, 114.6, 122, 124, 129, 133, 151, 154, 168, 173, 178, 184, 254.5, 278, 288, 306, 313, 1026, 1040, 1054, 1064, 1070, 1138, 1145, 1155, 1171}
 WORD = [w for w in WORD if w[0] not in OFF]
-for L, kind in ((BIG, 'tap'), (CUT, 'cut'), (WORD, 'word')): kit.clicks([(s(f), l) for f, l in L], kind)
-put('type', s(1240), -20, 'Counter'); put('type', s(938), -23, 'The site types itself', 'letters')
-for k in range(3): put('gear', s(1507 + k * 9), -11, 'Timer tick', pan=(-.15, .15)[k % 2])
-put('gear', s(2563), -11, 'Clock tick')
+for L, kind in ((BIG, 'tap'), (CUT, 'cut'), (WORD, 'word')): kit.clicks([(s(f), l) for f, l in L], kind, gap=.4)   # never a burst: at least 0.4 s between two clicks, the important one stays
+put('gear', s(1516), -11, 'Timer tick')
 def tuned(name, n):
     """The same recording played n semitones higher or lower, so that it is in tune with the song at that moment."""
     k = f'{name}{n:+d}'
     if k not in kit.smp: x = kit.smp[name]; r = 2 ** (n / 12); t = np.arange(int(x.shape[1] / r)) * r; kit.add(k, np.stack([np.interp(t, np.arange(x.shape[1]), c) for c in x]))
     return k
-for k, v in dict(boom=['Soft boom', '4.mp3, from its hit on'], twinkle=['Twinkle', '3.mp3, its tail'], gears=['Clock at work', '7. Gears.mp3']).items(): kit.tracks[k] = v; kit.stem[k] = kit.stem['hit'] * 0
+for k, v in dict(boom=['Soft boom', '4.mp3, from its hit on'], twinkle=['Twinkle', '3.mp3, its tail']).items(): kit.tracks[k] = v; kit.stem[k] = kit.stem['hit'] * 0
 FX = [('hit', 0, 116, -16, '"Meet" snaps together'), ('boom', 3, 158, -17, 'The logo'), ('chime', -1, 186, -11, 'Logo is whole'), ('twinkle', 0, 254, -18, 'Dots between the words'),
       ('boom', -2, 545, -16, 'The desk'), ('chirp', 3, 577, -13, 'Bloub appears'), ('chime', 6, 654, -15, '"Hi"'), ('chime', 1, 915.5, -10, 'Tap the link'),
-      ('chirp', -2, 980, -14, 'The site breaks into squares'), ('gears', 0, 1011, -8, 'Bloub reads the project'), ('chime', 1, 1080.5, -10, 'Bloub is done'), ('twinkle', -3, 1110, -17, '"On it."'),
+      ('chirp', -2, 980, -14, 'The site breaks into squares'), ('twinkle', -2, 1018, -19, 'Bloub reads the project'), ('chime', 1, 1080.5, -10, 'Bloub is done'), ('twinkle', -3, 1110, -17, '"On it."'),
       ('boom', 3, 1337, -17, '"Let\u2019s"'), ('hit', 0, 1441, -11, 'Tabs start'), ('chime', 6, 1441, -12, 'Tabs start'), ('chime', 6, 1685, -7, 'Your island is ready'), ('twinkle', 3, 1697, -13, 'Confetti'),
       ('chirp', -3, 1752, -16, 'Agents at work'), ('boom', 5, 1920, -14, 'The wall'), ('chirp', -2, 2071, -11, 'The island opens'), ('hit', 0, 2071, -14, 'The island opens'),
       ('chime', -1, 2175, -12, 'Card: today'), ('chime', 1, 2216, -12, 'Card: tokens'), ('chime', 6, 2257, -11, 'Card: needs you'), ('boom', -4, 2379, -14, 'Ask'), ('twinkle', -1, 2478, -14, 'Live tabs'),
