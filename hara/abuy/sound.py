@@ -161,7 +161,7 @@ hi_(S(48)-.1,S(49)-.05,.065,(80,81),1.2);trm(S(48),S(49)-.05,.075,(38,39),1.2);s
 # the morning, as if nothing
 arp(M,[53,57,60,65,69,72,77,81,84],AT['ca']+.02,.045,g=.28);hap(AT['ca'],S(52)-.05,lead=.9,comp=1.05,counter=.8,perco=.9);eid(S(52)-.05,VC+.05,.9,lead=.85)
 # nothing plays from here to the last second
-big(C['SHK'],.40);big(C['SLAMF'],.60,1);big(C['SLAMF']+.04,.36,2)
+big(C['SLAMF'],.60,1);big(C['SLAMF']+.04,.36,2)
 # ================= EFFECTS: CC0 recordings, and cartoon sounds and cat voices made here from scratch
 f=lambda x,t,*a:F.add(x,R(t),*a)
 nz=lambda x:x/np.abs(x).max()
@@ -426,14 +426,16 @@ for q in RNG:ring(q,.17,.1)
 ring(S(55)-.02,.09,.1);click(A(55,0)-.1,.20,4);cloth(S(55)-.1,.10);msgp(VC-.08,.14)
 # ---- he calls
 click(VC,.45,-5);thud(VC,.36,-7);hall_(VC+.05,AT['dc'],.030);f(whoosh(.3,1,4800),A(57,1)-.18,.20,0,.2);thud(A(57,1)-.05,.34,-5)
-hush(AT['dc'],BLACK,.035);tt(AT['dc']+.1,BLACK-.05,.5,.10);thud(AT['dc']+.02,.34,-8);gasp(E(58)+.10,.10,6);hb(S(59)-.1,BLACK-.1,.16,.34,66,88)
-thud(AT['de'],.52,-8);sub(AT['de'],.34,.7);creak(AT['de']+.25,.07,-.2,-3);steamy(AT['de'],BLACK-.05,.035);clink(S(61)+.1,.05,-3,-.1)
-# ---- the last second
 SHK,SHKE,SLAMF=C['SHK'],C['SHKE'],C['SLAMF']
-rev(SHK-.01,.42,.40);shock(SHK,.72,-2,.34);thud(SHK,.8,-7);glassH(SHK,.55,.1);powerdn(SHK+.02,.28)
-shock(SLAMF,.86,3,.62);scream(SLAMF+.10,.52,.26,5);thud(SLAMF,.95,-8);f(whoosh(.35,2,6500),SLAMF-.16,.34,0,.2);ice(SLAMF,SHKE,.10);[thud(t,.42,-9) for t in(SLAMF+.24,SLAMF+.46)]
+hush(AT['dc'],SLAMF,.035);tt(AT['dc']+.1,SLAMF-.05,.5,.10);thud(AT['dc']+.02,.34,-8);gasp(E(58)+.10,.10,6);hb(S(59)-.1,SLAMF-.1,.16,.34,66,88)
+thud(AT['de'],.52,-8);sub(AT['de'],.34,.7);creak(AT['de']+.25,.07,-.2,-3);steamy(AT['de'],SLAMF-.05,.035);clink(S(61)+.1,.05,-3,-.1)
+# ---- the last second
+
+rev(SLAMF-.01,.30,.22);creak(SHK+.06,.05,.1,-4)
+shock(SLAMF,.86,1,.62);scream(SLAMF+.06,.62,.27,5);thud(SLAMF,.95,-8);glassH(SLAMF,.42,.1);powerdn(SLAMF+.04,.26);gasp(SLAMF+.16,.34,7);ice(SLAMF,SHKE,.10)
+for i_,q in enumerate((.42,.62,.86,1.04,1.24)):thud(SLAMF+q,(.62,.40)[i_%2],-9)# her heart
 def lines(v):return v# one voice, clean
-PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45),(SHK,.28,1.5),(SLAMF,.50,1.35)]
+PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45),(SLAMF,.50,1.35)]
 v,_=sf.read('audio/voice.wav')
 if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)
@@ -447,8 +449,8 @@ if __name__=='__main__':
     gn=np.ones(len(q))
     for a,b,k in((.2,AT['c1'],1.7),(AT['c1'],AT['g1'],1.4),(AT['g1'],AT['i1'],1.35),(BKE,BKE+.9,1.3),(AT['i1'],AT['p1'],1.75),(AT['q1'],FL2-.1,1.7),(LMP,FRZ-.6,1.5),(FRZ,AT['ab'],1.6),(AT['ab'],AT['ca'],1.75),(AT['ca'],VC,1.5)):gn=np.maximum(gn,np.interp(q,pt(a-.02,a+.25,b-.01,b+.01),[1,k,k,1]))
     X=X*gn[:,None]
-    X=dip(X,[(KNB-.14,KNB-.01,.05,.05),(AT['p1'],AT['q1']-.03,.12,.12),(FL2-.16,BKE-.01,.05,0),(FRZ-.12,FRZ-.05,.05,0),(S(40)-.1,E(40)+.35,.1,.0),(S(46)-.05,S(47)-.2,.15,.25),(VC,C['SHK']-.012,.010,0),(C['SHKE'],END_+1,.010,0)])
-    SIL=[(BLACK,C['SHK']-.44,.010,0),(C['SHKE'],C['SHKE']+.02,.010,.30),(C['SHKE']+.02,END_+1,.02,.22),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.7,30:.8,31:.8,32:.7,33:.75,35:.85,39:.8,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
+    X=dip(X,[(KNB-.14,KNB-.01,.05,.05),(AT['p1'],AT['q1']-.03,.12,.12),(FL2-.16,BKE-.01,.05,0),(FRZ-.12,FRZ-.05,.05,0),(S(40)-.1,E(40)+.35,.1,.0),(S(46)-.05,S(47)-.2,.15,.25),(VC,C['SLAMF']-.012,.010,0),(C['SHKE'],END_+1,.010,0)])
+    SIL=[(C['SHKE'],C['SHKE']+.02,.010,.30),(C['SHKE']+.02,END_+1,.02,.22),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.7,30:.8,31:.8,32:.7,33:.75,35:.85,39:.8,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
     final(v,X,Fx,D,'audio/mix.wav',m_under=14.5,f_under=13,solo=Zx)
 
 _m,_=sf.read('audio/mix.wav');_q=np.arange(len(_m))/SR;_e=np.ones(len(_m))
