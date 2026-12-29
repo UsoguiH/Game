@@ -15,7 +15,8 @@ W = {'Letter lands': (95.3, 99, 104, 109, 114.6, 116.6, 122, 124, 129, 133, 151,
      'Ring dot': (1026, 1040, 1054, 1064, 1070, 2858, 2866, 2882, 2905, 2918, 2944, 2960, 2972), 'Agent joins': (1135, 1167, 1260), 'Count': (1276, 1300, 1315), 'Pin': (1402,), 'Dot of three': (1447, 1452, 1457), 'Confetti': (1689, 1697, 1704, 1711, 1717, 1724, 1735, 1745), 'Label': (1995, 2000, 2009, 2015, 2021, 2027, 2050, 2057, 2064), 'Card fans out': (2284, 2290), 'Card lifts': (2370,), 'Number turns': (2486, 2493), 'Tile becomes a dot': (2797, 2802, 2818, 2828, 2836, 2842), 'Ring grows': (2984, 2990, 2996, 3007), 'Row passes': (1799, 1829, 1853)}
 WORD = sorted((f, l) for l, fs in W.items() for f in fs)
 KEYS = [(f, 'Type on the site') for f in (941, 946, 951, 956, 961, 966, 971, 976)] + [(980 + k * 4.5, 'Squares spread') for k in range(7)]
-QUIET = 3   # the first three seconds are music alone
+QUIET = 3   # "Meet" has three soft clicks, then the song starts on the logo and plays alone until here
+for f, l in ((95.3, 'The letters drop in'), (116.6, '"Meet" snaps together'), (133, 'The last dots')): put('click', s(f), -19, l)   # softer than the rest: nothing plays under them
 # No clicks while the site types itself and is read (14-17 s): the effects below carry those moments
 OFF = {99, 104, 109, 114.6, 122, 124, 129, 133, 151, 154, 168, 173, 178, 184, 254.5, 278, 288, 306, 313, 1026, 1040, 1054, 1064, 1070, 1138, 1145, 1155, 1171}
 WORD = [w for w in WORD if w[0] not in OFF]
@@ -38,5 +39,5 @@ FX = [('hit', 0, 116, -16, '"Meet" snaps together'), ('boom', 3, 158, -17, 'The 
 for name, n, f, db, l in FX:
     if s(f) >= QUIET: put(name, s(f), db, l, tuned(name, n) if n else name)
 # The song plays whole, never cut: its beat enters on the logo, its break falls on the cut to "ask", and it stops as the address appears
-kit.song('song.flac', start=2.33 - s(158), end=s(3017) + .22, title='Song from the uploaded recording', duck=.12, lead=(1.326, 4.2087))   # its count-in is all sharp ticks: the end of its first bar plays there instead
+kit.song('song.flac', start=2.33 - s(158), end=s(3017) + .22, title='Song from the uploaded recording', duck=.12, enter=1.326)   # its count-in is all sharp ticks, so it is first heard on its beat, once
 kit.save(sys.argv[1] if len(sys.argv) > 1 else 'score.wav', loud=-15.8)
