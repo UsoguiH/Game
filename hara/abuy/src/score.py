@@ -90,4 +90,5 @@ lowm(S(45)-.05,S(48)-.1,.095,.3);cold(S(45),S(48)-.1,.95,2);trm(S(47)-.1,S(48)-.
 hi_(S(48)-.1,S(49)-.05,.065,(80,81),1.2);trm(S(48),S(49)-.05,.075,(38,39),1.2);stab(S(49)-.04,(38,45,50,57),.14);lowm(S(49),S(50)-.2,.09,.3);hi_(E(49),S(50)-.18,.055,(83,84),.2)
 # the morning, as if nothing
 arp(M,[53,57,60,65,69,72,77,81,84],AT['ca']+.02,.045,g=.28);hap(AT['ca'],S(52)-.05,lead=.9,comp=1.05,counter=.8,perco=.9);eid(S(52)-.05,VC+.05,.9,lead=.85)
-# nothing plays from here to the end
+# nothing plays from here to the last second
+big(C['SHK'],.40);big(C['SLAMF'],.60,1);big(C['SLAMF']+.04,.36,2)

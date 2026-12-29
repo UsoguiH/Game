@@ -17,7 +17,7 @@ NT=AT['ca']
 rn(0,1.9,.24);rn(1.9,3.3,.15);rn(3.3,AT['c1'],.055);rn(AT['c1'],AT['e1'],.095);rn(AT['e1'],AT['g1'],.065);rn(AT['g1'],AT['i1'],.05);rn(AT['i1'],AT['t1'],.055);rn(AT['t1'],AT['x1'],.075);rn(AT['x1'],AT['z1'],.05);rn(AT['z1'],AT['ab'],.085);rn(AT['ab'],AT['ac'],.19);rn(AT['ac'],AT['ae'],.10);rn(AT['ae'],AT['ag'],.115);rn(AT['ag'],AT['ah'],.17);rn(AT['ah'],AT['ba'],.115);rn(AT['ba'],NT-.2,.060)
 for a,z,g in((AT['ac'],AT['ag'],.07),(AT['ah'],AT['bc'],.05),(AT['bd'],NT-.2,.05),(AT['i1'],AT['m1'],.03),(AT['p1'],AT['q1'],.05)):drip(a,z,g)
 # ---- 0  the thunder, and down
-clap_(.0,1.0);f(whoosh(1.3,-2,4200),.40,.40,.2,.3);f(whoosh(.7,0,5000),1.15,.34,-.2,.3);wst(1.52,.12,.1);creak(1.74,.16,-.2,-2);bolt(1.66,.22);[stp(2.1+i*.30,.15,i,.05) for i in range(4)];f(whoosh(.8,-1,4600),2.39,.26,0,.3)
+clap_(.0,1.0);f(whoosh(4.4,-3,3800),.30,.46,.1,.3);f(whoosh(2.6,0,5200),.75,.24,-.15,.3);wst(1.52,.12,.1);creak(1.74,.16,-.2,-2);bolt(1.66,.22);[stp(2.1+i*.30,.15,i,.05) for i in range(4)];pass_=0
 f(whoosh(.5,1,5200),A(1,2)-.38,.30,.4,.2);thud(A(1,2)-.02,.42,-7);pop(A(1,2),.10,2)
 # ---- eleven, the door
 bong(AT['c1']+.04,.32,-2);tt(AT['c1']+.35,AT['e1'],.5,.13);f(whoosh(.4,-1,4600),C['D3']-.10,.26,-.3,.2);bolt(C['D3']-.05,.26);creak(C['D3'],.18,-.2,-2);[wst(A(3,2)-.05+i*.27,.16,-.1,i) for i in range(3)]
@@ -69,5 +69,9 @@ ring(S(55)-.02,.09,.1);click(A(55,0)-.1,.20,4);cloth(S(55)-.1,.10);msgp(VC-.08,.
 click(VC,.45,-5);thud(VC,.36,-7);hall_(VC+.05,AT['dc'],.030);f(whoosh(.3,1,4800),A(57,1)-.18,.20,0,.2);thud(A(57,1)-.05,.34,-5)
 hush(AT['dc'],BLACK,.035);tt(AT['dc']+.1,BLACK-.05,.5,.10);thud(AT['dc']+.02,.34,-8);gasp(E(58)+.10,.10,6);hb(S(59)-.1,BLACK-.1,.16,.34,66,88)
 thud(AT['de'],.52,-8);sub(AT['de'],.34,.7);creak(AT['de']+.25,.07,-.2,-3);steamy(AT['de'],BLACK-.05,.035);clink(S(61)+.1,.05,-3,-.1)
+# ---- the last second
+SHK,SHKE,SLAMF=C['SHK'],C['SHKE'],C['SLAMF']
+rev(SHK-.01,.42,.40);shock(SHK,.72,-2,.34);thud(SHK,.8,-7);glassH(SHK,.55,.1);powerdn(SHK+.02,.28)
+shock(SLAMF,.86,3,.62);scream(SLAMF+.10,.52,.26,5);thud(SLAMF,.95,-8);f(whoosh(.35,2,6500),SLAMF-.16,.34,0,.2);ice(SLAMF,SHKE,.10);[thud(t,.42,-9) for t in(SLAMF+.24,SLAMF+.46)]
 def lines(v):return v# one voice, clean
-PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45)]
+PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45),(SHK,.28,1.5),(SLAMF,.50,1.35)]

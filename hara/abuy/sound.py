@@ -6,7 +6,7 @@ HB=[(41,48),(38,45),(46,41),(48,41)];HC=[(60,65,69),(62,65,69),(62,65,70),(60,64
 SNK=[74,0,77,76, 0,74,70,0, 69,0,73,76, 0,74,73,0, 70,0,74,79, 0,77,74,0, 73,74,76,73, 0,70,69,0]
 NB=[(38,45),(45,40),(43,38),(45,38)];NC=[(57,62,65),(57,61,64),(58,62,67),(57,61,64)]
 from studio import *
-E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][61][0]+3.4)))
+E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][61][0]+4.10)))
 R,D=warp(END);M=Bus(D);F=Bus(D);G=lambda t:Real(round(R(t)/E8)*E8)
 sneaky,held,arp=[onstory(q,R) for q in(sneaky,held,arp)]
 def mode(m,b,c):studio.MEL,studio.BASS,studio.CH=m,b,c
@@ -160,7 +160,8 @@ lowm(S(45)-.05,S(48)-.1,.095,.3);cold(S(45),S(48)-.1,.95,2);trm(S(47)-.1,S(48)-.
 hi_(S(48)-.1,S(49)-.05,.065,(80,81),1.2);trm(S(48),S(49)-.05,.075,(38,39),1.2);stab(S(49)-.04,(38,45,50,57),.14);lowm(S(49),S(50)-.2,.09,.3);hi_(E(49),S(50)-.18,.055,(83,84),.2)
 # the morning, as if nothing
 arp(M,[53,57,60,65,69,72,77,81,84],AT['ca']+.02,.045,g=.28);hap(AT['ca'],S(52)-.05,lead=.9,comp=1.05,counter=.8,perco=.9);eid(S(52)-.05,VC+.05,.9,lead=.85)
-# nothing plays from here to the end
+# nothing plays from here to the last second
+big(C['SHK'],.40);big(C['SLAMF'],.60,1);big(C['SLAMF']+.04,.36,2)
 # ================= EFFECTS: CC0 recordings, and cartoon sounds and cat voices made here from scratch
 f=lambda x,t,*a:F.add(x,R(t),*a)
 nz=lambda x:x/np.abs(x).max()
@@ -375,7 +376,7 @@ NT=AT['ca']
 rn(0,1.9,.24);rn(1.9,3.3,.15);rn(3.3,AT['c1'],.055);rn(AT['c1'],AT['e1'],.095);rn(AT['e1'],AT['g1'],.065);rn(AT['g1'],AT['i1'],.05);rn(AT['i1'],AT['t1'],.055);rn(AT['t1'],AT['x1'],.075);rn(AT['x1'],AT['z1'],.05);rn(AT['z1'],AT['ab'],.085);rn(AT['ab'],AT['ac'],.19);rn(AT['ac'],AT['ae'],.10);rn(AT['ae'],AT['ag'],.115);rn(AT['ag'],AT['ah'],.17);rn(AT['ah'],AT['ba'],.115);rn(AT['ba'],NT-.2,.060)
 for a,z,g in((AT['ac'],AT['ag'],.07),(AT['ah'],AT['bc'],.05),(AT['bd'],NT-.2,.05),(AT['i1'],AT['m1'],.03),(AT['p1'],AT['q1'],.05)):drip(a,z,g)
 # ---- 0  the thunder, and down
-clap_(.0,1.0);f(whoosh(1.3,-2,4200),.40,.40,.2,.3);f(whoosh(.7,0,5000),1.15,.34,-.2,.3);wst(1.52,.12,.1);creak(1.74,.16,-.2,-2);bolt(1.66,.22);[stp(2.1+i*.30,.15,i,.05) for i in range(4)];f(whoosh(.8,-1,4600),2.39,.26,0,.3)
+clap_(.0,1.0);f(whoosh(4.4,-3,3800),.30,.46,.1,.3);f(whoosh(2.6,0,5200),.75,.24,-.15,.3);wst(1.52,.12,.1);creak(1.74,.16,-.2,-2);bolt(1.66,.22);[stp(2.1+i*.30,.15,i,.05) for i in range(4)];pass_=0
 f(whoosh(.5,1,5200),A(1,2)-.38,.30,.4,.2);thud(A(1,2)-.02,.42,-7);pop(A(1,2),.10,2)
 # ---- eleven, the door
 bong(AT['c1']+.04,.32,-2);tt(AT['c1']+.35,AT['e1'],.5,.13);f(whoosh(.4,-1,4600),C['D3']-.10,.26,-.3,.2);bolt(C['D3']-.05,.26);creak(C['D3'],.18,-.2,-2);[wst(A(3,2)-.05+i*.27,.16,-.1,i) for i in range(3)]
@@ -427,8 +428,12 @@ ring(S(55)-.02,.09,.1);click(A(55,0)-.1,.20,4);cloth(S(55)-.1,.10);msgp(VC-.08,.
 click(VC,.45,-5);thud(VC,.36,-7);hall_(VC+.05,AT['dc'],.030);f(whoosh(.3,1,4800),A(57,1)-.18,.20,0,.2);thud(A(57,1)-.05,.34,-5)
 hush(AT['dc'],BLACK,.035);tt(AT['dc']+.1,BLACK-.05,.5,.10);thud(AT['dc']+.02,.34,-8);gasp(E(58)+.10,.10,6);hb(S(59)-.1,BLACK-.1,.16,.34,66,88)
 thud(AT['de'],.52,-8);sub(AT['de'],.34,.7);creak(AT['de']+.25,.07,-.2,-3);steamy(AT['de'],BLACK-.05,.035);clink(S(61)+.1,.05,-3,-.1)
+# ---- the last second
+SHK,SHKE,SLAMF=C['SHK'],C['SHKE'],C['SLAMF']
+rev(SHK-.01,.42,.40);shock(SHK,.72,-2,.34);thud(SHK,.8,-7);glassH(SHK,.55,.1);powerdn(SHK+.02,.28)
+shock(SLAMF,.86,3,.62);scream(SLAMF+.10,.52,.26,5);thud(SLAMF,.95,-8);f(whoosh(.35,2,6500),SLAMF-.16,.34,0,.2);ice(SLAMF,SHKE,.10);[thud(t,.42,-9) for t in(SLAMF+.24,SLAMF+.46)]
 def lines(v):return v# one voice, clean
-PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45)]
+PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45),(SHK,.28,1.5),(SLAMF,.50,1.35)]
 v,_=sf.read('audio/voice.wav')
 if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)
@@ -442,8 +447,8 @@ if __name__=='__main__':
     gn=np.ones(len(q))
     for a,b,k in((.2,AT['c1'],1.7),(AT['c1'],AT['g1'],1.4),(AT['g1'],AT['i1'],1.35),(BKE,BKE+.9,1.3),(AT['i1'],AT['p1'],1.75),(AT['q1'],FL2-.1,1.7),(LMP,FRZ-.6,1.5),(FRZ,AT['ab'],1.6),(AT['ab'],AT['ca'],1.75),(AT['ca'],VC,1.5)):gn=np.maximum(gn,np.interp(q,pt(a-.02,a+.25,b-.01,b+.01),[1,k,k,1]))
     X=X*gn[:,None]
-    X=dip(X,[(KNB-.14,KNB-.01,.05,.05),(AT['p1'],AT['q1']-.03,.12,.12),(FL2-.16,BKE-.01,.05,0),(FRZ-.12,FRZ-.05,.05,0),(S(40)-.1,E(40)+.35,.1,.0),(S(46)-.05,S(47)-.2,.15,.25),(VC,END_,.010,0)])
-    SIL=[(BLACK,END_,.010,0),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.7,30:.8,31:.8,32:.7,33:.75,35:.85,39:.8,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
+    X=dip(X,[(KNB-.14,KNB-.01,.05,.05),(AT['p1'],AT['q1']-.03,.12,.12),(FL2-.16,BKE-.01,.05,0),(FRZ-.12,FRZ-.05,.05,0),(S(40)-.1,E(40)+.35,.1,.0),(S(46)-.05,S(47)-.2,.15,.25),(VC,C['SHK']-.012,.010,0),(C['SHKE'],END_+1,.010,0)])
+    SIL=[(BLACK,C['SHK']-.44,.010,0),(C['SHKE'],C['SHKE']+.02,.010,.30),(C['SHKE']+.02,END_+1,.02,.22),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.7,30:.8,31:.8,32:.7,33:.75,35:.85,39:.8,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
     final(v,X,Fx,D,'audio/mix.wav',m_under=14.5,f_under=13,solo=Zx)
 
 _m,_=sf.read('audio/mix.wav');_q=np.arange(len(_m))/SR;_e=np.ones(len(_m))

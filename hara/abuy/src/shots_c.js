@@ -39,12 +39,22 @@ function dc(t,a,b){dnM(t);F.sat*=.84;Mm(t,{f:.02,look:[.05,.7],eyes:'wide',mouth
 function dd(t,a,b){dnM(t);F.sat*=.80;const q=ss(A(59,1)-.05,A(59,2)+.35,t),q2=ss(A(59,3)-.05,A(59,5),t);Mm(t,{f:lerp(.02,-.55,q2),look:[lerp(.05,-.95,q2),lerp(.8,-.05,q)],eyes:'wide',mouth:'flat',brow:-1,browLift:lerp(.8,1.9,q)},1);cl(t,a,b,V(SEAT.mom.x,1.54,SEAT.mom.z),[.24,.02,1.85],[.10,.0,1.02],45,42,.02,L1,-.05);near(t,.30+.25*lin(a,b,t));}
 function de(t,a,b){dnM(t);F.sat*=.78;const u=lin(a,b,t);kc([[a,[.30,1.55,1.05],[-1.35,1.05,-.55],46],[b,[.02,1.48,.62],[-1.38,1.02,-.55],45,L1]],t,.0,t,.002);steam(t,V(CUP[0],1.06,CUP[2]),1,.7,9);near(t,.34+.1*u);}
 function df(t,a,b){dnM(t);F.sat*=.80;const u=lin(a,b,t);kc([[a,[-.02,1.18,.62],[-.95,1.02,-.28],40],[b,[-.30,1.14,.30],[-.90,1.02,-.24],36,L1]],t,.0,t,.002);steam(t,V(CUP[0],1.05,CUP[2]),1.25,.62,13);near(t,.42+.2*u);}
+// ================= the last second: the word is said in the dark, and then he is standing behind them
+const BLACK=A(61,5)-.01,SHK=BLACK+.60,SHKE=SHK+1.0,SLAMF=SHK+.34;
+const nightB=(k=1)=>over.push(c=>{c.globalCompositeOperation='multiply';c.fillStyle=`rgba(96,124,236,${.86*k})`;c.fillRect(0,0,W,HH);c.globalCompositeOperation='lighter';const g=c.createRadialGradient(540,760,40,540,760,760);g.addColorStop(0,`rgba(150,186,255,${.13*k})`);g.addColorStop(1,'rgba(60,90,255,0)');c.fillStyle=g;c.fillRect(0,0,W,HH);c.globalCompositeOperation='source-over';});
+const wht=(t,a,k=.9)=>{const d=t-a;if(d>=0&&d<.12)over.push(c=>{c.fillStyle=`rgba(224,234,255,${k*(1-d/.12)})`;c.fillRect(0,0,W,HH);});};
+function dg(t,a,b){dnM(t);const q=t>=SLAMF,z0=q?-.95:-1.70;
+ ABU(1,t,V(.0,.02,z0),{bag:0,f:0,look:[0,.05],eyes:'wide',browLift:q?.7:.2,brow:0,mouth:'smile',y:q?0:-10,head:q?.06*Math.sin(t*63):.12,armL:[-150,-330],armR:[150,-330]},q?1:0);
+ if(!q){Mm(t,{f:-.5,look:[-.95,-.05],eyes:'wide',mouth:'flat',brow:-1,browLift:1.8});Rm(t,{f:-.5,look:[-.95,0],eyes:'wide',mouth:'flat',brow:-1,browLift:1.6},1);}
+ if(!q)kc([[a,[.0,1.78,1.95],[.0,1.58,-1.7],50],[SLAMF,[.0,1.78,1.40],[.0,1.64,-1.7],49,L1]],t,.03,t,.003,shk(t,a,.09,.5));
+ else kc([[SLAMF,[.0,1.80,.95],[.0,1.80,-.95],48],[SLAMF+.11,[.0,1.80,.36],[.0,1.80,-.95],48,eo],[SLAMF+.38,[.0,1.81,.16],[.0,1.81,-.95],48,L1],[b-.42,[.0,1.84,-.34],[.0,1.84,-.95],48,q=>q*q]],t,-.05+.03*Math.sin(t*47),t,.003,shk(t,SLAMF,.07,.8)+.010);
+ nightB(1);near(t,q?.62:.80);wht(t,a);if(q){wht(t,SLAMF,.8);if(Math.sin(t*71)*Math.sin(t*33+1)>.60&&t>SLAMF+.14)outA(t,t,1);}}
 // ================= the order of things
-const BLACK=A(61,5)-.01,END_=BLACK+1.45;nocap(BLACK-.02,END_+9);
+const END_=SHKE+.42;nocap(BLACK-.02,END_+9);
 const T_=[[0,a0],[A0E,c1],[S(4)-.05,e1],[KNB,f1],[S(6)-.10,g1],[S(7)-.06,h1],[S(8)-.10,i1],[A(9,3)-.10,j1],[S(10)-.14,k1],[S(11)-.12,l1],[S(12)-.08,m1],[S(13)-.14,n1],[S(14)-.10,o1],[S(15)-.50,p1],[S(16)-.12,q1],[S(17)-.16,r1],[S(18)-.14,s1],[S(19)-.10,s2],
  [S(20)-.12,t1],[LMP,u1],[S(23)-.14,v1],[A(23,2)-.06,w1],[S(26)-.16,x1],[S(27)-.10,x2],[S(28)-.10,y1],[S(29)-.10,y2],[S(30)-.24,z1],[S(32)-.22,aa],[S(34)-.12,ab],[S(36)-.16,ac],[S(37)-.12,ad],[S(38)-.12,ae],[S(39)-.14,af],[S(40)-.12,ag],[S(41)-.18,ah],
- [S(42)-.20,ba],[S(43)-.10,bb],[S(44)-.12,bc],[A(44,2)-.08,bd],[S(45)-.12,be],[S(47)-.14,bf],[S(48)-.16,bg],[E(49)+.18,bh],[S(50)-.14,ca],[S(51)-.12,cb],[S(52)-.14,cc],[S(53)-.12,cd],[A(53,3)-.08,cd2],[S(54)-.14,ce],[S(55)-.12,cf],[VC,da],[A(57,1)-.10,db],[S(58)-.10,dc],[S(59)-.20,dd],[S(60)-.12,de],[S(61)-.14,df]];
+ [S(42)-.20,ba],[S(43)-.10,bb],[S(44)-.12,bc],[A(44,2)-.08,bd],[S(45)-.12,be],[S(47)-.14,bf],[S(48)-.16,bg],[E(49)+.18,bh],[S(50)-.14,ca],[S(51)-.12,cb],[S(52)-.14,cc],[S(53)-.12,cd],[A(53,3)-.08,cd2],[S(54)-.14,ce],[S(55)-.12,cf],[VC,da],[A(57,1)-.10,db],[S(58)-.10,dc],[S(59)-.20,dd],[S(60)-.12,de],[S(61)-.14,df],[SHK,dg]];
 const SH=T_.map(([a,f],i)=>{const b=i+1<T_.length?T_[i+1][0]:END_;return[a,i+1<T_.length?b:9999,t=>f(t,a,b),f.name];});
 const at=f=>T_.find(q=>q[1]===f)[0];
-window.SHOTS=SH.map(s=>[s[0],Math.min(s[1],END_),s[3]]);window.CUE={DOA,DOB,KNB,FL2,BKE,LMP,LON,STP:[STQ,S(25)+.05],FRZ,ST4,KNK,RNG,VC,BLACK,END_,D3:A(3,0)+.05,NBO:A(41,0),NBC:at(ba)-.75,AT:Object.fromEntries(T_.map(([a,f])=>[f.name,a]))};
+window.SHOTS=SH.map(s=>[s[0],Math.min(s[1],END_),s[3]]);window.CUE={DOA,DOB,KNB,FL2,BKE,LMP,LON,STP:[STQ,S(25)+.05],FRZ,ST4,KNK,RNG,VC,BLACK,END_,SHK,SHKE,SLAMF,D3:A(3,0)+.05,NBO:A(41,0),NBC:at(ba)-.75,AT:Object.fromEntries(T_.map(([a,f])=>[f.name,a]))};
 const WHIP=[[at(g1),0,1],[at(x2),1,0]],GHOST=[[at(ba),.3],[at(ca),.25]];
