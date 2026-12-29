@@ -49,7 +49,7 @@ cloth(S(26)+.1,.12);cloth(A(26,2),.24);f(whoosh(.3,3,6000),A(26,2)+.1,.16,.1,.2)
 [f(fx('Effects/quick_exhale.ogg',9,1500,9000),A(28,1)+q,.10,0,.1) for q in(.0,.20)];laugh(E(29)+.02,.06,9,.5);shim(A(29,4),.05,2)
 # ---- the smile
 rev(FRZ-.01,.35,.24);thud(FRZ,.50,-8);ice(FRZ,S(32)-.1,.07);hb(FRZ+.1,S(32)-.1,.24,.34,76,84)
-creak(ST4[0]-.55,.20,-.2,-2);[(stp(q+.24,.34,i,.1),creak(q+.26,.05,.1,2)) for i,q in enumerate(ST4)]
+creak(ST4[0]-.55,.20,-.2,-2);[(stp(q+.24,.24,i,.1),creak(q+.26,.05,.1,2)) for i,q in enumerate(ST4)]
 [wst(t,.20*(1-.6*i/12),0,i) for i,t in enumerate(np.arange(S(34),S(36)-.3,.56))];f(whoosh(1.6,-5,2200),S(35)-.1,.22,0,.5)
 # ---- the window
 runS(S(36)-.1,S(37)-.35,.16,.26,-.2,1);clink(S(37)-.12,.05,-5);gasp(S(37)+.02,.14,6)

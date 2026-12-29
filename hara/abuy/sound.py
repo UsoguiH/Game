@@ -145,7 +145,7 @@ lowm(S(26)-.1,S(27)-.05,.08,.3);hi_(A(26,2),S(27)-.05,.06,(78,79),.6);runD(S(27)
 lull(S(28)-.1,FRZ-.55,1.2,pad=1.3,flute=.9,slow=1.15);arp(M,[53,57,60,65,69,72,77],A(29,4)-.05,.05,g=.20)
 # the smile that stays
 stab(FRZ-.03,(38,44,50,56),.26);hi_(FRZ,S(32)-.1,.075,(83,84),.08);trm(FRZ+.2,S(32)-.1,.06,(35,36),1.)
-for i,q in enumerate(ST4):stab(q+.10,(41-i,47-i,53-i),.14);bell((q+.14,82-i))
+for i,q in enumerate(ST4):stab(q+.10,(41-i,47-i,53-i),.09);bell((q+.14,82-i))
 lowm(S(32)-.1,S(34)-.1,.085,.4);hi_(S(33)-.1,S(34)-.1,.05,(80,81),.8)
 cold(S(34)-.1,S(36)-.15,1.05);lowm(S(34)-.1,S(36)-.15,.10,.4);hi_(S(35)-.1,S(36)-.15,.055,(84,85),1.)
 # the window
@@ -407,7 +407,7 @@ cloth(S(26)+.1,.12);cloth(A(26,2),.24);f(whoosh(.3,3,6000),A(26,2)+.1,.16,.1,.2)
 [f(fx('Effects/quick_exhale.ogg',9,1500,9000),A(28,1)+q,.10,0,.1) for q in(.0,.20)];laugh(E(29)+.02,.06,9,.5);shim(A(29,4),.05,2)
 # ---- the smile
 rev(FRZ-.01,.35,.24);thud(FRZ,.50,-8);ice(FRZ,S(32)-.1,.07);hb(FRZ+.1,S(32)-.1,.24,.34,76,84)
-creak(ST4[0]-.55,.20,-.2,-2);[(stp(q+.24,.34,i,.1),creak(q+.26,.05,.1,2)) for i,q in enumerate(ST4)]
+creak(ST4[0]-.55,.20,-.2,-2);[(stp(q+.24,.24,i,.1),creak(q+.26,.05,.1,2)) for i,q in enumerate(ST4)]
 [wst(t,.20*(1-.6*i/12),0,i) for i,t in enumerate(np.arange(S(34),S(36)-.3,.56))];f(whoosh(1.6,-5,2200),S(35)-.1,.22,0,.5)
 # ---- the window
 runS(S(36)-.1,S(37)-.35,.16,.26,-.2,1);clink(S(37)-.12,.05,-5);gasp(S(37)+.02,.14,6)
@@ -443,7 +443,7 @@ if __name__=='__main__':
     for a,b,k in((.2,AT['c1'],1.7),(AT['c1'],AT['g1'],1.4),(AT['g1'],AT['i1'],1.35),(BKE,BKE+.9,1.3),(AT['i1'],AT['p1'],1.75),(AT['q1'],FL2-.1,1.7),(LMP,FRZ-.6,1.5),(FRZ,AT['ab'],1.6),(AT['ab'],AT['ca'],1.75),(AT['ca'],VC,1.5)):gn=np.maximum(gn,np.interp(q,pt(a-.02,a+.25,b-.01,b+.01),[1,k,k,1]))
     X=X*gn[:,None]
     X=dip(X,[(KNB-.14,KNB-.01,.05,.05),(AT['p1'],AT['q1']-.03,.12,.12),(FL2-.16,BKE-.01,.05,0),(FRZ-.12,FRZ-.05,.05,0),(S(40)-.1,E(40)+.35,.1,.0),(S(46)-.05,S(47)-.2,.15,.25),(VC,END_,.010,0)])
-    SIL=[(BLACK,END_,.010,0),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.8,35:.85,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
+    SIL=[(BLACK,END_,.010,0),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.7,30:.8,31:.8,32:.7,33:.75,35:.85,39:.8,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
     final(v,X,Fx,D,'audio/mix.wav',m_under=14.5,f_under=13,solo=Zx)
 
 _m,_=sf.read('audio/mix.wav');_q=np.arange(len(_m))/SR;_e=np.ones(len(_m))

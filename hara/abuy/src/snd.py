@@ -26,7 +26,7 @@ tail=r(tail,"    final(v,X,","""    q=np.arange(len(X))/SR;pt=lambda *k:[float(R
     for a,b,k in((.2,AT['c1'],1.7),(AT['c1'],AT['g1'],1.4),(AT['g1'],AT['i1'],1.35),(BKE,BKE+.9,1.3),(AT['i1'],AT['p1'],1.75),(AT['q1'],FL2-.1,1.7),(LMP,FRZ-.6,1.5),(FRZ,AT['ab'],1.6),(AT['ab'],AT['ca'],1.75),(AT['ca'],VC,1.5)):gn=np.maximum(gn,np.interp(q,pt(a-.02,a+.25,b-.01,b+.01),[1,k,k,1]))
     X=X*gn[:,None]
     X=dip(X,[(KNB-.14,KNB-.01,.05,.05),(AT['p1'],AT['q1']-.03,.12,.12),(FL2-.16,BKE-.01,.05,0),(FRZ-.12,FRZ-.05,.05,0),(S(40)-.1,E(40)+.35,.1,.0),(S(46)-.05,S(47)-.2,.15,.25),(VC,END_,.010,0)])
-    SIL=[(BLACK,END_,.010,0),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.8,35:.85,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
+    SIL=[(BLACK,END_,.010,0),(KNB-.10,KNB-.01,.05,.05),(BKE-.05,BKE-.01,.03,.2)];Fx=dip(room(F,1.0,.24,.45),SIL+[(S(i)+.04,E(i),.05,k) for i,k in {0:.62,1:.8,2:.85,3:.85,21:.8,22:.7,30:.8,31:.8,32:.7,33:.75,35:.85,39:.8,40:.9}.items()]);Zx=dip(room(Z,1.0,.34,.9),SIL)
     final(v,X,""");tail=r(tail,"room(F,1.0,.24,.45),D","Fx,D");tail=r(tail,"f_under=13.5)","f_under=13,solo=Zx)")
 open('sound.py','w').write(head+open('src/score.py').read()+tools+open('src/cues.py').read()+tail)
 # the blows: a little over the voice, less than on the road of the 100 km
