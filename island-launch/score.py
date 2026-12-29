@@ -3,7 +3,8 @@
 Every time is a frame number of the picture (the same numbers as in js/*.js), so a sound lands on what is seen."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, 'tools')]
-from soundkit import Kit
+import soundkit; from soundkit import Kit
+soundkit.LEVEL.update(tap=-14, cut=-14, word=-14, key=-14.5)   # quiet clicks, close to each other in level
 Z = 77 / 60; s = lambda f: (f - 1) / 60 - Z   # the film starts on frame 78 of the recording
 kit = Kit(3018 / 60); put = kit.put
 BIG = [(915.5, 'Tap the link'), (1441, 'First tab lands'), (1682, 'Ready card'), (2478, 'Live tabs start'), (2656, 'The mural'), (2978, 'Island')]
@@ -14,11 +15,11 @@ W = {'Letter lands': (95.3, 99, 104, 109, 114.6, 116.6, 122, 124, 129, 133, 151,
 WORD = sorted((f, l) for l, fs in W.items() for f in fs)
 KEYS = [(f, 'Type on the site') for f in (941, 946, 951, 956, 961, 966, 971, 976)] + [(980 + k * 4.5, 'Squares spread') for k in range(7)]
 for L, kind in ((BIG, 'tap'), (CUT, 'cut'), (WORD, 'word'), (KEYS, 'key')): kit.clicks([(s(f), l) for f, l in L], kind)
-put('type', s(1240), -17, 'Counter'); put('type', s(938), -19, 'Site types in', 'letters')
-for f, db, l in [(186, -11, 'Logo is whole'), (1685, -8, 'Your island is ready'), (2699, -9, 'Congratulations'), (2990, -9, 'Island')]: put('chime', s(f), db, l)
-for k in range(3): put('gear', s(1507 + k * 9), -11, 'Timer tick', pan=(-.15, .15)[k % 2])
-put('gear', s(2563), -11, 'Clock tick')
-for f, db, l in [(1441, -9, 'Tabs start'), (2656, -9, 'The mural'), (2978, -7, 'Island')]: put('hit', s(f), db, l)
+put('type', s(1240), -24, 'Counter'); put('type', s(938), -26, 'Site types in', 'letters')
+for f, db, l in [(186, -16, 'Logo is whole'), (1685, -13, 'Your island is ready'), (2699, -14, 'Congratulations'), (2990, -14, 'Island')]: put('chime', s(f), db, l)
+for k in range(3): put('gear', s(1507 + k * 9), -19, 'Timer tick', pan=(-.15, .15)[k % 2])
+put('gear', s(2563), -19, 'Clock tick')
+for f, db, l in [(1441, -14, 'Tabs start'), (2656, -14, 'The mural'), (2978, -12, 'Island')]: put('hit', s(f), db, l)
 # The song plays whole, never cut: its beat enters on the logo, its break falls on the cut to "ask", and it stops as the address appears
-kit.song('song.flac', start=2.33 - s(158), end=s(3017) + .22, title='Song from the uploaded recording')
-kit.save(sys.argv[1] if len(sys.argv) > 1 else 'score.wav')
+kit.song('song.flac', start=2.33 - s(158), end=s(3017) + .22, title='Song from the uploaded recording', duck=.12)
+kit.save(sys.argv[1] if len(sys.argv) > 1 else 'score.wav', loud=-15.8)

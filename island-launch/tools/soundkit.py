@@ -52,7 +52,7 @@ class Kit:
         db = LEVEL[kind]
         for i, (t, l) in enumerate(moments):
             if any(e['track'] == 'click' and abs(e['at'] - t) < .055 for e in self.events): continue
-            self.put('click', t, db, l, smp=smp[i % len(smp)] if smp else None, pan=0. if db > -3 else (-.2, .2)[i % 2])
+            self.put('click', t, db, l, smp=smp[i % len(smp)] if smp else None, pan=0. if kind in ('tap', 'cut') else (-.2, .2)[i % 2])
 
     def music(self, path, bpm, zero, first, plan, title='', level=.072, fade=1.6, lead=.02):
         """Cut a track on its own bar lines, at its own speed. zero: the track's first downbeat (s). first: where beat 0 falls in the film (s).
