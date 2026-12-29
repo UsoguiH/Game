@@ -1,0 +1,6 @@
+@font-face{font-family:Tinos;src:url(assets/fonts/tinos.woff2)}
+@font-face{font-family:Wix;src:url(assets/fonts/wix-madefor-display.woff2);font-weight:400 800}
+@font-face{font-family:Arch;src:url(assets/fonts/archivo-std.woff2);font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:Inter;src:url(assets/fonts/inter.woff2);font-weight:100 900}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#view{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}#view canvas{display:block}
