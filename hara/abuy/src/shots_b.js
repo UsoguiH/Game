@@ -7,6 +7,7 @@ const FL2=A(20,2)+.40,BK=.10,BKE=FL2+BK+.52,LMP=S(21)-.05,LON=S(22)-.04;
 const pair=(t,z,o={})=>{for(const n of[0,1])ABU(n,t,V(n?.50:-.50,.02,z),{f:0,look:[0,.05],eyes:'soft',mouth:'flat',y:0,...o});};
 const CRP={eyes:'wide',look:[0,0],browLift:.1,brow:0,mouth:'smile'};
 const kids=(t,s=0)=>{P('mom',t,V(-1.18,.02,1.20),{backv:1,y:s*jumpK(t,BKE,26)});P('akh',t,V(-.55,.02,2.05),{backv:1,y:s*jumpK(t,BKE,34)});P('rim',t,V(1.10,.02,1.55),{backv:1,y:s*jumpK(t,BKE,30)},1);};
+nocap(FL2+BK-.01,BKE+.9);
 const CMT=[[S(20)-.12,[.30,2.62,5.6],[.02,1.32,-1.2],50],[FL2,[.24,2.55,5.3],[.02,1.34,-1.2],50,L1],[LMP+.2,[.14,2.40,4.7],[.02,1.40,-1.0],50,L1]];
 function t1(t,a,b){const bk=t>=FL2+BK&&t<BKE,k=t<FL2?0:t<BKE?1:Math.max(.10,FLK(t,BKE));if(t<FL2){hlS(t,{door:0});pair(t,-2.10);kids(t);}else if(t<BKE){hlS(t,{door:0,fl:1});pair(t,-2.10);kids(t);}else{hlS(t,{door:0,lamp:0,fl:k,wl:9});pair(t,-.42,CRP);kids(t,1);w.mL2.intensity=9+30*k;}kc(CMT,t,0,t,.004,t<BKE?0:shk(t,BKE,.10,.6));near(t,t<FL2?.38:.55);if(t>=FL2&&t<FL2+BK)over.push(c=>{c.fillStyle='rgba(232,240,255,.72)';c.fillRect(0,0,W,HH);});if(bk)outA(t,FL2+BK,.52);if(t>=BKE)blow(t,BKE,.55);}
 // the lamp stammers, and comes back
