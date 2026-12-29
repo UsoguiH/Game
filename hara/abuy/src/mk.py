@@ -12,7 +12,7 @@ head=r(head,"const M=[0,1,2,3].map(()=>new Bill())","const M=[0,1,2,3,4,5,6,7].m
 head=r(head,"await document.fonts.load('900 72px Cairo'","await document.fonts.load('800 72px Tifl','ريما');await document.fonts.load('700 72px Khat','ريما');await document.fonts.load('400 72px Khat','ريما');await document.fonts.load('900 72px Cairo'")
 head=head.replace('«صرت أفهم القطاوة»','«أبوي رجع مرتين»')
 tail=r(tail,"get('end')||152.6","get('end')||END_")
-tail=re.sub(r"const FAST=\[\[.*?\]\];","const FAST=[[.25,2.78,6],[2.78,4.4,3]];",tail);assert 't>=BLACK&&t<1000' in tail;assert 'gl(s[2],t+(sub>1' in tail;tail=tail.replace('gl(s[2],t+(sub>1','SUBK=(k+.5)/sub,gl(s[2],t+(sub>1');tail=tail.replace('t>=BLACK&&t<1000','t>=BLACK&&!(t>=SHK&&t<SHKE)')
+tail=re.sub(r"const FAST=\[\[.*?\]\];","const FAST=[[.25,2.78,6],[2.78,4.4,3]];",tail);assert 't>=BLACK&&t<1000' in tail;assert 'gl(s[2],t+(sub>1' in tail;tail=tail.replace('gl(s[2],t+(sub>1','SUBK=(k+.5)/sub,gl(s[2],t+(sub>1');tail=tail.replace('t>=BLACK&&t<1000','t>=BLACK&&t<1000')
 tail=r(tail,"replace(/[،.:","replace(/[«»،.:")
 tail=r(tail,"w.silReset();","w.silReset();w.dalReset();w.sahReset();w.makReset();w.jihReset();w.wrqReset();w.safReset();w.sahReset2();w.surReset();w.radReset();w.yanReset();w.dabReset();w.ghbReset();w.abReset();")
 tail=r(tail,'cards(X,t);X.restore();caption(RT);','cards(X,t);X.restore();if(t<E(61)+.12&&!NOCAP.some(q=>t>=q[0]-.02&&t<q[1]))caption(RT);')

@@ -67,11 +67,13 @@ for q in RNG:ring(q,.17,.1)
 ring(S(55)-.02,.09,.1);click(A(55,0)-.1,.20,4);cloth(S(55)-.1,.10);msgp(VC-.08,.14)
 # ---- he calls
 click(VC,.45,-5);thud(VC,.36,-7);hall_(VC+.05,AT['dc'],.030);f(whoosh(.3,1,4800),A(57,1)-.18,.20,0,.2);thud(A(57,1)-.05,.34,-5)
-hush(AT['dc'],BLACK,.035);tt(AT['dc']+.1,BLACK-.05,.5,.10);thud(AT['dc']+.02,.34,-8);gasp(E(58)+.10,.10,6);hb(S(59)-.1,BLACK-.1,.16,.34,66,88)
-thud(AT['de'],.52,-8);sub(AT['de'],.34,.7);creak(AT['de']+.25,.07,-.2,-3);steamy(AT['de'],BLACK-.05,.035);clink(S(61)+.1,.05,-3,-.1)
-# ---- the last second
 SHK,SHKE,SLAMF=C['SHK'],C['SHKE'],C['SLAMF']
-rev(SHK-.01,.42,.40);shock(SHK,.72,-2,.34);thud(SHK,.8,-7);glassH(SHK,.55,.1);powerdn(SHK+.02,.28)
-shock(SLAMF,.86,3,.62);scream(SLAMF+.10,.52,.26,5);thud(SLAMF,.95,-8);f(whoosh(.35,2,6500),SLAMF-.16,.34,0,.2);ice(SLAMF,SHKE,.10);[thud(t,.42,-9) for t in(SLAMF+.24,SLAMF+.46)]
+hush(AT['dc'],SLAMF,.035);tt(AT['dc']+.1,SLAMF-.05,.5,.10);thud(AT['dc']+.02,.34,-8);gasp(E(58)+.10,.10,6);hb(S(59)-.1,SLAMF-.1,.16,.34,66,88)
+thud(AT['de'],.52,-8);sub(AT['de'],.34,.7);creak(AT['de']+.25,.07,-.2,-3);steamy(AT['de'],SLAMF-.05,.035);clink(S(61)+.1,.05,-3,-.1)
+# ---- the last second
+
+rev(SLAMF-.01,.30,.22);creak(SHK+.06,.05,.1,-4)
+shock(SLAMF,.86,1,.62);scream(SLAMF+.06,.62,.27,5);thud(SLAMF,.95,-8);glassH(SLAMF,.42,.1);powerdn(SLAMF+.04,.26);gasp(SLAMF+.16,.34,7);ice(SLAMF,SHKE,.10)
+for i_,q in enumerate((.42,.62,.86,1.04,1.24)):thud(SLAMF+q,(.62,.40)[i_%2],-9)# her heart
 def lines(v):return v# one voice, clean
-PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45),(SHK,.28,1.5),(SLAMF,.50,1.35)]
+PUSH=[(0.004,.36,2.0),(KNB,.34,1.25),(FL2,.42,1.6),(BKE,.30,1.45),(SLAMF,.50,1.35)]
