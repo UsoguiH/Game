@@ -2,6 +2,7 @@
 """Soundtrack of this film. python3 score.py score.wav   (needs numpy, scipy, soundfile, ffmpeg)
 Every time is a frame number of the picture (the same numbers as in js/*.js), so a sound lands on what is seen."""
 import os, sys
+import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, 'tools')]
 import soundkit; from soundkit import Kit
 soundkit.LEVEL.update(tap=-14, cut=-14, word=-14, key=-14.5)   # quiet clicks, close to each other in level
@@ -14,12 +15,28 @@ W = {'Letter lands': (95.3, 99, 104, 109, 114.6, 116.6, 122, 124, 129, 133, 151,
      'Ring dot': (1026, 1040, 1054, 1064, 1070, 2858, 2866, 2882, 2905, 2918, 2944, 2960, 2972), 'Agent joins': (1135, 1167, 1260), 'Count': (1276, 1300, 1315), 'Pin': (1402,), 'Dot of three': (1447, 1452, 1457), 'Confetti': (1689, 1697, 1704, 1711, 1717, 1724, 1735, 1745), 'Label': (1995, 2000, 2009, 2015, 2021, 2027, 2050, 2057, 2064), 'Card fans out': (2284, 2290), 'Card lifts': (2370,), 'Number turns': (2486, 2493), 'Tile becomes a dot': (2797, 2802, 2818, 2828, 2836, 2842), 'Ring grows': (2984, 2990, 2996, 3007), 'Row passes': (1799, 1829, 1853)}
 WORD = sorted((f, l) for l, fs in W.items() for f in fs)
 KEYS = [(f, 'Type on the site') for f in (941, 946, 951, 956, 961, 966, 971, 976)] + [(980 + k * 4.5, 'Squares spread') for k in range(7)]
-for L, kind in ((BIG, 'tap'), (CUT, 'cut'), (WORD, 'word'), (KEYS, 'key')): kit.clicks([(s(f), l) for f, l in L], kind)
-put('type', s(1240), -24, 'Counter'); put('type', s(938), -26, 'Site types in', 'letters')
-for f, db, l in [(186, -16, 'Logo is whole'), (1685, -13, 'Your island is ready'), (2699, -14, 'Congratulations'), (2990, -14, 'Island')]: put('chime', s(f), db, l)
-for k in range(3): put('gear', s(1507 + k * 9), -19, 'Timer tick', pan=(-.15, .15)[k % 2])
-put('gear', s(2563), -19, 'Clock tick')
-for f, db, l in [(1441, -14, 'Tabs start'), (2656, -14, 'The mural'), (2978, -12, 'Island')]: put('hit', s(f), db, l)
+# Few clicks while the word and the name come in (0-3 s), and none while the site types itself and is read (14-17 s): the effects below carry those moments
+OFF = {99, 104, 109, 114.6, 122, 124, 129, 133, 151, 154, 168, 173, 178, 184, 254.5, 278, 288, 306, 313, 1026, 1040, 1054, 1064, 1070, 1138, 1145, 1155, 1171}
+WORD = [w for w in WORD if w[0] not in OFF]
+for L, kind in ((BIG, 'tap'), (CUT, 'cut'), (WORD, 'word')): kit.clicks([(s(f), l) for f, l in L], kind)
+put('type', s(1240), -20, 'Counter'); put('type', s(938), -23, 'The site types itself', 'letters')
+for k in range(3): put('gear', s(1507 + k * 9), -11, 'Timer tick', pan=(-.15, .15)[k % 2])
+put('gear', s(2563), -11, 'Clock tick')
+def tuned(name, n):
+    """The same recording played n semitones higher or lower, so that it is in tune with the song at that moment."""
+    k = f'{name}{n:+d}'
+    if k not in kit.smp: x = kit.smp[name]; r = 2 ** (n / 12); t = np.arange(int(x.shape[1] / r)) * r; kit.add(k, np.stack([np.interp(t, np.arange(x.shape[1]), c) for c in x]))
+    return k
+for k, v in dict(boom=['Soft boom', '4.mp3, from its hit on'], twinkle=['Twinkle', '3.mp3, its tail'], gears=['Clock at work', '7. Gears.mp3']).items(): kit.tracks[k] = v; kit.stem[k] = kit.stem['hit'] * 0
+FX = [('hit', 0, 116, -16, '"Meet" snaps together'), ('boom', 3, 158, -17, 'The logo'), ('chime', -1, 186, -11, 'Logo is whole'), ('twinkle', 0, 254, -18, 'Dots between the words'),
+      ('boom', -2, 545, -16, 'The desk'), ('chirp', 3, 577, -13, 'Bloub appears'), ('chime', 6, 654, -15, '"Hi"'), ('chime', 1, 915.5, -10, 'Tap the link'),
+      ('chirp', -2, 980, -14, 'The site breaks into squares'), ('gears', 0, 1011, -8, 'Bloub reads the project'), ('chime', 1, 1080.5, -10, 'Bloub is done'), ('twinkle', -3, 1110, -17, '"On it."'),
+      ('boom', 3, 1337, -17, '"Let\u2019s"'), ('hit', 0, 1441, -11, 'Tabs start'), ('chime', 6, 1441, -12, 'Tabs start'), ('chime', 6, 1685, -7, 'Your island is ready'), ('twinkle', 3, 1697, -13, 'Confetti'),
+      ('chirp', -3, 1752, -16, 'Agents at work'), ('boom', 5, 1920, -14, 'The wall'), ('chirp', -2, 2071, -11, 'The island opens'), ('hit', 0, 2071, -14, 'The island opens'),
+      ('chime', -1, 2175, -12, 'Card: today'), ('chime', 1, 2216, -12, 'Card: tokens'), ('chime', 6, 2257, -11, 'Card: needs you'), ('boom', -4, 2379, -14, 'Ask'), ('twinkle', -1, 2478, -14, 'Live tabs'),
+      ('hit', 0, 2656, -10, 'The mural'), ('chime', 6, 2656, -10, 'The mural'), ('chime', 6, 2699, -9, 'Congratulations'), ('chirp', -4, 2701, -13, 'Congratulations'), ('boom', -4, 2846, -17, 'The ring'),
+      ('hit', 0, 2978, -9, 'Island'), ('chime', 1, 2990, -9, 'Island'), ('twinkle', -1, 3017, -18, 'The address')]
+for name, n, f, db, l in FX: put(name, s(f), db, l, tuned(name, n) if n else name)
 # The song plays whole, never cut: its beat enters on the logo, its break falls on the cut to "ask", and it stops as the address appears
 kit.song('song.flac', start=2.33 - s(158), end=s(3017) + .22, title='Song from the uploaded recording', duck=.12)
 kit.save(sys.argv[1] if len(sys.argv) > 1 else 'score.wav', loud=-15.8)

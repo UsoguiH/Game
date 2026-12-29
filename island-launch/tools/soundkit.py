@@ -80,6 +80,8 @@ class Kit:
             if e['track'] == 'click':
                 i = max(0, int((e['at'] - .008) * SR)); m = min(N - i, int(.13 * SR))
                 if m > 0: mus[:, i:i + m] *= 1 - (duck + .15 if e['db'] == 0 else duck) * np.interp(np.arange(m) / m, [0, .06, .5, 1], [0, 1, 1, 0])
+        for t in sorted({round(e['at'], 2) for e in self.events if e['track'] in ('hit', 'boom')}):   # a deep sound gets room: the music steps back for half a second
+            i = max(0, int((t - .02) * SR)); m = min(N - i, int(.55 * SR)); mus[:, i:i + m] *= 1 - .42 * np.interp(np.arange(m) / m, [0, .05, .4, 1], [0, 1, 1, 0])
         n = int(fade * SR); mus[:, E - n:E] *= np.linspace(1, 0, n) ** 1.3; self.stem['music'] = mus; self.tracks['music'][1] = title
 
     def save(self, out, loud=-15.):
