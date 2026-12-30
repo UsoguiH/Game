@@ -69,11 +69,9 @@ class Kit:
             x = x[:, :max(0, N - i0)]; mus[:, i0:i0 + x.shape[1]] += x
         self._bed(mus, title or os.path.basename(path), level, fade, .5)
 
-    def song(self, path, start, end=None, title='', level=.072, fade=.25, duck=.35, enter=0):
-        """Play a track whole from its second `start`, fading out just before the film's second `end`. For songs with a voice: nothing is cut, and it dips less under the clicks.
-        enter: the film's second where it is first heard; what comes before (a count-in) stays silent."""
+    def song(self, path, start, end=None, title='', level=.072, fade=.25, duck=.35):
+        """Play a track whole from its second `start`, fading out just before the film's second `end`. For songs with a voice: nothing is cut, and it dips less under the clicks."""
         path = path if os.path.exists(path) else os.path.join(self.dir, path); src = decode(path, max(0, start)); N = self.N; mus = np.zeros((2, N)); i = max(0, int(-start * SR)); x = src[:, :N - i]; mus[:, i:i + x.shape[1]] = x
-        i = max(i, int(enter * SR)); mus[:, :i] = 0
         n = int(.004 * SR); mus[:, i:i + n] *= np.linspace(0, 1, n); mus[:, int((end or N / SR) * SR):] = 0; self._bed(mus, title or os.path.basename(path), level, fade, duck, end)
 
     def _bed(self, mus, title, level, fade, duck, end=None):
