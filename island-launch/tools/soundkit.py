@@ -46,6 +46,26 @@ class Kit:
         s[0, i:i + x.shape[1]] += x[0] * g * np.cos(p) * 1.414; s[1, i:i + x.shape[1]] += x[1] * g * np.sin(p) * 1.414
         self.events.append(dict(track=track, smp=smp, t=round(float(t), 4), at=round(float(at), 4), dur=round(self.smp[smp].shape[1] / SR, 3), db=db, pan=pan, label=label))
 
+    def hear(self, path, start, level=.072):
+        """Listen to the song first (as `song` will play it), so that `over` can set each effect by how loud it is against the music at its own moment."""
+        x = decode(os.path.join(self.dir, path), start)[:, :self.N]; self.bed = np.zeros((2, self.N)); self.bed[:, :x.shape[1]] = x * level / np.sqrt((x ** 2).mean()); self.room = []
+
+    def over(self, name, at, db, label, smp=None, pan=0., room=0):
+        """Place a sound `db` louder (or softer) than the music around it, measured the way an ear weighs pitch. room: how long the music steps back for it, in seconds."""
+        a = lambda y: 10 * np.log10(np.max([(self.ear(y[:, j:j + 4800]) ** 2).mean() for j in range(0, max(1, y.shape[1] - 4799), 2400)] or [0]) + 1e-12)
+        i = int(max(0, at - .3) * SR); m = 10 * np.log10((self.ear(self.bed[:, i:i + int(.9 * SR)]) ** 2).mean() + 1e-12); m = max(m, self.floor())
+        g = m + db - a(self.smp[smp or name][:, :int(.8 * SR)]); g = min(g, 20 * np.log10(.45 / abs(self.smp[smp or name]).max()))   # never so loud that the limiter squeezes the song
+        self.put(name, at, round(float(g), 1), label, smp, pan)
+        if room: self.room.append((at, room))
+
+    @staticmethod
+    def ear(y):
+        f = np.fft.rfftfreq(y.shape[1], 1 / SR) ** 2; w = 1.26 * 12194 ** 2 * f ** 2 / ((f + 20.6 ** 2) * np.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) * (f + 12194 ** 2)); return np.fft.irfft(np.fft.rfft(y) * w, y.shape[1])
+
+    def floor(self):
+        if not hasattr(self, '_floor'): self._floor = 10 * np.log10((self.ear(self.bed) ** 2).mean()) - 5   # in the song's own pauses an effect is not turned down with it
+        return self._floor
+
     def clicks(self, moments, kind, smp=None, gap=.055):
         """moments: [(seconds, label)], kind: tap | cut | word | key. Add the loudest kind first: a click closer than `gap` seconds to one already placed is dropped.
         smp: names of the samples to take in turn (default: the one called 'click')."""
@@ -82,6 +102,8 @@ class Kit:
                 if m > 0: mus[:, i:i + m] *= 1 - (duck + .15 if e['db'] == 0 else duck) * np.interp(np.arange(m) / m, [0, .06, .5, 1], [0, 1, 1, 0])
         for t in sorted({round(e['at'], 2) for e in self.events if e['track'] in ('hit', 'boom')}):   # a deep sound gets room: the music steps back for half a second
             i = max(0, int((t - .02) * SR)); m = min(N - i, int(.55 * SR)); mus[:, i:i + m] *= 1 - .42 * np.interp(np.arange(m) / m, [0, .05, .4, 1], [0, 1, 1, 0])
+        for t, d in getattr(self, 'room', []):
+            i = max(0, int((t - .02) * SR)); m = min(N - i, int(d * SR)); mus[:, i:i + m] *= 1 - .4 * np.interp(np.arange(m) / m, [0, .05, .5, 1], [0, 1, 1, 0])
         n = int(fade * SR); mus[:, E - n:E] *= np.linspace(1, 0, n) ** 1.3; self.stem['music'] = mus; self.tracks['music'][1] = title
 
     def save(self, out, loud=-15.):
