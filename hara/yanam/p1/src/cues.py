@@ -126,6 +126,7 @@ def shut(t,g=.3,s=0):click(t,g,3+s);f(grain(.05,900,6000,.010),t+.01,g*.7,0,.2);
 def jin(t,g=.14,p=.2,n=7):# three small bells on a door
     for i in range(n):x=T(.7);q=(2637,3136,3520)[i%3]*(1+.01*np.sin(i*7));f(nz((np.sin(TA*q*x)+.5*np.sin(TA*q*2.76*x)*np.exp(-x*8))*np.exp(-x*9)),t+i*.075+.012*np.sin(i*5),g*(1-.09*i),p,.35)
 def hb(a,z,g0,g1,bpm0=72,bpm1=84):# her heart. louder and faster with every picture
+    return# part 1 has no heartbeat (parts 2 and 3 keep theirs)
     t=a
     while t<z-.1:u=(t-a)/max(.01,z-a);g=(g0+(g1-g0)*u)*.68;thud(t,g,-9);thud(t+.21,g*.62,-7);t+=60/(bpm0+(bpm1-bpm0)*u)
 
@@ -191,7 +192,8 @@ def bg(t):
     if any(a<=t<z for a,z in EYES[2:]):return .15,2200,1.
     if t>S(57)-.1:return .12,1900,1.
     return .080,1600,1.1
-for _t in BEEP:beep(_t,*bg(_t))
+for _t in BEEP:# not in the background of part 1: only in the two gaps where Rima has just spoken of the sound
+    if any(S(i)-.05<=_t<E(i)+.05 for i in(13,31)):beep(_t,*bg(_t))
 # 1  the sea in the street
 f(whoosh(1.0,0,5200),-.0,.40,0,.2);splash(.0,.40,0,.8);thud(.0,.5,-8);sea(0,S(1)-.9,.42,-.5,.5,.8,4200);splash(.42,.30,-.3);splash(.95,.32,.3);creak(.55,.12,-.3,-4);creak(1.05,.12,.3,-6);f(whoosh(1.3,-4,2600),.55,.34,0,.4);f(whoosh(.5,2,5200),1.62,.30,0,.3);cloth(2.0,.10)
 hb(S(1),A(1,5)-.1,.24,.36,88,100);squeak(A(1,1),.03);paper(A(1,4)-.08,.24,0,-2);[drop(A(1,4)+.02+i*.09,.14,i*2,.3*(-1)**i) for i in range(4)];thud(A(1,5),.6,-9);under(A(1,5)-.02,E(1)+.42,.42);moan(A(1,5)+.05,1.0,.16,46,60)
