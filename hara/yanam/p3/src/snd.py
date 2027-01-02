@@ -6,7 +6,7 @@ head,tools,tail=s[:a],s[b:c],s[d:]
 def r(t,x,y):
     assert x in t,x[:50];return t.replace(x,y)
 head='# «أخوي ما ينام», part 3: V1 sound. A machine that is a heart, a lullaby from every toy he has, a face drawn slowly, a morning, a morning with everybody in it, and one second of the truth\n'+head[head.index('import studio'):]
-head=r(head,"60/116/2","60/100/2");head=r(head,"'152.6'","'%.2f'%(json.load(open('audio/tl_ref.json'))['L'][73][1]+5.97)")
+head=r(head,"60/116/2","60/100/2");head=r(head,"'152.6'","'%.2f'%(json.load(open('audio/tl_ref.json'))['L'][73][1]+8.37)")
 def line(t,n,new):
     i=t.index('\n'+n+'=')+1;j=t.index('\n',i);return t[:i]+new+t[j:]
 head=line(head,'SNK','SNK=[72,0,75,74, 0,72,68,0, 67,0,71,74, 0,72,71,0, 68,0,72,77, 0,75,72,0, 71,72,74,71, 0,68,67,0]')

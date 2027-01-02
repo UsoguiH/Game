@@ -6,7 +6,7 @@ HB=[(48,43),(45,40),(41,43),(43,48)];HC=[(60,64,67),(60,64,69),(60,65,69),(59,62
 SNK=[72,0,75,74, 0,72,68,0, 67,0,71,74, 0,72,71,0, 68,0,72,77, 0,75,72,0, 71,72,74,71, 0,68,67,0]
 NB=[(36,43),(43,38),(41,36),(43,36)];NC=[(55,60,63),(55,59,62),(56,60,65),(55,59,62)]
 from studio import *
-E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][73][1]+5.97)))
+E8=studio.E8;END=float(os.environ.get('END','%.2f'%(json.load(open('audio/tl_ref.json'))['L'][73][1]+8.37)))
 R,D=warp(END);M=Bus(D);F=Bus(D);G=lambda t:Real(round(R(t)/E8)*E8)
 sneaky,held,arp=[onstory(q,R) for q in(sneaky,held,arp)]
 def mode(m,b,c):studio.MEL,studio.BASS,studio.CH=m,b,c
@@ -112,7 +112,7 @@ hi_=lambda a,z,g=.04,ms=(74,75),f=.8:st('vtrem',list(ms),a,z,g*2.4,f)
 bell=lambda *q:[play(M,'glock',m,R(t),.42,None,.14,.9,.002) for t,m in q]
 hp=lambda *q:[play(M,'harp',m,R(t),.38,None,.26,.7,.002) for t,m in q]
 Z0=S(1)-.10;AS1=A(12,4)-.08;LO=A(13,2)+.05;LN=A(13,3)-.02;CL1=A(18,2)-.1;DRM=A(24,1)-.10;OPN=A(35,0)+.08;OFF=[A(35,3)-.05,A(35,3)+.30,A(35,5)-.10,A(35,5)+.25,A(35,6)-.02]
-EY0=A(47,3)-.35;NO0=A(47,5)+.55;RS0=S(48)-.15;TE0=S(49)-.15;OFFT=A(63,7)+.10;LST=E(73)+.25;EYT=LST+3.95;BLACK=LST+5.0;END_=BLACK+.72
+EY0=A(47,3)-.35;NO0=A(47,5)+.55;RS0=S(48)-.15;TE0=S(49)-.15;OFFT=A(63,7)+.10;LST=E(73)+.25;EYT=LST+3.95;BLACK=LST+5.0;CARD=BLACK+.72;END_=CARD+2.4
 SB1=[S(8)+.02,A(8,1)+.02];SB2=[S(33)+.02,A(33,1)+.02];BEEP=SB1+SB2# the same list as in the picture
 _G=[(1.4,1.5),(S(8)-.4,99),(S(9)+.6,1.5),(S(13),1.7),(S(24),2.0),(S(28)-.3,2.3),(S(33)-.6,99),(S(34)+.35,1.25),(S(47)-.2,1.9),(S(54)-.1,99),(S(56)+.1,.78),(OFFT+.35,99),(S(69)+.02,1.5),(LST-.10,1)]
 for (_a,_d),(_b,_) in zip(_G,_G[1:]):
@@ -224,6 +224,7 @@ for _i in range(3):big(LST+2.30+_i*.30,.34+.12*_i,_i)
 rarp(EYT-1.35,EYT-.33,(36,39,42,48,51,54,60,63,66,72),g=.62)
 big(EYT,1.15,2);stab(EYT,(20,27,32,38,44),.8);stab(EYT+.012,(74,75,80,81,86,87),.62);hi_(EYT,BLACK,.17,(86,87),.02);trc(EYT,BLACK,.20,(39,40),.02)
 big(BLACK-.01,1.0,0);stab(BLACK,(24,31,36,43),.7)
+low(CARD,END_,.12,.1);cold(CARD+.1,END_,1.3);big(CARD+.02,.45)
 # ================= EFFECTS: CC0 recordings, and cartoon sounds and cat voices made here from scratch
 f=lambda x,t,*a:F.add(x,R(t),*a)
 nz=lambda x:x/np.abs(x).max()
@@ -547,6 +548,7 @@ f(whoosh(.75,1,6500),EYT-1.02,.55,0,.3);hb(LST+1.6,EYT-.3,.30,.62,80,150)
 scream(EYT-.01,.20,.62);gasp(EYT+.01,.55,3);thud(EYT,1.25,-9);thud(EYT+.015,.9,-3);smash(EYT,.16);f(whoosh(.4,3,8000),EYT-.03,.40,0,.3);heartS(EYT+.1,BLACK,.55)
 thud(BLACK,1.2,-10);thud(BLACK+.01,.8,-6);boom(BLACK,.5)
 lampoff(BLACK-.42,.75);thud(BLACK-.42,1.0,-10);nothing(BLACK-.40,.3,.5)
+thud(CARD,.9,-8);breath(CARD+1.1,.10,0,.8);wind(CARD-.05,END_,.14)
 v,_=sf.read('audio/voice.wav')
 if __name__=='__main__':
     n=int(D*SR);v=v[:n].copy();q=int(.05*SR);v[-q:]*=np.linspace(1,0,q)

@@ -401,7 +401,11 @@ const dadZ=(t,o={},hi=0)=>{const s=.5+.5*Math.sin(two(t)*2.2);P('dad',t,PDAD,{si
 const cup=(c,x,y,s=1,fl=1)=>{c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';c.beginPath();c.moveTo(-34,-52);c.lineTo(-26,46);c.lineTo(26,46);c.lineTo(34,-52);c.closePath();c.fillStyle='rgba(214,236,255,.55)';c.fill();c.save();c.clip();c.fillStyle='rgba(90,176,236,.85)';c.fillRect(-40,46-90*fl,80,100);c.restore();c.lineWidth=8;c.strokeStyle=INK;c.stroke();c.restore();};
 const handTo=(x,y,o={})=>over.push(c=>{c.lineCap='round';for(const[wd,col]of[[96,'#6a3a5a'],[74,INK]]){c.lineWidth=wd;c.strokeStyle=col;c.beginPath();c.moveTo(o.sx??1180,o.sy??1750);c.quadraticCurveTo(o.mx??980,o.my??(y+420),x,y);c.stroke();}c.beginPath();c.arc(x,y,60,0,TAU);c.fillStyle=INK;c.fill();c.lineWidth=40;c.beginPath();c.moveTo(x-6,y-10);c.lineTo(x-(o.fx??58),y-(o.fy??52));c.moveTo(x-20,y+16);c.lineTo(x-(o.fx??58)-6,y-(o.fy??52)+50);c.stroke();});
 const kDoor=(t,o={})=>{const h=hit(t);w.brD.position.x=BRD+.60+h*.03;w.brD.rotation.y=-Math.abs(h)*.045;};
-const endCard=(c,t)=>{const p=POP(t,CARD+.10,.22);if(p<=0||t<CARD)return;c.save();c.translate(540,1395);c.scale(p,p);c.direction='rtl';c.textAlign='center';c.lineJoin='round';const L=(s,y,z,col)=>{c.font=`900 ${z}px Cairo`;c.lineWidth=z*.24;c.strokeStyle='#0a0612';c.strokeText(s,0,y);c.fillStyle=col;c.fillText(s,0,y);};L('الجزء الجاي',-40,150,'#ffd23f');L('في القناة',118,132,'#ffffff');c.restore();c.save();c.translate(540,1690+18*Math.sin((t-CARD)*9));c.scale(p,p);c.font='150px "Noto Color Emoji"';c.textAlign='center';c.fillText('👇',0,40);c.restore();};
+const TH=new Image();TH.src='card.jpg';await TH.decode();// the long film's thumbnail for a whole tall screen (made by ../thumb/tall.sh)
+const endCard=(c,t)=>{if(t<CARD-.001)return;const u=t-CARD,e=1-Math.pow(1-Math.min(1,u/.26),3),z=1.145-.13*e+.016*u,q=7*Math.exp(-u*9);
+ c.save();c.translate(540+q*Math.sin(u*95),960+q*Math.cos(u*80));c.scale(z,z);c.imageSmoothingQuality='high';c.drawImage(TH,-540,-960);c.restore();
+ const g=c.createLinearGradient(0,1330,0,1920);g.addColorStop(0,'rgba(8,3,16,0)');g.addColorStop(.35,'rgba(8,3,16,.62)');g.addColorStop(1,'rgba(8,3,16,.80)');c.fillStyle=g;c.fillRect(0,1330,1080,590);
+ const p=POP(t,CARD+.10,.22);if(p<=0)return;c.save();c.translate(540,1590);c.scale(p,p);c.direction='rtl';c.textAlign='center';c.lineJoin='round';c.font='900 96px Cairo';c.lineWidth=28;c.strokeStyle='#0a0612';c.strokeText('القصة كاملة بالقناة',0,0);c.fillStyle='#ffd23f';c.fillText('القصة كاملة بالقناة',0,0);c.restore();}
 const VD=V(0,.02,-2.2);
 
 // ================= the rubber: a place turns into a pencil drawing, then into nothing
@@ -446,7 +450,7 @@ const songW=(c,t)=>{const q=D.W[28];if(t<S(28)-.05||t>S(29)-.045)return;const ha
 // ================= the machine: slow, then slower, then nearly nothing. at the very end it is quick, and it is a real one
 const SB1=[S(8)+.02,A(8,1)+.02],SB2=[S(33)+.02,A(33,1)+.02];
 const OFFT=A(63,7)+.10,LST=E(73)+.25,EYT=LST+3.95,BEEP=[...SB1,...SB2];{const G=[[1.4,1.5],[S(8)-.4,99],[S(9)+.6,1.5],[S(13),1.7],[S(24),2.0],[S(28)-.3,2.3],[S(33)-.6,99],[S(34)+.35,1.25],[S(47)-.2,1.9],[S(54)-.1,99],[S(56)+.1,.78],[OFFT+.35,99],[S(69)+.02,1.5],[LST-.10,1]];for(let i=0;i<G.length-1;i++)for(let u=G[i][0];u<G[i+1][0]-.35;u+=G[i][1])if(Math.abs(u-OFFT-.35)>.01)BEEP.push(u);BEEP.push(LST+.10,LST+1.55,LST+3.0,EYT+.21,EYT+.45,EYT+.67,EYT+.89);BEEP.sort((x,y)=>x-y);}
-const CARD=999,BLACK=LST+5.0,END_=BLACK+.72;
+const BLACK=LST+5.0,CARD=BLACK+.72,END_=CARD+2.4;
 for(const i of[8,33,69,28])nocap(S(i)-.02,S(i+1)-.021);nocap(E(73)+.34,END_+9);
 const own=(g,set)=>{const p=g.parent,q=g.position.clone(),r=g.rotation.clone(),s=g.scale.clone();(w.sets[set]||scene).add(g);restore.push(()=>{p.add(g);g.position.copy(q);g.rotation.copy(r);g.scale.copy(s);});};
 const KP=4.6;// where she and her brother stand
@@ -731,7 +735,7 @@ const T_=[[0,a0],[Z0,a1],[S(2)-.12,b1],[S(3)-.12,c1],[S(4)-.12,c2],[S(5)-.12,d1]
  [S(63)-.14,aN12],[A(63,6)-.14,aN13],[S(64)-.14,aN14],[S(65)-.12,aN15],[S(66)-.12,aN16],[S(67)-.14,aN17],[S(68)-.16,aN18],[S(70)-.14,aN19],[S(71)-.12,aN20],[S(72)-.12,aN21],[LST,aN22],[BLACK,nn1]];
 const SH=T_.map(([a,f],i)=>{const b=i+1<T_.length?T_[i+1][0]:END_;return[a,i+1<T_.length?b:9999,t=>f(t,a,b),f.name||'cnt'];});
 window.SHOTS=SH.map(s=>[s[0],Math.min(s[1],END_),s[3]]);const at=f=>T_.find(q=>q[1]===f)[0];
-function cards(c,t){if(t<BLACK){callW(c,t);songW(c,t);}}
+function cards(c,t){if(t<BLACK){callW(c,t);songW(c,t);}endCard(c,t);}
 const WHIP=[[at(e2),1,0],[at(e3),1,0],[at(aN5),1,0]];
 const GHOST=[[at(e4),.12],[at(m1),.18],[at(l1),.14],[at(r2),.14],[at(r3),.16],[at(y1),.16],[at(z2),.18],[at(z4),.24],[at(aN10),.14],[at(aN15),.16],[at(aN17),.20]];
 // ---- captions: at most two words, swapped on one frame at the word

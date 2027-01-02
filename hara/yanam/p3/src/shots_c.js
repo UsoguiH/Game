@@ -4,6 +4,6 @@ const T_=[[0,a0],[Z0,a1],[S(2)-.12,b1],[S(3)-.12,c1],[S(4)-.12,c2],[S(5)-.12,d1]
  [S(63)-.14,aN12],[A(63,6)-.14,aN13],[S(64)-.14,aN14],[S(65)-.12,aN15],[S(66)-.12,aN16],[S(67)-.14,aN17],[S(68)-.16,aN18],[S(70)-.14,aN19],[S(71)-.12,aN20],[S(72)-.12,aN21],[LST,aN22],[BLACK,nn1]];
 const SH=T_.map(([a,f],i)=>{const b=i+1<T_.length?T_[i+1][0]:END_;return[a,i+1<T_.length?b:9999,t=>f(t,a,b),f.name||'cnt'];});
 window.SHOTS=SH.map(s=>[s[0],Math.min(s[1],END_),s[3]]);const at=f=>T_.find(q=>q[1]===f)[0];
-function cards(c,t){if(t<BLACK){callW(c,t);songW(c,t);}}
+function cards(c,t){if(t<BLACK){callW(c,t);songW(c,t);}endCard(c,t);}
 const WHIP=[[at(e2),1,0],[at(e3),1,0],[at(aN5),1,0]];
 const GHOST=[[at(e4),.12],[at(m1),.18],[at(l1),.14],[at(r2),.14],[at(r3),.16],[at(y1),.16],[at(z2),.18],[at(z4),.24],[at(aN10),.14],[at(aN15),.16],[at(aN17),.20]];
