@@ -1,11 +1,12 @@
 #!/bin/bash
+# the third part for the long film is out/final_long.mp4 (p3/long_end.py, then p3/out joined up to the card and that end after it)
 # the three parts as one wide film: bash long.sh a.mp4 b.mp4 c.mp4 out.mp4   (no hooks of 2 and 3, no «next part» cards)
 cd /home/user/Game/hara/yanam
 eval $(python3 - <<'P'
 import json
 L=lambda p:json.load(open(p+'/audio/tl_ref.json'))['L'];f=lambda x:round(x*30)/30
 a,b,c=L('p1'),L('p2'),L('p3')
-print('Z1=%.4f S2=%.4f Z2=%.4f S3=%.4f Z3=%.4f'%(f(a[60][1]+.72)-2/30,f(b[2][0]-.12)+1/30,f(b[75][1]+.72)-2/30,f(c[2][0]-.12)+1/30,f(c[73][1]+5.97)-1/60))
+print('Z1=%.4f S2=%.4f Z2=%.4f S3=%.4f Z3=%.4f'%(f(a[60][1]+.72)-2/30,f(b[2][0]-.12)+1/30,f(b[75][1]+.72)-2/30,f(c[2][0]-.12)+1/30,f(c[75][1]+2.93)-1/60))
 P
 )
 echo $Z1 $S2 $Z2 $S3

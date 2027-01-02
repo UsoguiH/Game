@@ -193,10 +193,7 @@ def bg(t):
     if t<S(47):return .15,2100,1.
     if t<S(55):return .10,1900,1.1
     if t<OFFT+.1:return .040,6000,.2# beside his bed, in the sun
-    if t<S(71)-.1:return .27,2600,1.0# the same sound that has been in the house all along
-    if t<LST:return .30,4200,.6
-    if t<EYT:return .34,6000,.30
-    return .30,6000,.25
+    return .030,2600,.6
 for _t in BEEP:beep(_t,*bg(_t))
 # 0  the street, the window, the pages
 wind(-.1,Z0,.12);f(whoosh(1.3,-2,3400),.0,.34,0,.3);f(whoosh(.8,1,4600),.95,.26,0,.2);thud(.0,.5,-8);[scr(.05+i*.09,.05+i*.09+.06,.05) for i in range(8)]
@@ -266,14 +263,16 @@ for i in range(3):q=A(63,2)-.12+i*(A(63,5)+.1-A(63,2))/3;pop(q+.04,.30,3+i*3,.1)
 click(OFFT-.02,.75,-2);f(np.sin(np.cumsum(1500*np.exp(-T(.34)*9)+60)/SR*TA)*np.exp(-T(.34)*7),OFFT,.12,.1,.2);powerdn(OFFT,.20);thud(OFFT,.22,-4)
 cloth(S(64)+.15,.10,-2);[cloth(A(64,1)+i*.22,.06,4) for i in range(3)];chirp(S(65)+.2,.04,-.3);chirp(S(66)+.5,.04,.4);[sob(A(66,1)+.1+i*.16,.05,8) for i in range(3)]
 [shim(S(67)-.05+i*.62,.07,1+i) for i in range(3)];[sob(A(67,2)+.05+i*.15,.05,7+i%3) for i in range(4)];chirp(A(67,1),.05,-.4)
-# 68  but
-nothing(S(68)-.10,.4,.6);hush(S(68)-.05,LST-.03,.045);breath(S(68)+.55,.05,0,.6);hb(S(70)-.1,S(73)-.1,.18,.40,58,72)
-breath(S(70)-.35,.06,.1,.7);cloth(A(70,1),.05,-3);nothing(S(71)-.12,.4,.40);gasp(A(72,0)-.20,.07,4);breath(A(72,2)-.35,.07,0,.9);thud(A(73,1)-.03,.55,-9);gasp(A(73,1)+.05,.10,5)
-# the last five seconds
-thud(LST,1.0,-10);f(whoosh(.6,-7,1600),LST-.10,.34,0,.5);hush(LST,EYT-.3,.05);breath(LST+.45,.10,0,.9);f(whoosh(1.4,-5,2200),LST+.85,.24,0,.6)
-for i in range(3):q=LST+2.30+i*.30;lampoff(q,.62);thud(q,.85,-8-i);f(fx('Effects/Footsteps/largethud.ogg',-7-i,None,2200),q,.6,.4*(-1)**i,.7)
-f(whoosh(.75,1,6500),EYT-1.02,.55,0,.3);hb(LST+1.6,EYT-.3,.30,.62,80,150)
-scream(EYT-.01,.20,.62);gasp(EYT+.01,.55,3);thud(EYT,1.25,-9);thud(EYT+.015,.9,-3);smash(EYT,.16);f(whoosh(.4,3,8000),EYT-.03,.40,0,.3);heartS(EYT+.1,BLACK,.55)
-thud(BLACK,1.2,-10);thud(BLACK+.01,.8,-6);boom(BLACK,.5)
-lampoff(BLACK-.42,.75);thud(BLACK-.42,1.0,-10);nothing(BLACK-.40,.3,.5)
-thud(CARD,.9,-8);breath(CARD+1.1,.10,0,.8);wind(CARD-.05,END_,.14)
+# 68  seven nights
+cloth(S(68)+.2,.10,-3);sob(A(68,1)+.25,.05,5);[pop(A(68,2)-.06+i*.125,.10,6+i) for i in range(7)];hush(A(68,2)-.1,S(70)-.1,.03);[beep(t,.030,2600,.6) for t in NBP if A(68,2)-.1<t<A(69,4)]
+cloth(A(68,4)-.05,.12,-5);breath(A(68,5),.035,-.2,1.2);breath(S(69)+.25,.05,-.2,1.1);f(whoosh(.8,2,6000),A(69,3)-.55,.16,0,.4);shim(A(69,3)-.05,.09,2);pop(A(69,3)-.08,.14,4);walk(A(69,4)-.25,S(70)-.3,.16,.05,6)
+# 70  the night outside, and his bed
+wind(S(70)-.15,A(70,1),.10);crick(S(70)-.1,A(70,1)+.3,.016);cloth(A(70,1)+.05,.12,-4);cloth(A(71,3)+.1,.16,-5);breath(A(71,4)+.2,.03,.2,.8)
+# 72  he shuts his eyes. a clock, the air, one small creak from the door; and that is all
+cloth(S(72)-.05,.10,-5);hush(S(72),S(73)-.05,.05);[tock(t,.17,.15*(-1)**i) for i,t in enumerate(np.arange(A(72,1)+.10,S(73)-.15,.44))];creak(Q1+.10,.10,.3,-4);hb(A(72,1)+.1,S(73)-.35,.10,.26,62,84);wind(Q2-.03,Q3+.02,.12);buzz(Q2,Q3,.03);breath(Q3+.02,.07,0,.55)
+# 73  nothing
+sob(S(73)-.30+.25,.06,2);breath(S(73)+.55,.08,0,1.0);chirp(E(73)+.02,.03,-.4)
+# 74  his notebook: the page, the rubber, the red crayon
+paper(S(74)-.16,.26);f(whoosh(.35,2,6000),S(74)-.20,.14,0,.2);[scr(A(74,2)-.06+i*.095,A(74,2)-.06+i*.095+.085,.075) for i in range(int((S(75)-A(74,2))/.095))]
+[scr(A(75,1)-.04+i*.085,A(75,1)-.04+i*.085+.07,.10) for i in range(int((HD-A(75,1))/.085))];pop(HD+.04,.16,3);[scr(HD+.08+i*.09,HD+.08+i*.09+.07,.07) for i in range(5)];pop(HD+.30,.26,9);shim(HD+.30,.11,3);chirp(HD+.35,.04,.4)
+shim(CARD,.10,2);f(whoosh(.5,2,7000),CARD-.28,.20,0,.3);pop(CARD+.12,.22,2)

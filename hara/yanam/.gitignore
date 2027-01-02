@@ -4,3 +4,5 @@ thumb/*
 !thumb/thumb.js
 !thumb/mk.sh
 !thumb/out.jpg
+old/
+film_l.*

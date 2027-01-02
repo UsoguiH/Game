@@ -42,14 +42,14 @@ hi_=lambda a,z,g=.04,ms=(74,75),f=.8:st('vtrem',list(ms),a,z,g*2.4,f)
 bell=lambda *q:[play(M,'glock',m,R(t),.42,None,.14,.9,.002) for t,m in q]
 hp=lambda *q:[play(M,'harp',m,R(t),.38,None,.26,.7,.002) for t,m in q]
 Z0=S(1)-.10;AS1=A(12,4)-.08;LO=A(13,2)+.05;LN=A(13,3)-.02;CL1=A(18,2)-.1;DRM=A(24,1)-.10;OPN=A(35,0)+.08;OFF=[A(35,3)-.05,A(35,3)+.30,A(35,5)-.10,A(35,5)+.25,A(35,6)-.02]
-EY0=A(47,3)-.35;NO0=A(47,5)+.55;RS0=S(48)-.15;TE0=S(49)-.15;OFFT=A(63,7)+.10;LST=E(73)+.25;EYT=LST+3.95;BLACK=LST+5.0;CARD=BLACK+.72;END_=CARD+2.4
+EY0=A(47,3)-.35;NO0=A(47,5)+.55;RS0=S(48)-.15;TE0=S(49)-.15;OFFT=A(63,7)+.10;CARD=E(75)+.88;END_=E(75)+2.93;Q1=E(72)+.10;Q2=Q1+.52;Q3=Q2+.60;HD=A(75,2)+.34;NBP=list(np.arange(S(68)-1,S(70),.92))
 SB1=[S(8)+.02,A(8,1)+.02];SB2=[S(33)+.02,A(33,1)+.02];BEEP=SB1+SB2# the same list as in the picture
-_G=[(1.4,1.5),(S(8)-.4,99),(S(9)+.6,1.5),(S(13),1.7),(S(24),2.0),(S(28)-.3,2.3),(S(33)-.6,99),(S(34)+.35,1.25),(S(47)-.2,1.9),(S(54)-.1,99),(S(56)+.1,.78),(OFFT+.35,99),(S(69)+.02,1.5),(LST-.10,1)]
+_G=[(1.4,1.5),(S(8)-.4,99),(S(9)+.6,1.5),(S(13),1.7),(S(24),2.0),(S(28)-.3,2.3),(S(33)-.6,99),(S(34)+.35,1.25),(S(47)-.2,1.9),(S(54)-.1,99),(S(56)+.1,.78),(OFFT+.35,99)]
 for (_a,_d),(_b,_) in zip(_G,_G[1:]):
     while _a<_b-.35:
         if abs(_a-OFFT-.35)>.01:BEEP.append(_a)
         _a+=_d
-BEEP+=[LST+.10,LST+1.55,LST+3.0,EYT+.21,EYT+.45,EYT+.67,EYT+.89];BEEP.sort()
+BEEP.sort()
 def runD(a,z,d=.235,g=.34,ms=(38,38,41,38,43,41,39,37)):# the drum that runs, and low strings chopping with it
     for i,t in enumerate(np.arange(a,z,d)):
         u=(t-a)/(z-a);M.add(perc('BDrumNewhit_v2_rr1*'),R(t),g*(1 if i%4==0 else .62)*(.75+.35*u),0,.15)
@@ -146,12 +146,14 @@ st('vsus',[76,79,84],JP+.10,S(63)-.2,.17,.6);k=glad(S(61)-.12,S(63)-.16,1.6,.50,
 k=glad(S(63)-.14,OFFT-.05,1.0,.52,box=1.0,fl=.5,pad=.9,bass=.8,k0=0);hp((OFFT+.18,67),(OFFT+.30,71),(OFFT+.42,74),(OFFT+.54,79))
 k=glad(S(64)-.05,S(65)-.14,1.05,.52,box=1,fl=.7,pad=1.1,bass=.9,k0=0);k=glad(S(65)-.12,S(67)-.16,1.15,.54,box=1,fl=.9,pad=1.5,bass=.9,k0=0)
 st('vsus',[76,79,84],S(67)-.14,S(68)-.10,.19,.5);k=glad(S(67)-.14,S(68)-.10,1.7,.46,box=1.1,fl=1.1,pad=2.3,bass=1.2,pls=1.0,k0=0);arp(M,[72,76,79,84,88,91,96],A(67,3)+.05,.075,g=.24)
-# (it stops in the middle of a note.) the machine; one low string; nothing at all under the last picture
-low(S(70)-.15,A(73,2)-.05,.060,1.4);hi_(S(71)-.05,A(73,1)-.05,.035,(79,80),1.8);cold(S(72)-.05,S(73),.8)
-# the last five seconds. a blow, and she is somewhere else; it climbs while the lights go; then nothing; then her eyes
-big(LST+.0,.62,1);st('csus',[24,31,36],LST,LST+3.60,.20,.05);cold(LST+.35,LST+2.2,1.2);trc(LST+1.3,EYT-.33,.15,(36,37),2.1);hi_(LST+1.7,EYT-.33,.13,(83,84),1.9);hi_(LST+2.6,EYT-.33,.12,(89,90),1.0)
-for _i in range(3):big(LST+2.30+_i*.30,.34+.12*_i,_i)
-rarp(EYT-1.35,EYT-.33,(36,39,42,48,51,54,60,63,66,72),g=.62)
-big(EYT,1.15,2);stab(EYT,(20,27,32,38,44),.8);stab(EYT+.012,(74,75,80,81,86,87),.62);hi_(EYT,BLACK,.17,(86,87),.02);trc(EYT,BLACK,.20,(39,40),.02)
-big(BLACK-.01,1.0,0);stab(BLACK,(24,31,36,43),.7)
-low(CARD,END_,.12,.1);cold(CARD+.1,END_,1.3);big(CARD+.02,.45)
+# seven nights beside him: the same tune, small and close, a bell for every moon; then a door of light into the dream
+tune(S(68)-.06,S(70)-.18,1.0,1.18,CHW,box=.9,fl=.55,pad=1.3,bass=.5);[bell((A(68,2)-.06+i*.125,(72,74,76,79,81,84,88)[i])) for i in range(7)]
+rarp(A(69,3)-.75,A(69,3)-.02,(60,64,67,72,76,79,84,88),g=.26);arp(M,[72,76,79,84,88,91],A(69,3)+.02,.07,g=.18);st('vsus',[76,79],S(69)-.1,S(70)-.1,.10,.6)
+# home, at night. it gets thinner until only the box is left, and the box stops
+tune(S(70)-.14,S(72)-.10,.95,1.28,CHW,box=1.,fl=.35,pad=1.0,bass=.4,k0=1);tune(S(72)-.08,Q1-.05,.55,1.5,CHN,box=1.,bass=0);hi_(A(72,1),Q1+.02,.030,(79,80),.5)
+# (nothing plays. nothing at all)
+hp((S(73)-.06,48),(S(73)+.04,55),(S(73)+.14,60),(S(73)+.24,64),(S(73)+.34,67),(S(73)+.44,72));st('csus',[48,55],S(73)-.06,S(74)+.1,.16,.4);st('vsus',[64,72],S(73),S(74)+.1,.13,.5)
+k=glad(S(74)-.12,S(75)-.10,1.1,.56,box=1,fl=.5,pad=1.2,bass=.7);arp(M,[60,64,67,72,76,79,84],S(75)-.45,.065,g=.20)
+k=glad(S(75)-.06,CARD-.04,1.6,.50,box=1.0,fl=1.1,pad=2.2,bass=1.2,pls=.9,k0=0);st('vsus',[76,79,84],S(75)-.06,CARD,.17,.5);arp(M,[72,76,79,84,88,91,96],HD+.06,.06,g=.24)
+# the last chord, and let it ring
+stab(CARD,(48,55,60,64,67,72),.50);arp(M,[60,64,67,72,76,79,84,88],CARD+.02,.05,g=.26);st('csus',[36,48,55],CARD-.02,END_,.20,.05);st('vsus',[64,72,76,79],CARD-.02,END_,.18,.05);bell((CARD+.55,84),(CARD+.80,88),(CARD+1.05,91))
